@@ -1,0 +1,162 @@
+/* CFA Level I Prep — theme-aware styles.
+   Light/dark via Bootstrap's data-bs-theme on <html> (manual toggle + prefers-color-scheme default). */
+
+:root,
+[data-bs-theme="light"] {
+  --cfa-bg: #f4f6f8;
+  --cfa-surface: #ffffff;
+  --cfa-surface-2: #eef2f7;
+  --cfa-text: #1f2937;
+  --cfa-muted: #6b7280;
+  --cfa-border: #e5e7eb;
+  --cfa-primary: #0f4c81;
+  --cfa-primary-dark: #0a3559;
+  --cfa-accent: #b7791f;
+  --cfa-green: #15803d;
+  --cfa-warn: #b45309;
+  --cfa-danger: #b91c1c;
+  --cfa-hero-from: #0f4c81;
+  --cfa-hero-to: #1d7a6e;
+}
+
+[data-bs-theme="dark"] {
+  --cfa-bg: #0d1520;
+  --cfa-surface: #16222f;
+  --cfa-surface-2: #1d2f42;
+  --cfa-text: #e2e8f0;
+  --cfa-muted: #94a3b8;
+  --cfa-border: #2b3f52;
+  --cfa-primary: #7fb3e0;
+  --cfa-primary-dark: #a8ccec;
+  --cfa-accent: #e3b341;
+  --cfa-green: #4ade80;
+  --cfa-warn: #fbbf24;
+  --cfa-danger: #f87171;
+  --cfa-hero-from: #0f4c81;
+  --cfa-hero-to: #14532d;
+}
+
+body {
+  background: var(--cfa-bg);
+  color: var(--cfa-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+a { color: var(--cfa-primary); }
+
+:focus-visible {
+  outline: 2px solid var(--cfa-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.card {
+  background: var(--cfa-surface);
+  border: 1px solid var(--cfa-border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--cfa-hero-from), var(--cfa-hero-to));
+  color: #fff;
+  border-radius: 1rem;
+}
+
+.hero .text-muted, .hero small { color: rgba(255, 255, 255, 0.82) !important; }
+
+.sidebar {
+  background: var(--cfa-surface);
+  border-right: 1px solid var(--cfa-border);
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.nav-link-cfa {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cfa-text);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.nav-link-cfa:hover { background: var(--cfa-surface-2); }
+.nav-link-cfa.active {
+  background: var(--cfa-surface-2);
+  border-color: var(--cfa-border);
+  font-weight: 600;
+  color: var(--cfa-primary);
+}
+
+.badge-soft {
+  background: var(--cfa-surface-2);
+  color: var(--cfa-text);
+  border: 1px solid var(--cfa-border);
+}
+
+.progress-thin { height: 8px; }
+.progress-tall { height: 14px; }
+
+.table-cfa th { cursor: pointer; white-space: nowrap; }
+.table-cfa td, .table-cfa th { vertical-align: middle; }
+
+.milestone-dot {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; flex-shrink: 0;
+  border: 2px solid var(--cfa-border); background: var(--cfa-surface); color: var(--cfa-muted);
+}
+.milestone-dot.done { background: var(--cfa-green); border-color: var(--cfa-green); color: #fff; }
+.milestone-dot.now { background: var(--cfa-accent); border-color: var(--cfa-accent); color: #fff; }
+
+.milestone-line {
+  width: 2px; flex: 1; min-height: 18px; margin-left: 16px;
+  background: var(--cfa-border);
+}
+.milestone-line.done { background: var(--cfa-green); }
+
+.flashcard {
+  min-height: 260px; cursor: pointer; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 2rem;
+}
+
+.toast-stack {
+  position: fixed; bottom: 1rem; right: 1rem; z-index: 1080;
+  display: flex; flex-direction: column; gap: 0.5rem; max-width: min(92vw, 380px);
+}
+
+.formula-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--cfa-surface-2);
+  border: 1px solid var(--cfa-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.remember-box {
+  border-left: 4px solid var(--cfa-accent);
+  background: var(--cfa-surface-2);
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 1rem 1.25rem;
+}
+
+@media (max-width: 991.98px) {
+  .sidebar { position: static; height: auto; min-height: 0; border-right: none; border-bottom: 1px solid var(--cfa-border); }
+}
+
+@media print {
+  .sidebar, .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .card { box-shadow: none !important; break-inside: avoid; }
+}
