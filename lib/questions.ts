@@ -447,6 +447,307 @@ export const QUESTIONS: Question[] = [
     explanation:
       "Diversification eliminates unsystematic, firm-specific risk — one company's bad news is offset by another's good news. Systematic risk affects the whole market and cannot be diversified away; it is the risk investors are actually paid to bear, and beta measures it.",
   },
+  // ---- Extra questions (31–50): two more per topic, so every topic has 5 for the drill rung ----
+  {
+    id: 31,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "An analyst prepares a research report and copies several paragraphs from another firm's report without attribution. This is most likely a violation of:",
+    options: [
+      "Standard I(C) Misrepresentation — presenting others' work as your own.",
+      "Standard II(A) Material Nonpublic Information.",
+      "Standard IV(B) Additional Compensation Arrangements.",
+      "No Standard — research reports are exempt.",
+    ],
+    answer: 0,
+    explanation:
+      "Standard I(C) Misrepresentation prohibits presenting someone else's work as your own, including copying without attribution. Citing the source fixes it — plagiarism does not become acceptable because the material is widely available.",
+  },
+  {
+    id: 32,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "A portfolio manager's firm offers a new bonus tied to the volume of client trades. The manager's clients are long-term investors. The best course of action is to:",
+    options: [
+      "Accept the bonus structure and increase trading to earn it.",
+      "Decline to let the bonus influence trading decisions — the client's interests come first.",
+      "Trade more, but only in the accounts of clients who would not notice.",
+      "Ask the clients to approve the bonus structure.",
+    ],
+    answer: 1,
+    explanation:
+      "Standard III(A) Loyalty, Prudence, and Care: the manager must act solely in the clients' interests. A volume-based bonus that encourages unnecessary trading conflicts with that duty — the bonus must not drive the trading.",
+  },
+  {
+    id: 33,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "A portfolio is worth $50,000 today. In one year it is expected to be worth $56,000, and a $1,000 dividend will be paid during the year. What is the expected holding-period return?",
+    options: ["12.0%", "14.0%", "10.0%", "11.2%"],
+    answer: 1,
+    explanation:
+      "HPR = (P₁ − P₀ + D₁) ÷ P₀ = ($56,000 − $50,000 + $1,000) ÷ $50,000 = $7,000 ÷ $50,000 = 14%. The dividend counts as part of the return — forgetting it is the classic error.",
+  },
+  {
+    id: 34,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "Two assets have a correlation of −0.8. This means:",
+    options: [
+      "They always move in opposite directions by the same amount.",
+      "They tend to move in opposite directions, strongly.",
+      "One causes the other to fall.",
+      "Their returns are unrelated.",
+    ],
+    answer: 1,
+    explanation:
+      "A correlation of −0.8 is a strong negative relationship: when one tends to rise, the other tends to fall. Correlation is not −1, so the moves are not perfectly opposite, and correlation says nothing about causation.",
+  },
+  {
+    id: 35,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "A central bank raises its policy rate. In the short run, the most likely effect is:",
+    options: [
+      "Higher investment and higher inflation.",
+      "Lower investment, lower aggregate demand, and lower inflation.",
+      "No effect on anything, because money is neutral.",
+      "Higher unemployment and higher inflation at the same time.",
+    ],
+    answer: 1,
+    explanation:
+      "A higher policy rate raises borrowing costs, which reduces investment and consumption, lowers aggregate demand, and puts downward pressure on inflation. Money neutrality is a long-run idea — in the short run, monetary policy moves real activity.",
+  },
+  {
+    id: 36,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "A country imposes a tariff on imported steel. The most likely result is:",
+    options: [
+      "Lower domestic steel prices and higher consumer welfare.",
+      "Higher domestic steel prices, gains for domestic producers, and a net welfare loss.",
+      "No change in domestic prices.",
+      "Higher exports of steel.",
+    ],
+    answer: 1,
+    explanation:
+      "A tariff raises the domestic price of the imported good. Domestic producers gain (higher price, more sales) and the government collects revenue, but consumers lose more than producers and the government gain combined — a net welfare loss, plus deadweight loss.",
+  },
+  {
+    id: 37,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A company has current assets of $300,000 (including inventory of $120,000) and current liabilities of $150,000. What is its quick ratio?",
+    options: ["2.0", "1.2", "0.8", "1.5"],
+    answer: 1,
+    explanation:
+      "Quick ratio = (current assets − inventory) ÷ current liabilities = ($300,000 − $120,000) ÷ $150,000 = $180,000 ÷ $150,000 = 1.2. The quick ratio excludes inventory because inventory is the least liquid current asset.",
+  },
+  {
+    id: 38,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A company's accounts receivable grew 30% while sales grew 5%. The most likely concern for an analyst is:",
+    options: [
+      "The company is collecting cash faster than before.",
+      "Revenue may be recognised aggressively, or customers are paying more slowly.",
+      "Inventory turnover has improved.",
+      "The company has too little debt.",
+    ],
+    answer: 1,
+    explanation:
+      "Receivables growing far faster than sales means revenue is being booked without the cash arriving — either customers are paying slowly or revenue is recognised aggressively. It is an earnings-quality warning sign, not a sign of health.",
+  },
+  {
+    id: 39,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A company is evaluating a project that requires a $50,000 investment in working capital in year 0, recovered in full at the end of the project. How should the working capital be treated in the NPV calculation?",
+    options: [
+      "Ignore it — working capital is not a cash flow.",
+      "Include a $50,000 outflow in year 0 and a $50,000 inflow at the end.",
+      "Include a $50,000 outflow every year.",
+      "Include it only as a cost in the first year, with no recovery.",
+    ],
+    answer: 1,
+    explanation:
+      "Working capital is a real cash flow: money tied up at the start (outflow) and released at the end (inflow). Ignoring either side misstates the NPV — the timing matters because the recovery is discounted.",
+  },
+  {
+    id: 40,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A firm with a high proportion of fixed costs has:",
+    options: [
+      "Low operating leverage and stable earnings.",
+      "High operating leverage — small changes in sales cause large changes in operating income.",
+      "No operating leverage at all.",
+      "Lower risk than a firm with mostly variable costs.",
+    ],
+    answer: 1,
+    explanation:
+      "Degree of operating leverage = % change in operating income ÷ % change in sales. High fixed costs mean a small sales change produces a large earnings change — in both directions. That is why high-fixed-cost firms are riskier.",
+  },
+  {
+    id: 41,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A company pays a dividend of $1.50 this year and is expected to grow dividends at 3% a year forever. The required return is 9%. Using the Gordon growth model, what is the share worth today?",
+    options: ["$16.67", "$25.00", "$25.75", "$50.00"],
+    answer: 2,
+    explanation:
+      "The model needs next year's dividend: D₁ = $1.50 × 1.03 = $1.545. Then V₀ = D₁ ÷ (r − g) = $1.545 ÷ (0.09 − 0.03) = $1.545 ÷ 0.06 = $25.75. Using this year's dividend instead of next year's is the classic error.",
+  },
+  {
+    id: 42,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A stock has a beta of 1.5, the risk-free rate is 4%, and the expected market return is 10%. What is the stock's required return under CAPM?",
+    options: ["10%", "13%", "14%", "9%"],
+    answer: 1,
+    explanation:
+      "CAPM: E(R) = Rf + β × [E(Rm) − Rf] = 4% + 1.5 × (10% − 4%) = 4% + 9% = 13%. A beta above 1 means the stock is more volatile than the market, so investors demand a higher return.",
+  },
+  {
+    id: 43,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "Which bond has the lowest duration, all else being equal?",
+    options: [
+      "A 10-year bond with a 2% coupon.",
+      "A 10-year bond with a 10% coupon.",
+      "A 2-year bond with a 2% coupon.",
+      "A 30-year zero-coupon bond.",
+    ],
+    answer: 2,
+    explanation:
+      "Duration falls with a shorter maturity and a higher coupon. The 2-year, 2% coupon bond has the shortest maturity of the group, so it has the lowest duration — even though its coupon is low. The 30-year zero has duration equal to its maturity (30 years), the highest here.",
+  },
+  {
+    id: 44,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "An investor buys a bond at par with a 6% coupon and holds it to maturity. The investor's realised return will be 6% only if:",
+    options: [
+      "Interest rates never change.",
+      "All coupon payments are reinvested at 6%.",
+      "The bond is sold before maturity.",
+      "Inflation stays at zero.",
+    ],
+    answer: 1,
+    explanation:
+      "Yield to maturity assumes all coupons are reinvested at the yield. If the investor spends the coupons or reinvests them at a different rate, the realised return differs from 6% — this is reinvestment risk, and it is why YTM is a promised yield, not a guaranteed one.",
+  },
+  {
+    id: 45,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "You sell a call option with a strike of $80, receiving a premium of $4. At expiry the share price is $95. What is your profit or loss per share?",
+    options: [
+      "Profit of $4.",
+      "Loss of $11.",
+      "Profit of $11.",
+      "Loss of $4.",
+    ],
+    answer: 1,
+    explanation:
+      "As the seller you must pay max(0, S − X) = $15 to the buyer, having received $4 in premium: $4 − $15 = −$11, a loss of $11. The seller's gain is capped at the premium; the loss is not — the mirror image of the buyer's position.",
+  },
+  {
+    id: 46,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "A company agrees to swap fixed-rate interest payments for floating-rate payments. This is most likely done to:",
+    options: [
+      "Eliminate all interest rate risk permanently.",
+      "Change the nature of its interest rate exposure — for example, to benefit if rates fall.",
+      "Increase its total borrowing.",
+      "Avoid paying interest altogether.",
+    ],
+    answer: 1,
+    explanation:
+      "A swap exchanges one set of cash flows for another — it changes the exposure, it does not eliminate risk. A company paying fixed that swaps to floating benefits if rates fall (and loses if they rise). Swaps manage risk; they do not remove it.",
+  },
+  {
+    id: 47,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    question:
+      "A real estate fund reports very low volatility in its returns. The most likely explanation is:",
+    options: [
+      "Real estate is genuinely much less risky than stocks.",
+      "The returns are appraisal-based, which smooths reported values and understates true risk.",
+      "The fund uses no leverage at all.",
+      "Real estate returns are guaranteed.",
+    ],
+    answer: 1,
+    explanation:
+      "Direct real estate is valued by appraisal, not by daily market prices, so reported returns look smoother than the underlying risk. The low reported volatility is largely a measurement artefact — the true risk is higher than the numbers suggest.",
+  },
+  {
+    id: 48,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    question:
+      "A private equity fund calls capital from investors over several years rather than all at once. This structure exists because:",
+    options: [
+      "Investors prefer to pay fees slowly.",
+      "The fund invests as it finds opportunities, so it draws capital only when needed.",
+      "Regulators require it.",
+      "It increases the fund's reported return.",
+    ],
+    answer: 1,
+    explanation:
+      "Private equity uses committed capital: investors commit a total amount, and the fund calls it in tranches as it finds investments. Uncalled capital stays with the investor until needed — which is also why the reported IRR can look flattering, since it is measured only on called capital.",
+  },
+  {
+    id: 49,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "Two portfolios have the same expected return. Portfolio A has a standard deviation of 10% and Portfolio B has a standard deviation of 15%. On the efficient frontier:",
+    options: [
+      "Both are efficient — they have the same return.",
+      "Portfolio A is efficient and B is dominated, because A delivers the same return for less risk.",
+      "Portfolio B is efficient because it takes more risk.",
+      "Neither can be on the frontier.",
+    ],
+    answer: 1,
+    explanation:
+      "The efficient frontier holds the highest return for each level of risk. Two portfolios with the same return but different risk cannot both be efficient — the lower-risk one dominates, and the higher-risk one sits below the frontier.",
+  },
+  {
+    id: 50,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "A portfolio returned 14% with a beta of 1.2. The risk-free rate is 3% and the market returned 10%. What is Jensen's alpha?",
+    options: [
+      "2.6%",
+      "1.0%",
+      "2.0%",
+      "0.0%",
+    ],
+    answer: 0,
+    explanation:
+      "Jensen's alpha = Rp − [Rf + βp × (Rm − Rf)] = 14% − [3% + 1.2 × (10% − 3%)] = 14% − [3% + 8.4%] = 14% − 11.4% = 2.6%. Positive alpha means the portfolio beat what CAPM predicted for its risk — skill, or luck.",
+  },
 ];
 
 export interface Flashcard {

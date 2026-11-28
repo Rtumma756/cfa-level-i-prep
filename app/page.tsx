@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TOPICS, EXAM_WINDOWS, FACTS } from "@/lib/data";
-import { QUESTIONS, FLASHCARDS } from "@/lib/questions";
+import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId } from "@/lib/exams";
+import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
+import type { Question } from "@/lib/questions";
+import type { TbsTask } from "@/lib/cpa-questions";
 
 type View =
   | "journey"
   | "plan"
-  | "topics"
+  | "guides"
+  | "bites"
   | "practice"
   | "flashcards"
   | "readiness"
+  | "training"
+  | "method"
   | "guide"
   | "formulas";
 
@@ -19,6 +24,7 @@ interface MockResult {
   score: number;
   total: number;
   pct: number;
+  kind: "timed" | "mixed" | "full";
 }
 
 interface FlashState {
@@ -27,9 +33,18 @@ interface FlashState {
   reviews: number;
 }
 
-interface AppState {
+interface BiteState {
+  date: string;
+  reviews: number;
+  nextDue: number;
+}
+
+interface ExamState {
   enrolled: boolean;
+  nts: boolean;
   examWindowId: string;
+  discipline: string;
+  sectionOrder: string[];
   hoursPerWeek: number;
   planSet: boolean;
   topicsDone: Record<string, string>;
@@ -39,35 +54,70 @@ interface AppState {
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
   planWeeksDone: Record<string, boolean>;
+  sectionsPassed: Record<string, string>;
+  firstPassDate: string;
+  ethicsDone: boolean;
+  bitesDone: Record<string, BiteState>;
+  drill: Record<string, { best: number; passed: boolean }>;
+  streakLast: string;
+  streakCount: number;
+  tbs: Record<string, number>;
 }
 
-const STORAGE_KEY = "cfa-prep-v1";
-const TARGET_HOURS = 300;
-const MOCK_BENCHMARK = 70; // prep-provider guidance, NOT an official CFA Institute figure
+interface RootState {
+  exam: ExamId;
+  cfa: ExamState;
+  cpa: ExamState;
+}
 
-const DEFAULT_STATE: AppState = {
-  enrolled: false,
-  examWindowId: "may2027",
-  hoursPerWeek: 12,
-  planSet: false,
-  topicsDone: {},
-  hoursLogged: 0,
-  practice: {},
-  practiceAnswered: 0,
-  mockResults: [],
-  flash: {},
-  planWeeksDone: {},
+const STORAGE_KEY = "exam-prep-v2";
+const LEGACY_KEY = "cfa-prep-v1";
+
+function defaultExamState(exam: ExamId): ExamState {
+  return {
+    enrolled: false,
+    nts: false,
+    examWindowId: exam === "cfa" ? "may2027" : "far",
+    discipline: "",
+    sectionOrder: exam === "cpa" ? ["far", "aud", "reg"] : [],
+    hoursPerWeek: 12,
+    planSet: false,
+    topicsDone: {},
+    hoursLogged: 0,
+    practice: {},
+    practiceAnswered: 0,
+    mockResults: [],
+    flash: {},
+    planWeeksDone: {},
+    sectionsPassed: {},
+    firstPassDate: "",
+    ethicsDone: false,
+    bitesDone: {},
+    drill: {},
+    streakLast: "",
+    streakCount: 0,
+    tbs: {},
+  };
+}
+
+const DEFAULT_ROOT: RootState = {
+  exam: "cfa",
+  cfa: defaultExamState("cfa"),
+  cpa: defaultExamState("cpa"),
 };
 
 const NAV: { id: View; label: string; icon: string }[] = [
   { id: "journey", label: "Journey roadmap", icon: "◉" },
   { id: "plan", label: "Study plan", icon: "▦" },
-  { id: "topics", label: "Topic guides", icon: "▤" },
+  { id: "guides", label: "Guides", icon: "▤" },
+  { id: "bites", label: "Bite-size lessons", icon: "◐" },
   { id: "practice", label: "Practice & mock", icon: "✎" },
   { id: "flashcards", label: "Flashcards", icon: "▣" },
   { id: "readiness", label: "Readiness", icon: "◎" },
+  { id: "training", label: "Training sites", icon: "⧉" },
+  { id: "method", label: "Study method", icon: "✦" },
   { id: "guide", label: "Exam guide", icon: "ℹ" },
-  { id: "formulas", label: "Formula sheet", icon: "ƒ" },
+  { id: "formulas", label: "Rules & formulas", icon: "ƒ" },
 ];
 
 function fmtDate(d: Date): string {
@@ -90,29 +140,78 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
+function fmtClock(totalSeconds: number): string {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+const CPA_SECTION_HOURS_MID: Record<string, number> = {
+  far: 135, aud: 110, reg: 110, bar: 90, isc: 90, tcp: 90,
+};
+const CFA_MIDW: Record<string, number> = {
+  ethics: 12.5, quant: 12.5, economics: 7.5, fsa: 12.5, corporate: 7.5,
+  equities: 12.5, "fixed-income": 12.5, derivatives: 7.5, alternatives: 7.5, portfolio: 10,
+};
+const BITE_REVIEW_DAYS = [1, 3, 7, 14];
+const DRILL_PASS = 60;
+
 export default function Home() {
-  const [state, setState] = useState<AppState>(DEFAULT_STATE);
+  const [root, setRoot] = useState<RootState>(DEFAULT_ROOT);
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("journey");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
   const toastId = useRef(0);
 
-  // Topic guide state
+  const exam = root.exam;
+  const cfg = EXAMS[exam];
+  const state = root[exam];
+  const TARGET_HOURS = cfg.targetHours;
+  const MOCK_BENCHMARK = cfg.mockBenchmark;
+
+  // Guide state
   const [topicFilter, setTopicFilter] = useState("");
   const [topicSort, setTopicSort] = useState<"weight" | "name" | "questions">("weight");
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [formulaFilter, setFormulaFilter] = useState("");
 
+  // Bites state
+  const [activeBite, setActiveBite] = useState<string | null>(null);
+  const [biteFlipped, setBiteFlipped] = useState(false);
+  const [dailyQs, setDailyQs] = useState<Question[] | null>(null);
+
   // Practice state
   const [practiceTopic, setPracticeTopic] = useState("all");
   const [selected, setSelected] = useState<Record<number, number>>({});
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
-  const [mockQs, setMockQs] = useState<typeof QUESTIONS | null>(null);
+  const [mockQs, setMockQs] = useState<Question[] | null>(null);
   const [mockAnswers, setMockAnswers] = useState<Record<number, number>>({});
   const [mockSeconds, setMockSeconds] = useState(0);
   const [mockDone, setMockDone] = useState<MockResult | null>(null);
   const [mockReview, setMockReview] = useState(false);
+  // Drill
+  const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
+  const [drillQs, setDrillQs] = useState<Question[] | null>(null);
+  const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
+  const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
+  // Mixed set
+  const [mixedQs, setMixedQs] = useState<Question[] | null>(null);
+  const [mixedAnswers, setMixedAnswers] = useState<Record<number, number>>({});
+  const [mixedDone, setMixedDone] = useState<MockResult | null>(null);
+  // Full mock
+  const [fullQs, setFullQs] = useState<Question[] | null>(null);
+  const [fullAnswers, setFullAnswers] = useState<Record<string, number>>({});
+  const [fullSession, setFullSession] = useState(1);
+  const [fullSeconds, setFullSeconds] = useState(0);
+  const [fullDone, setFullDone] = useState<MockResult | null>(null);
+  const [fullSection, setFullSection] = useState("far");
+  // TBS
+  const [activeTbs, setActiveTbs] = useState<TbsTask | null>(null);
+  const [tbsAnswers, setTbsAnswers] = useState<Record<number, number>>({});
+  const [tbsDone, setTbsDone] = useState<{ score: number; total: number; pct: number } | null>(null);
 
   // Flashcard state
   const [cardIndex, setCardIndex] = useState(0);
@@ -125,7 +224,20 @@ export default function Home() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setState({ ...DEFAULT_STATE, ...JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<RootState>;
+        setRoot({
+          exam: parsed.exam ?? "cfa",
+          cfa: { ...defaultExamState("cfa"), ...(parsed.cfa ?? {}) },
+          cpa: { ...defaultExamState("cpa"), ...(parsed.cpa ?? {}) },
+        });
+      } else {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy) {
+          const old = JSON.parse(legacy) as Partial<ExamState>;
+          setRoot((r) => ({ ...r, cfa: { ...r.cfa, ...old } }));
+        }
+      }
       const t = localStorage.getItem("cfa-theme");
       if (t === "dark" || t === "light") setTheme(t);
       else if (window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
@@ -133,19 +245,30 @@ export default function Home() {
       /* fresh start */
     }
     setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(root));
     } catch {
       /* storage full or unavailable */
     }
-  }, [state, loaded]);
+  }, [root, loaded]);
 
-  function update(patch: Partial<AppState>) {
-    setState((s) => ({ ...s, ...patch }));
+  function update(patch: Partial<ExamState>) {
+    setRoot((r) => {
+      const cur = r[r.exam];
+      const next = { ...cur, ...patch };
+      const today = new Date().toISOString().slice(0, 10);
+      if (next.streakLast !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        next.streakLast = today;
+        next.streakCount = cur.streakLast === yesterday ? cur.streakCount + 1 : 1;
+      }
+      return { ...r, [r.exam]: next };
+    });
   }
 
   function toast(msg: string) {
@@ -165,36 +288,64 @@ export default function Home() {
     }
   }
 
+  function switchExam(next: ExamId) {
+    if (next === exam) return;
+    setRoot((r) => ({ ...r, exam: next }));
+    setView("journey");
+    setActiveTopic(null);
+    setActiveBite(null);
+    setDailyQs(null);
+    setPracticeTopic("all");
+    setMockQs(null);
+    setMockDone(null);
+    setDrillQs(null);
+    setDrillDone(null);
+    setMixedQs(null);
+    setMixedDone(null);
+    setFullQs(null);
+    setFullDone(null);
+    setActiveTbs(null);
+    setTbsDone(null);
+    setFlashTopic("all");
+    setCardIndex(0);
+    setFlipped(false);
+  }
+
   // ---- derived progress ----
   const topicsDoneCount = Object.keys(state.topicsDone).length;
-  const coverage = topicsDoneCount / TOPICS.length;
+  const coverage = topicsDoneCount / cfg.sections.length;
   const hoursFrac = Math.min(state.hoursLogged / TARGET_HOURS, 1);
   const practiceCorrect = Object.values(state.practice).filter(Boolean).length;
   const practiceTotal = Object.keys(state.practice).length;
   const practiceAcc = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
-  const bestMock = state.mockResults.length
-    ? Math.max(...state.mockResults.map((m) => m.pct))
-    : 0;
+  const bestMock = (kind: MockResult["kind"]) => {
+    const list = state.mockResults.filter((m) => m.kind === kind);
+    return list.length ? Math.max(...list.map((m) => m.pct)) : 0;
+  };
+  const bestTimed = bestMock("timed");
+  const bestMixed = bestMock("mixed");
+  const bestFull = bestMock("full");
+  const bestAnyMock = Math.max(bestTimed, bestMixed, bestFull);
 
   const readiness = Math.round(
-    coverage * 40 + hoursFrac * 25 + practiceAcc * 20 + Math.min(bestMock / MOCK_BENCHMARK, 1) * 15
+    coverage * 40 + hoursFrac * 25 + practiceAcc * 20 + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
   );
 
   const verdict =
     readiness >= 80
       ? { label: "Ready", cls: "success", text: "Your preparation is in strong shape. Keep the mocks coming and polish the weak spots — you are ready to book with confidence." }
       : readiness >= 60
-        ? { label: "Nearly ready", cls: "primary", text: "You are close. A few focused weeks on your weakest topics and one more mock should get you over the line." }
+        ? { label: "Nearly ready", cls: "primary", text: "You are close. A few focused weeks on your weakest sections and one more mock should get you over the line." }
         : readiness >= 40
-          ? { label: "Getting there", cls: "warning", text: "Real progress — now build the habit. Finish the remaining topics, keep logging hours, and take your first mock." }
-          : { label: "Not yet ready", cls: "danger", text: "You are at the start of the road, and that is fine — every candidate starts here. Set your plan, pick your window, and finish your first topic this week." };
+          ? { label: "Getting there", cls: "warning", text: "Real progress — now build the habit. Finish the remaining sections, keep logging hours, and take your first mock." }
+          : { label: "Not yet ready", cls: "danger", text: "You are at the start of the road, and that is fine — every candidate starts here. Set your plan, pick your window, and finish your first section this week." };
 
   const examWindow = EXAM_WINDOWS.find((w) => w.id === state.examWindowId) ?? EXAM_WINDOWS[1];
-  const daysToExam = daysUntil(examWindow.examStart);
+  const daysToExam = exam === "cfa" ? daysUntil(examWindow.examStart) : 0;
 
   const perTopicAcc = useMemo(() => {
     const out: Record<string, { correct: number; total: number }> = {};
-    for (const q of QUESTIONS) {
+    for (const q of cfg.questions) {
       const v = state.practice[String(q.id)];
       if (v === undefined) continue;
       out[q.topic] = out[q.topic] ?? { correct: 0, total: 0 };
@@ -202,7 +353,8 @@ export default function Home() {
       if (v) out[q.topic].correct += 1;
     }
     return out;
-  }, [state.practice]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.practice, exam]);
 
   function topicReadiness(tid: string): number {
     const done = state.topicsDone[tid] ? 50 : 0;
@@ -212,12 +364,24 @@ export default function Home() {
   }
 
   const weakestTopics = useMemo(() => {
-    return [...TOPICS]
+    return [...cfg.sections]
       .map((t) => ({ t, r: topicReadiness(t.id) }))
       .sort((a, b) => a.r - b.r)
       .slice(0, 3);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.topicsDone, state.practice]);
+  }, [state.topicsDone, state.practice, exam]);
+
+  // ---- ladder ----
+  const drillPassedCount = Object.values(state.drill).filter((d) => d.passed).length;
+  const mixedPassed = bestMixed >= MOCK_BENCHMARK;
+  const timedPassed = bestTimed >= MOCK_BENCHMARK;
+  const fullPassed = bestFull >= MOCK_BENCHMARK;
+  const ladderUnlocked = {
+    drill: true,
+    mixed: drillPassedCount >= 1,
+    timed: mixedPassed,
+    full: timedPassed,
+  };
 
   // ---- journey milestones ----
   interface Milestone {
@@ -228,11 +392,39 @@ export default function Home() {
     locked: boolean;
   }
   const milestones: Milestone[] = useMemo(() => {
+    if (exam === "cpa") {
+      const order = [...state.sectionOrder];
+      if (state.discipline) order.push(state.discipline);
+      const list: Milestone[] = [
+        { label: "Applied to my state board", sub: "Application + education evaluation with the Board of Accountancy", done: state.enrolled, locked: false },
+        { label: "Eligibility confirmed — NTS received", sub: "NASBA issues the Notice to Schedule; book at Prometric", done: state.nts, locked: false },
+        { label: "Study plan set", sub: "Section order picked and weekly hours chosen", done: state.planSet, locked: false },
+      ];
+      if (!state.discipline) {
+        list.push({ label: "Choose a Discipline", sub: "BAR, ISC or TCP — compare them in the Section guides", done: false, locked: false });
+      }
+      for (const sid of order) {
+        const s = cfg.sections.find((x) => x.id === sid);
+        if (!s) continue;
+        list.push({
+          label: `Pass ${s.short}`,
+          sub: `${s.name} · ${s.hours}`,
+          done: !!state.sectionsPassed[sid],
+          date: state.sectionsPassed[sid],
+          locked: false,
+        });
+      }
+      list.push(
+        { label: "Ethics exam done", sub: "Required by many states before licensure", done: state.ethicsDone, locked: false },
+        { label: "Licensed CPA", sub: "Experience documented, licence application filed", done: false, locked: true }
+      );
+      return list;
+    }
     const list: Milestone[] = [
-      { label: "Enrolled for the exam", sub: "Registered with CFA Institute for your window", done: state.enrolled, locked: false },
+      { label: cfg.enrollLabel, sub: "Registered with CFA Institute for your window", done: state.enrolled, locked: false },
       { label: "Study plan set", sub: "Window picked and weekly hours chosen", done: state.planSet, locked: false },
     ];
-    for (const t of TOPICS) {
+    for (const t of cfg.sections) {
       list.push({
         label: `Complete ${t.short}`,
         sub: `${t.weight} of the exam · ${t.hours}`,
@@ -244,18 +436,27 @@ export default function Home() {
     list.push(
       { label: "First mock exam", sub: "20 questions at the real 90-second pace", done: state.mockResults.length >= 1, date: state.mockResults[0]?.date, locked: false },
       { label: "Weak-area drills", sub: "Answer at least 15 practice questions", done: state.practiceAnswered >= 15, locked: false },
-      { label: "Final mock exam", sub: "A second timed mock, at or above the 70% prep benchmark", done: state.mockResults.length >= 2, date: state.mockResults[1]?.date, locked: false },
+      { label: "Final mock exam", sub: `A second timed mock, at or above the ${cfg.benchmarkName}`, done: state.mockResults.filter((m) => m.kind === "timed").length >= 2, date: state.mockResults.filter((m) => m.kind === "timed")[1]?.date, locked: false },
       { label: "Exam day", sub: `${examWindow.label} · ${examWindow.dates} · Prometric centre`, done: false, locked: daysToExam > 0 }
     );
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, examWindow, daysToExam]);
+  }, [state, exam, examWindow, daysToExam]);
 
   const doneMilestones = milestones.filter((m) => m.done).length;
   const journeyPct = Math.round((doneMilestones / milestones.length) * 100);
   const youAreHere = milestones.findIndex((m) => !m.done);
 
-  // ---- mock timer ----
+  // CPA 30-month credit clock
+  const creditDaysLeft = useMemo(() => {
+    if (exam !== "cpa" || !state.firstPassDate) return null;
+    const start = new Date(state.firstPassDate + "T00:00:00");
+    const end = new Date(start);
+    end.setMonth(end.getMonth() + 30);
+    return { days: daysUntil(end.toISOString().slice(0, 10)), end: fmtDate(end) };
+  }, [exam, state.firstPassDate]);
+
+  // ---- mock timers ----
   useEffect(() => {
     if (!mockQs || mockDone) return;
     if (mockSeconds <= 0) {
@@ -267,8 +468,19 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mockQs, mockSeconds, mockDone]);
 
+  useEffect(() => {
+    if (!fullQs || fullDone) return;
+    if (fullSeconds <= 0) {
+      finishFullSession();
+      return;
+    }
+    const id = window.setInterval(() => setFullSeconds((s) => s - 1), 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullQs, fullSeconds, fullDone]);
+
   function startMock() {
-    const qs = shuffle(QUESTIONS).slice(0, 20);
+    const qs = shuffle(cfg.questions).slice(0, 20);
     setMockQs(qs);
     setMockAnswers({});
     setMockSeconds(20 * 90);
@@ -282,14 +494,147 @@ export default function Home() {
     let score = 0;
     for (const q of mockQs) if (mockAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / mockQs.length) * 100);
-    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct };
+    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct, kind: "timed" };
     update({ mockResults: [...state.mockResults, result] });
     setMockDone(result);
-    toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? "At or above the 70% prep benchmark — well done." : "Below the 70% prep benchmark — review the wrong answers below."}`);
+    toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
+  }
+
+  // ---- drill (rung 1) ----
+  function startDrill() {
+    const qs = cfg.questions.filter((q) => q.topic === drillTopic);
+    if (qs.length < 5) {
+      toast("Not enough questions for this section yet.");
+      return;
+    }
+    setDrillQs(qs.slice(0, 5));
+    setDrillAnswers({});
+    setDrillDone(null);
+    toast(`Drill started — 5 questions on ${cfg.sections.find((t) => t.id === drillTopic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`);
+  }
+
+  function finishDrill() {
+    if (!drillQs) return;
+    let score = 0;
+    for (const q of drillQs) if (drillAnswers[q.id] === q.answer) score += 1;
+    const pct = Math.round((score / drillQs.length) * 100);
+    const prev = state.drill[drillTopic];
+    const best = Math.max(prev?.best ?? 0, pct);
+    update({
+      drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } },
+    });
+    setDrillDone({ score, total: drillQs.length, pct });
+    toast(pct >= DRILL_PASS ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.` : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`);
+  }
+
+  // ---- mixed set (rung 2) ----
+  function startMixed() {
+    const qs = shuffle(cfg.questions).slice(0, 20);
+    setMixedQs(qs);
+    setMixedAnswers({});
+    setMixedDone(null);
+    toast("Mixed set started — 20 questions across all sections, untimed. Take your time.");
+  }
+
+  function finishMixed() {
+    if (!mixedQs) return;
+    let score = 0;
+    for (const q of mixedQs) if (mixedAnswers[q.id] === q.answer) score += 1;
+    const pct = Math.round((score / mixedQs.length) * 100);
+    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mixedQs.length, pct, kind: "mixed" };
+    update({ mockResults: [...state.mockResults, result] });
+    setMixedDone(result);
+    toast(pct >= MOCK_BENCHMARK ? `Mixed set: ${score}/${mixedQs.length} (${pct}%) — at or above the ${cfg.benchmarkName}. The timed mock is unlocked.` : `Mixed set: ${score}/${mixedQs.length} (${pct}%). Review the wrong answers, then try again.`);
+  }
+
+  // ---- full mock (rung 4) ----
+  function startFull() {
+    if (exam === "cfa") {
+      const qs = shuffle(cfg.questions);
+      setFullQs(qs);
+      setFullAnswers({});
+      setFullSession(1);
+      setFullSeconds(25 * 90);
+      setFullDone(null);
+      toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
+    } else {
+      const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
+      setFullQs(sectionQs);
+      setFullAnswers({});
+      setFullSession(1);
+      setFullSeconds(4 * 3600);
+      setFullDone(null);
+      toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} MCQs plus the simulation task, 4 hours, as on exam day.`);
+    }
+  }
+
+  function finishFullSession() {
+    if (!fullQs) return;
+    if (exam === "cfa" && fullSession === 1) {
+      setFullSession(2);
+      setFullSeconds(25 * 90);
+      toast("Session 1 done — take the real break, then Session 2 begins.");
+      return;
+    }
+    let score = 0;
+    let total = 0;
+    if (exam === "cfa") {
+      total = fullQs.length;
+      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
+    } else {
+      const tbs = cfg.tbs.find((t) => t.section === fullSection);
+      total = fullQs.length + (tbs ? tbs.parts.length : 0);
+      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
+      if (tbs) {
+        tbs.parts.forEach((p, i) => {
+          if (fullAnswers[`tbs-${tbs.id}-${i}`] === p.answer) score += 1;
+        });
+      }
+    }
+    const pct = Math.round((score / total) * 100);
+    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
+    update({ mockResults: [...state.mockResults, result] });
+    setFullDone(result);
+    toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
   }
 
   // ---- study plan ----
   const plan = useMemo(() => {
+    if (exam === "cpa") {
+      const order = [...state.sectionOrder];
+      if (state.discipline) order.push(state.discipline);
+      const hpw = state.hoursPerWeek;
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const rows: { n: number; from: Date; to: Date; focus: string; type: "study" | "review" | "mock" }[] = [];
+      let week = 0;
+      let dayOffset = 0;
+      for (const sid of order) {
+        const s = cfg.sections.find((x) => x.id === sid);
+        if (!s) continue;
+        const sectionWeeks = Math.max(2, Math.ceil((CPA_SECTION_HOURS_MID[sid] ?? 90) / hpw));
+        for (let w = 1; w <= sectionWeeks; w++) {
+          week += 1;
+          const from = new Date(start.getTime() + dayOffset * 86400000);
+          const to = new Date(start.getTime() + (dayOffset + 6) * 86400000);
+          dayOffset += 7;
+          let focus: string;
+          let type: "study" | "review" | "mock" = "study";
+          if (w === sectionWeeks) {
+            type = "mock";
+            focus = `${s.short} full simulation (4 hours) + review of wrong answers`;
+          } else if (week % 5 === 0) {
+            type = "review";
+            focus = `Spaced review — revisit ${s.short} so far + flashcards`;
+          } else {
+            focus = `${s.short}: ${s.name} — guide, bites, and practice questions`;
+          }
+          rows.push({ n: week, from, to, focus, type });
+        }
+      }
+      const totalHours = rows.length * hpw;
+      return { weeks: rows.length, totalHours, rows, totalDays: rows.length * 7 };
+    }
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     const end = new Date(examWindow.examStart + "T00:00:00");
@@ -297,13 +642,8 @@ export default function Home() {
     const weeks = Math.max(1, Math.ceil(totalDays / 7));
     const hpw = state.hoursPerWeek;
     const totalHours = weeks * hpw;
-    const midW: Record<string, number> = {
-      ethics: 12.5, quant: 12.5, economics: 7.5, fsa: 12.5, corporate: 7.5,
-      equities: 12.5, "fixed-income": 12.5, derivatives: 7.5, alternatives: 7.5, portfolio: 10,
-    };
     const sumMid = 102.5;
-    const topicHours = TOPICS.map((t) => ({ t, hours: (totalHours * (midW[t.id] ?? 10)) / sumMid }));
-    // cumulative boundaries in study hours
+    const topicHours = cfg.sections.map((t) => ({ t, hours: (totalHours * (CFA_MIDW[t.id] ?? 10)) / sumMid }));
     let cum = 0;
     const bounds = topicHours.map((th) => {
       const from = cum;
@@ -334,16 +674,18 @@ export default function Home() {
       rows.push({ n: w, from, to, focus, type });
     }
     return { weeks, totalHours, rows, totalDays };
-  }, [examWindow, state.hoursPerWeek]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam, examWindow, state.hoursPerWeek, state.sectionOrder, state.discipline]);
 
   // ---- flashcards due ----
   const flashDeck = useMemo(() => {
     const now = Date.now();
-    return FLASHCARDS.filter((c) => flashTopic === "all" || c.topic === flashTopic).map((c) => {
+    return cfg.flashcards.filter((c) => flashTopic === "all" || c.topic === flashTopic).map((c) => {
       const s = state.flash[String(c.id)];
       return { c, due: !s || s.due <= now, reviews: s?.reviews ?? 0 };
     });
-  }, [flashTopic, state.flash]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flashTopic, state.flash, exam]);
 
   const dueCards = flashDeck.filter((d) => d.due);
   const currentCard = dueCards.length ? dueCards[Math.min(cardIndex, dueCards.length - 1)] : null;
@@ -362,6 +704,31 @@ export default function Home() {
     toast(grade === "Again" ? "Card will come back in about 10 minutes." : `Card rescheduled — ${grade}.`);
   }
 
+  // ---- bites ----
+  const biteList = cfg.bites;
+  const dueBites = biteList.filter((b) => {
+    const s = state.bitesDone[b.id];
+    return s && s.nextDue <= Date.now();
+  });
+  const activeBiteObj = biteList.find((b) => b.id === activeBite) ?? null;
+
+  function completeBite(biteId: string) {
+    const prev = state.bitesDone[biteId];
+    const reviews = (prev?.reviews ?? 0) + 1;
+    const days = BITE_REVIEW_DAYS[Math.min(reviews - 1, BITE_REVIEW_DAYS.length - 1)];
+    const nextDue = Date.now() + days * 86400000;
+    update({
+      bitesDone: { ...state.bitesDone, [biteId]: { date: new Date().toISOString().slice(0, 10), reviews, nextDue } },
+    });
+    setBiteFlipped(false);
+    toast(`Bite complete — review it again in ${days} day${days === 1 ? "" : "s"}. Spaced review is what makes it stick.`);
+  }
+
+  function startDailyQuiz() {
+    setDailyQs(shuffle(cfg.questions).slice(0, 5));
+    toast("Daily 5-minute quiz — 5 questions, untimed. Five minutes a day beats a weekly cram.");
+  }
+
   function logHours() {
     const n = parseFloat(hoursInput);
     if (!n || n <= 0) {
@@ -370,7 +737,7 @@ export default function Home() {
     }
     update({ hoursLogged: state.hoursLogged + n });
     setHoursInput("");
-    toast(`Logged ${n} study hours — ${Math.round(state.hoursLogged + n)} of ${TARGET_HOURS} so far. Keep going.`);
+    toast(`Logged ${n} study hours — ${Math.round(state.hoursLogged + n)} of ${cfg.targetHoursLabel} so far. Keep going.`);
   }
 
   function markTopicDone(tid: string) {
@@ -378,11 +745,31 @@ export default function Home() {
       const next = { ...state.topicsDone };
       delete next[tid];
       update({ topicsDone: next });
-      toast("Topic marked as not done.");
+      toast("Marked as not done.");
     } else {
       update({ topicsDone: { ...state.topicsDone, [tid]: new Date().toISOString().slice(0, 10) } });
-      toast("Topic complete — nice work. One step closer to exam day.");
+      toast("Complete — nice work. One step closer to exam day.");
     }
+  }
+
+  function markSectionPassed(sid: string) {
+    if (state.sectionsPassed[sid]) {
+      const next = { ...state.sectionsPassed };
+      delete next[sid];
+      update({ sectionsPassed: next });
+      toast("Section pass removed.");
+      return;
+    }
+    const next = { ...state.sectionsPassed, [sid]: new Date().toISOString().slice(0, 10) };
+    const patch: Partial<ExamState> = { sectionsPassed: next };
+    if (!state.firstPassDate) patch.firstPassDate = new Date().toISOString().slice(0, 10);
+    update(patch);
+    const remaining = Object.keys(next).length;
+    toast(
+      remaining === 1
+        ? "First section passed — the 30-month credit clock is now running. Keep the momentum going."
+        : "Section passed — well done. One more down."
+    );
   }
 
   function answerPractice(qid: number, opt: number, correct: boolean) {
@@ -402,7 +789,7 @@ export default function Home() {
 
   const filteredTopics = useMemo(() => {
     const q = topicFilter.trim().toLowerCase();
-    const list = TOPICS.filter(
+    const list = cfg.sections.filter(
       (t) => !q || t.name.toLowerCase().includes(q) || t.short.toLowerCase().includes(q)
     );
     const weightMid = (w: string) => {
@@ -410,26 +797,28 @@ export default function Home() {
       return m ? (parseFloat(m[1]) + parseFloat(m[2])) / 2 : 0;
     };
     if (topicSort === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
-    if (topicSort === "questions")
-      return [...list].sort((a, b) => weightMid(b.weight) - weightMid(a.weight));
     return [...list].sort((a, b) => weightMid(b.weight) - weightMid(a.weight));
-  }, [topicFilter, topicSort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicFilter, topicSort, exam]);
 
-  const practiceList = QUESTIONS.filter((q) => practiceTopic === "all" || q.topic === practiceTopic);
+  const practiceList = cfg.questions.filter((q) => practiceTopic === "all" || q.topic === practiceTopic);
 
   const nextActions: string[] = [];
-  if (!state.enrolled) nextActions.push("Register for your exam window with CFA Institute — check the deadlines in the Exam guide first.");
+  if (!state.enrolled) nextActions.push(exam === "cfa" ? "Register for your exam window with CFA Institute — check the deadlines in the Exam guide first." : "Apply to your state Board of Accountancy — check the eligibility rules in the Exam guide first.");
+  if (exam === "cpa" && !state.nts) nextActions.push("Once your board approves you, NASBA issues your Notice to Schedule — mark it received on the journey roadmap.");
+  if (exam === "cpa" && !state.discipline) nextActions.push("Choose your Discipline (BAR, ISC or TCP) — compare them in the Section guides and pick the one after its Core section.");
   if (!state.planSet) nextActions.push("Set your study plan: pick a window and weekly hours, then follow the week-by-week schedule.");
   if (weakestTopics.length && weakestTopics[0].r < 100)
-    nextActions.push(`Work on your weakest topic: ${weakestTopics[0].t.name} (readiness ${weakestTopics[0].r}%). Read its guide, then try its practice questions.`);
+    nextActions.push(`Work on your weakest ${cfg.sectionLabel.toLowerCase()}: ${weakestTopics[0].t.name} (readiness ${weakestTopics[0].r}%). Read its guide, then try its practice questions.`);
+  if (dueBites.length > 0) nextActions.push(`Review ${dueBites.length} bite-size lesson${dueBites.length === 1 ? "" : "s"} due for spaced review.`);
   if (state.hoursLogged < TARGET_HOURS)
-    nextActions.push(`Log more study hours — you are at ${Math.round(state.hoursLogged)} of ~${TARGET_HOURS}. Even 30 focused minutes a day adds up.`);
+    nextActions.push(`Log more study hours — you are at ${Math.round(state.hoursLogged)} of ${cfg.targetHoursLabel}. Even 30 focused minutes a day adds up.`);
   if (state.mockResults.length === 0) nextActions.push("Take your first timed mock — 20 questions at the real 90-second pace — to find your real weak spots.");
-  else if (bestMock < MOCK_BENCHMARK) nextActions.push(`Your best mock is ${bestMock}% against the 70% prep benchmark — review the wrong answers and drill those topics.`);
+  else if (bestAnyMock < MOCK_BENCHMARK) nextActions.push(`Your best mock is ${bestAnyMock}% against the ${cfg.benchmarkName} — review the wrong answers and drill those ${cfg.sectionsLabel}.`);
   if (dueCards.length > 0) nextActions.push(`Review ${dueCards.length} flashcard${dueCards.length === 1 ? "" : "s"} due now.`);
   if (nextActions.length === 0) nextActions.push("You are in great shape — keep the mocks going and do a final spaced review the week before the exam.");
 
-  const activeTopicObj = TOPICS.find((t) => t.id === activeTopic) ?? null;
+  const activeTopicObj = cfg.sections.find((t) => t.id === activeTopic) ?? null;
 
   function donut(pct: number, size = 140) {
     const r = 58;
@@ -449,6 +838,51 @@ export default function Home() {
     );
   }
 
+  function questionCard(q: Question, qi: number, opts: { mode: "practice" | "drill" | "mixed" | "mock" | "full"; answers: Record<string | number, number>; onAnswer: (qid: number, oi: number) => void }) {
+    const sel = opts.answers[q.id];
+    const show = opts.mode === "practice" ? !!revealed[q.id] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
+    return (
+      <div key={q.id} className="card p-3 mb-3">
+        <p className="mb-2">
+          <strong>Q{qi + 1}.</strong> <span className="badge badge-soft ms-1">{q.topicName}</span>
+        </p>
+        <p>{q.question}</p>
+        <div className="d-grid gap-2">
+          {q.options.map((opt, oi) => {
+            const isSelected = sel === oi;
+            const isCorrect = q.answer === oi;
+            const cls = show
+              ? isCorrect
+                ? "btn-success"
+                : isSelected
+                  ? "btn-danger"
+                  : "btn-outline-secondary"
+              : isSelected
+                ? "btn-primary"
+                : "btn-outline-secondary";
+            return (
+              <button
+                key={oi}
+                className={`btn text-start ${cls}`}
+                disabled={show || (opts.mode === "practice" && !!revealed[q.id])}
+                onClick={() => opts.onAnswer(q.id, oi)}
+              >
+                {String.fromCharCode(65 + oi)}. {opt}
+                {show && isCorrect ? " ✓" : ""}
+                {show && isSelected && !isCorrect ? " ✗" : ""}
+              </button>
+            );
+          })}
+        </div>
+        {show && (
+          <div className="alert alert-info mt-3 mb-0">
+            <strong>Explanation:</strong> {q.explanation}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="container-fluid p-0">
       <div className="row g-0">
@@ -457,13 +891,14 @@ export default function Home() {
           <div className="d-flex align-items-center gap-2 mb-1">
             <span className="fs-3" aria-hidden="true">🎓</span>
             <div>
-              <div className="fw-bold lh-1">CFA Level I Prep</div>
-              <small className="text-muted">Your road to exam day</small>
+              <div className="fw-bold lh-1">Exam Prep</div>
+              <small className="text-muted">{cfg.name} · {cfg.tagline}</small>
             </div>
           </div>
           <p className="small text-muted mt-2">
-            2027 exam · 180 questions · ~300 study hours. Facts verified {FACTS.updated} — confirm
-            against CFA Institute before registering.
+            {exam === "cfa"
+              ? "2027 exam · 180 questions · ~300 study hours. Facts verified Nov 28, 2026 — confirm against CFA Institute before registering."
+              : "CPA Evolution · 4 sections · 16 hours · ~350–450 study hours. Facts verified Nov 28, 2026 — confirm with AICPA / NASBA and your state board before registering."}
           </p>
           <nav className="d-grid gap-1" aria-label="Sections">
             {NAV.map((n) => (
@@ -473,13 +908,16 @@ export default function Home() {
                 onClick={() => setView(n.id)}
                 aria-current={view === n.id ? "page" : undefined}
               >
-                <span aria-hidden="true">{n.icon}</span> {n.label}
+                <span aria-hidden="true">{n.icon}</span> {n.id === "guides" ? cfg.guideLabel : n.id === "formulas" ? cfg.formulaLabel : n.label}
                 {n.id === "flashcards" && dueCards.length > 0 && (
                   <span className="badge rounded-pill text-bg-warning ms-auto">{dueCards.length} due</span>
                 )}
-                {n.id === "topics" && (
+                {n.id === "bites" && dueBites.length > 0 && (
+                  <span className="badge rounded-pill text-bg-warning ms-auto">{dueBites.length} due</span>
+                )}
+                {n.id === "guides" && (
                   <span className="badge rounded-pill badge-soft ms-auto">
-                    {topicsDoneCount}/10
+                    {topicsDoneCount}/{cfg.sections.length}
                   </span>
                 )}
               </button>
@@ -501,13 +939,20 @@ export default function Home() {
               <div className="progress-bar bg-success" style={{ width: `${readiness}%` }} />
             </div>
             <div className="small text-muted mt-2">
-              {examWindow.label}: {daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}
+              {exam === "cfa"
+                ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
+                : creditDaysLeft
+                  ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
+                  : "No section passed yet — the 30-month clock starts at your first pass"}
             </div>
+            {state.streakCount > 0 && (
+              <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
+            )}
             <button
               className="btn btn-sm btn-outline-secondary w-100 mt-2 no-print"
               onClick={() => {
-                if (window.confirm("Reset all progress? This clears your topics, hours, practice, mocks and flashcards.")) {
-                  update({ ...DEFAULT_STATE, examWindowId: state.examWindowId });
+                if (window.confirm("Reset all progress for this exam? This clears your sections, hours, practice, mocks, bites and flashcards.")) {
+                  update({ ...defaultExamState(exam), examWindowId: state.examWindowId, discipline: state.discipline, sectionOrder: state.sectionOrder });
                   toast("Progress reset. Fresh start — you have got this.");
                 }
               }}
@@ -521,10 +966,28 @@ export default function Home() {
         <main className="col-lg-9 col-xl-10 p-3 p-md-4">
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 no-print">
             <div>
-              <h1 className="h4 mb-0">{NAV.find((n) => n.id === view)?.label}</h1>
-              <small className="text-muted">CFA Level I · 2027 syllabus · progress saves in your browser</small>
+              <h1 className="h4 mb-0">{NAV.find((n) => n.id === view)?.id === "guides" ? cfg.guideLabel : NAV.find((n) => n.id === view)?.id === "formulas" ? cfg.formulaLabel : NAV.find((n) => n.id === view)?.label}</h1>
+              <small className="text-muted">{cfg.name} · progress saves in your browser, separately per exam</small>
             </div>
-            <div className="d-flex gap-2">
+            <div className="d-flex gap-2 align-items-center flex-wrap">
+              <div className="btn-group" role="group" aria-label="Choose exam">
+                <button
+                  type="button"
+                  className={`btn btn-sm ${exam === "cfa" ? "btn-primary" : "btn-outline-primary"}`}
+                  onClick={() => switchExam("cfa")}
+                  aria-pressed={exam === "cfa"}
+                >
+                  CFA Level I
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${exam === "cpa" ? "btn-primary" : "btn-outline-primary"}`}
+                  onClick={() => switchExam("cpa")}
+                  aria-pressed={exam === "cpa"}
+                >
+                  US CPA
+                </button>
+              </div>
               <button className="btn btn-outline-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle dark mode">
                 {theme === "dark" ? "☀ Light" : "◐ Dark"}
               </button>
@@ -538,11 +1001,15 @@ export default function Home() {
           {view === "journey" && (
             <div>
               <div className="hero p-4 mb-3">
-                <h2 className="h3">Your journey to exam day</h2>
+                <h2 className="h3">Your journey to {exam === "cfa" ? "exam day" : "licensure"}</h2>
                 <p className="mb-3">
-                  {state.enrolled
-                    ? `You are registered for ${examWindow.label} (${examWindow.dates}) — ${daysToExam >= 0 ? `${daysToExam} days to go` : "the window has passed"}. One steady step at a time.`
-                    : "You have not enrolled yet — and that is fine. Pick a window, set your plan, and take the first step this week."}
+                  {exam === "cfa"
+                    ? state.enrolled
+                      ? `You are registered for ${examWindow.label} (${examWindow.dates}) — ${daysToExam >= 0 ? `${daysToExam} days to go` : "the window has passed"}. One steady step at a time.`
+                      : "You have not enrolled yet — and that is fine. Pick a window, set your plan, and take the first step this week."
+                    : state.enrolled
+                      ? `You have applied to your state board${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
+                      : "You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week."}
                 </p>
                 <div className="row g-3">
                   <div className="col-6 col-md-3">
@@ -550,12 +1017,12 @@ export default function Home() {
                     <small>journey complete</small>
                   </div>
                   <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{Math.round(state.hoursLogged)} / {TARGET_HOURS}</div>
+                    <div className="fw-bold fs-4">{Math.round(state.hoursLogged)} / {cfg.targetHoursLabel}</div>
                     <small>study hours logged</small>
                   </div>
                   <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{topicsDoneCount} / 10</div>
-                    <small>topics complete</small>
+                    <div className="fw-bold fs-4">{topicsDoneCount} / {cfg.sections.length}</div>
+                    <small>{cfg.sectionsLabel} complete</small>
                   </div>
                   <div className="col-6 col-md-3">
                     <div className="fw-bold fs-4">{state.mockResults.length}</div>
@@ -566,7 +1033,7 @@ export default function Home() {
 
               <div className="row g-3">
                 <div className="col-md-7">
-                  <div className="card p-3">
+                  <div className="card p-3 mb-3">
                     <h3 className="h5">Your roadmap</h3>
                     <p className="small text-muted">
                       {youAreHere >= 0
@@ -597,20 +1064,87 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
+
+                  {/* Test ladder on the roadmap */}
+                  <div className="card p-3 mb-3">
+                    <h3 className="h5">Progressive test ladder</h3>
+                    <p className="small text-muted">Climb one rung at a time — each rung unlocks when the one below it is passed.</p>
+                    {[
+                      { n: 1, name: "Topic drill", detail: `5 questions per ${cfg.sectionLabel.toLowerCase()} · pass at ${DRILL_PASS}%`, done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} ${cfg.sectionsLabel} passed`, unlocked: ladderUnlocked.drill },
+                      { n: 2, name: "Mixed set", detail: `20 questions across all ${cfg.sectionsLabel} · pass at the ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
+                      { n: 3, name: "Timed mock", detail: `20 questions, 90 seconds each · pass at the ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
+                      { n: 4, name: exam === "cfa" ? "Full mock — 180-question format" : "Full section simulation — 4 hours", detail: exam === "cfa" ? "Two 135-minute sessions, as on exam day (this app's question bank)" : "MCQs plus task-based simulations, as on exam day", done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
+                    ].map((r) => (
+                      <div key={r.n} className="d-flex gap-2 align-items-start mb-2">
+                        <span className={`milestone-dot ${r.done ? "done" : ""}`}>{r.done ? "✓" : r.n}</span>
+                        <div className="flex-grow-1">
+                          <div className="fw-semibold">
+                            Rung {r.n} — {r.name}
+                            {!r.unlocked && <span className="badge badge-soft ms-2">Locked — pass the rung below first</span>}
+                          </div>
+                          <div className="small text-muted">{r.detail} · {r.status}</div>
+                        </div>
+                      </div>
+                    ))}
+                    <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("practice")}>
+                      Open the practice ladder →
+                    </button>
+                  </div>
+
+                  {exam === "cpa" && (
+                    <div className="card p-3 mb-3">
+                      <h3 className="h5">Choose your Discipline</h3>
+                      <p className="small text-muted">Pick one — it builds on the Core section listed, so take that Core section first.</p>
+                      {DISCIPLINES.map((d) => (
+                        <div key={d.id} className={`border rounded p-3 mb-2 ${state.discipline === d.id ? "border-primary" : ""}`}>
+                          <div className="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                              <strong>{d.short} — {d.name}</strong>
+                              <div className="small text-muted">{d.buildsOn} · Pass rate {d.passRate}</div>
+                              <div className="small mt-1"><strong>Suits:</strong> {d.suits}</div>
+                              <div className="small"><strong>Watch out:</strong> {d.watchOut}</div>
+                            </div>
+                            <button
+                              className={`btn btn-sm ${state.discipline === d.id ? "btn-primary" : "btn-outline-primary"}`}
+                              onClick={() => { update({ discipline: d.id }); toast(`${d.short} chosen — take ${d.buildsOn.split("—")[1]?.trim() ?? d.buildsOn} first.`); }}
+                            >
+                              {state.discipline === d.id ? "Chosen ✓" : "Choose"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="col-md-5">
                   <div className="card p-3 mb-3">
                     <h3 className="h5">What is left</h3>
                     <ul className="mb-0">
-                      <li>{10 - topicsDoneCount} topic{10 - topicsDoneCount === 1 ? "" : "s"} remaining</li>
-                      <li>{Math.max(0, 2 - state.mockResults.length)} mock exam{Math.max(0, 2 - state.mockResults.length) === 1 ? "" : "s"} remaining (first + final)</li>
-                      <li>{Math.max(0, TARGET_HOURS - Math.round(state.hoursLogged))} study hours to the ~{TARGET_HOURS}-hour target</li>
-                      <li>{daysToExam >= 0 ? `${daysToExam} days` : "0 days"} until {examWindow.label} ({examWindow.dates})</li>
+                      <li>{cfg.sections.length - topicsDoneCount} {cfg.sectionsLabel} remaining</li>
+                      <li>{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length)} timed mock{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length) === 1 ? "" : "s"} remaining (first + final)</li>
+                      <li>{Math.max(0, TARGET_HOURS - Math.round(state.hoursLogged))} study hours to the {cfg.targetHoursLabel}-hour target</li>
+                      {exam === "cfa" ? (
+                        <li>{daysToExam >= 0 ? `${daysToExam} days` : "0 days"} until {examWindow.label} ({examWindow.dates})</li>
+                      ) : creditDaysLeft ? (
+                        <li>{creditDaysLeft.days} days left on your 30-month credit clock (until {creditDaysLeft.end})</li>
+                      ) : (
+                        <li>30-month credit clock starts when you pass your first section</li>
+                      )}
+                      {dueBites.length > 0 && <li>{dueBites.length} bite-size lesson{dueBites.length === 1 ? "" : "s"} due for spaced review</li>}
                     </ul>
                   </div>
+                  {exam === "cpa" && creditDaysLeft && (
+                    <div className="card p-3 mb-3 border-warning">
+                      <h3 className="h5">⏳ 30-month credit clock</h3>
+                      <p className="mb-1"><strong>{creditDaysLeft.days} days left</strong> — until {creditDaysLeft.end}.</p>
+                      <p className="small text-muted mb-0">
+                        The clock started when your first section's score was released. Pass the remaining sections before it runs out, or the earliest credit expires. Keep momentum between sections.
+                      </p>
+                    </div>
+                  )}
                   <div className="card p-3 mb-3">
                     <h3 className="h5">Log study hours</h3>
-                    <p className="small text-muted">CFA Institute recommends about {TARGET_HOURS} hours of study. Log each session — small, steady sessions beat cramming.</p>
+                    <p className="small text-muted">{exam === "cfa" ? "CFA Institute recommends about 300 hours of study." : "Prep providers estimate about 350–450 hours across the four sections."} Log each session — small, steady sessions beat cramming.</p>
                     <div className="input-group">
                       <input
                         type="number"
@@ -627,23 +1161,31 @@ export default function Home() {
                     <div className="progress progress-tall mt-3" role="progressbar" aria-valuenow={Math.round(hoursFrac * 100)} aria-valuemin={0} aria-valuemax={100}>
                       <div className="progress-bar" style={{ width: `${Math.round(hoursFrac * 100)}%` }} />
                     </div>
-                    <small className="text-muted">{Math.round(state.hoursLogged)} of ~{TARGET_HOURS} hours ({Math.round(hoursFrac * 100)}%)</small>
+                    <small className="text-muted">{Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
+                    {state.streakCount > 0 && <div className="small mt-2">🔥 {state.streakCount}-day streak. A 5-minute quiz keeps it alive.</div>}
                   </div>
                   <div className="card p-3">
                     <h3 className="h5">Get started</h3>
                     <div className="d-grid gap-2">
                       {!state.enrolled && (
-                        <button className="btn btn-primary" onClick={() => { update({ enrolled: true }); toast("Enrolled — milestone reached. Now set your study plan."); }}>
-                          Mark myself enrolled
+                        <button className="btn btn-primary" onClick={() => { update({ enrolled: true }); toast(`${cfg.enrollLabel} — milestone reached. Now set your study plan.`); }}>
+                          {cfg.enrollAction}
+                        </button>
+                      )}
+                      {exam === "cpa" && state.enrolled && !state.nts && (
+                        <button className="btn btn-primary" onClick={() => { update({ nts: true }); toast("NTS received — milestone reached. Book your first section at Prometric."); }}>
+                          Mark NTS received
                         </button>
                       )}
                       <button className="btn btn-outline-primary" onClick={() => setView("plan")}>Set up my study plan →</button>
-                      <button className="btn btn-outline-primary" onClick={() => setView("topics")}>Start the first topic →</button>
+                      <button className="btn btn-outline-primary" onClick={() => setView("bites")}>Start a 5-minute bite →</button>
+                      <button className="btn btn-outline-primary" onClick={() => setView("guides")}>Start the first {cfg.sectionLabel.toLowerCase()} →</button>
                       <button className="btn btn-outline-primary" onClick={() => setView("practice")}>Try practice questions →</button>
                     </div>
                     <p className="small text-muted mt-3 mb-0">
-                      Not a CFA Institute product. This app is an independent study aid — verify exam
-                      dates, fees, and rules at cfainstitute.org before registering.
+                      {exam === "cfa"
+                        ? "Not a CFA Institute product. This app is an independent study aid — verify exam dates, fees, and rules at cfainstitute.org before registering."
+                        : "Not an AICPA or NASBA product. This app is an independent study aid — verify exam dates, fees, and rules with the AICPA / NASBA and your state board before registering."}
                     </p>
                   </div>
                 </div>
@@ -657,22 +1199,46 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <h3 className="h5">Build your plan</h3>
                 <div className="row g-3 align-items-end">
-                  <div className="col-md-5">
-                    <label className="form-label" htmlFor="exam-window">Exam window</label>
-                    <select
-                      id="exam-window"
-                      className="form-select"
-                      value={state.examWindowId}
-                      onChange={(e) => update({ examWindowId: e.target.value, planSet: false })}
-                    >
-                      {EXAM_WINDOWS.filter((w) => w.id !== "feb2027").map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.label} — {w.dates}
-                        </option>
-                      ))}
-                    </select>
-                    <small className="text-muted d-block mt-1">{examWindow.registration}</small>
-                  </div>
+                  {exam === "cfa" ? (
+                    <div className="col-md-5">
+                      <label className="form-label" htmlFor="exam-window">Exam window</label>
+                      <select
+                        id="exam-window"
+                        className="form-select"
+                        value={state.examWindowId}
+                        onChange={(e) => update({ examWindowId: e.target.value, planSet: false })}
+                      >
+                        {EXAM_WINDOWS.filter((w) => w.id !== "feb2027").map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.label} — {w.dates}
+                          </option>
+                        ))}
+                      </select>
+                      <small className="text-muted d-block mt-1">{examWindow.registration}</small>
+                    </div>
+                  ) : (
+                    <div className="col-md-5">
+                      <label className="form-label" htmlFor="first-section">First section</label>
+                      <select
+                        id="first-section"
+                        className="form-select"
+                        value={state.sectionOrder[0] ?? "far"}
+                        onChange={(e) => {
+                          const rest = state.sectionOrder.filter((s) => s !== e.target.value);
+                          update({ sectionOrder: [e.target.value, ...rest], planSet: false });
+                        }}
+                      >
+                        {["far", "aud", "reg"].map((sid) => (
+                          <option key={sid} value={sid}>
+                            {cfg.sections.find((s) => s.id === sid)?.short} — {cfg.sections.find((s) => s.id === sid)?.name}
+                          </option>
+                        ))}
+                      </select>
+                      <small className="text-muted d-block mt-1">
+                        FAR first is the common guidance — largest section, starts the 30-month clock on your strongest footing. Order: {[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].map((s) => cfg.sections.find((x) => x.id === s)?.short).join(" → ")}
+                      </small>
+                    </div>
+                  )}
                   <div className="col-md-4">
                     <label className="form-label" htmlFor="hpw">Hours per week: <strong>{state.hoursPerWeek}</strong></label>
                     <input
@@ -696,16 +1262,13 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="small text-muted mt-3 mb-0">
-                  {plan.weeks} weeks until {examWindow.label} · about {plan.totalHours} planned study hours
-                  at {state.hoursPerWeek} hours a week (CFA Institute recommends ~{TARGET_HOURS} hours).
-                  {plan.totalHours < TARGET_HOURS
-                    ? ` That is below the ~${TARGET_HOURS}-hour target — consider raising your weekly hours or picking a later window.`
-                    : " That meets the ~300-hour target — well planned."}
-                  {" "}Review weeks are built in every fifth week, with a mock at about 70% of the way and a final mock in the last week.
+                  {exam === "cfa"
+                    ? `${plan.weeks} weeks until ${examWindow.label} · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (CFA Institute recommends ~${TARGET_HOURS} hours).${plan.totalHours < TARGET_HOURS ? ` That is below the ~${TARGET_HOURS}-hour target — consider raising your weekly hours or picking a later window.` : " That meets the ~300-hour target — well planned."} Review weeks are built in every fifth week, with a mock at about 70% of the way and a final mock in the last week.`
+                    : `${plan.weeks} weeks across ${[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].length} sections · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (prep providers estimate ${cfg.targetHoursLabel} hours in total). Each section ends with a full 4-hour simulation. Review weeks are built in every fifth week.`}
                 </p>
               </div>
               <div className="card p-3">
-                <h3 className="h5">Week-by-week plan — {examWindow.label}</h3>
+                <h3 className="h5">Week-by-week plan — {exam === "cfa" ? examWindow.label : "your sections in order"}</h3>
                 <div className="table-responsive">
                   <table className="table table-hover align-middle">
                     <thead>
@@ -752,14 +1315,14 @@ export default function Home() {
             </div>
           )}
 
-          {/* ============ TOPICS ============ */}
-          {view === "topics" && (
+          {/* ============ GUIDES ============ */}
+          {view === "guides" && (
             <div>
               <div className="card p-3 mb-3">
                 <div className="row g-2 align-items-end">
                   <div className="col-md-6">
-                    <label className="form-label" htmlFor="topic-search">Search topics</label>
-                    <input id="topic-search" className="form-control" placeholder="e.g. bonds, ethics, DuPont…" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
+                    <label className="form-label" htmlFor="topic-search">Search {cfg.sectionsLabel}</label>
+                    <input id="topic-search" className="form-control" placeholder={exam === "cfa" ? "e.g. bonds, ethics, DuPont…" : "e.g. audit, leases, SOC…"} value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
                   </div>
                   <div className="col-md-3">
                     <label className="form-label" htmlFor="topic-sort">Sort by</label>
@@ -770,7 +1333,7 @@ export default function Home() {
                     </select>
                   </div>
                   <div className="col-md-3">
-                    <div className="small text-muted">{filteredTopics.length} of 10 topics · {topicsDoneCount} complete</div>
+                    <div className="small text-muted">{filteredTopics.length} of {cfg.sections.length} {cfg.sectionsLabel} · {topicsDoneCount} complete</div>
                   </div>
                 </div>
               </div>
@@ -778,7 +1341,7 @@ export default function Home() {
                 <table className="table table-hover table-cfa">
                   <thead>
                     <tr>
-                      <th>Topic</th><th>2027 weight</th><th>Questions</th><th>Study hours</th><th>Status</th><th></th>
+                      <th>{cfg.sectionLabel}</th><th>{exam === "cfa" ? "2027 weight" : "Format"}</th><th>{exam === "cfa" ? "Questions" : "MCQ + TBS"}</th><th>Study hours</th><th>Status</th><th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -809,9 +1372,9 @@ export default function Home() {
                 </table>
               </div>
               <p className="small text-muted">
-                Weights are the 2027 CFA Institute topic weights — they changed from 2026 (notably Ethics
-                down from 15–20% and Quantitative Methods up from 6–9%). Question counts are the weight
-                applied to 180 questions. Study hours are the weight applied to the ~300-hour recommendation.
+                {exam === "cfa"
+                  ? "Weights are the 2027 CFA Institute topic weights — they changed from 2026 (notably Ethics down from 15–20% and Quantitative Methods up from 6–9%). Question counts are the weight applied to 180 questions. Study hours are the weight applied to the ~300-hour recommendation."
+                  : "Formats and blueprint weights are from the 2026 Blueprints (effective Jan 1, 2026); the 2027 Blueprints keep the same weights. Study hours are prep-provider estimates, not official figures. Each section is 4 hours with 5 testlets."}
               </p>
 
               {activeTopicObj && (
@@ -820,7 +1383,7 @@ export default function Home() {
                     <div>
                       <h3 className="h4">{activeTopicObj.name}</h3>
                       <p className="mb-1">
-                        <span className="badge text-bg-primary me-2">{activeTopicObj.weight} of the exam</span>
+                        <span className="badge text-bg-primary me-2">{activeTopicObj.weight}</span>
                         <span className="badge badge-soft me-2">{activeTopicObj.questions}</span>
                         <span className="badge badge-soft">{activeTopicObj.hours}</span>
                       </p>
@@ -829,6 +1392,21 @@ export default function Home() {
                     <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => setActiveTopic(null)}>Close ✕</button>
                   </div>
                   <hr />
+                  {"blueprint" in activeTopicObj && Array.isArray((activeTopicObj as { blueprint?: { area: string; weight: string }[] }).blueprint) && (
+                    <div className="mb-3">
+                      <h4 className="h6">Blueprint — content areas (2026, unchanged in 2027)</h4>
+                      <div className="table-responsive">
+                        <table className="table table-sm">
+                          <thead><tr><th>Content area</th><th>Weight</th></tr></thead>
+                          <tbody>
+                            {((activeTopicObj as { blueprint: { area: string; weight: string }[] }).blueprint).map((b, i) => (
+                              <tr key={i}><td>{b.area}</td><td><span className="badge text-bg-primary">{b.weight}</span></td></tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
                   {activeTopicObj.summary.map((p, i) => (
                     <p key={i}>{p}</p>
                   ))}
@@ -849,7 +1427,7 @@ export default function Home() {
                       <li key={i}>{t}</li>
                     ))}
                   </ul>
-                  <h4 className="h6 mt-3">Key formulas</h4>
+                  <h4 className="h6 mt-3">Key {exam === "cfa" ? "formulas" : "rules"}</h4>
                   {activeTopicObj.formulas.map((f, i) => (
                     <div key={i} className="mb-2">
                       <strong>{f.name}</strong>
@@ -862,8 +1440,16 @@ export default function Home() {
                       className={`btn ${state.topicsDone[activeTopicObj.id] ? "btn-outline-success" : "btn-success"}`}
                       onClick={() => markTopicDone(activeTopicObj.id)}
                     >
-                      {state.topicsDone[activeTopicObj.id] ? "✓ Done — mark as not done" : "Mark topic complete"}
+                      {state.topicsDone[activeTopicObj.id] ? "✓ Done — mark as not done" : "Mark complete"}
                     </button>
+                    {exam === "cpa" && (
+                      <button
+                        className={`btn ${state.sectionsPassed[activeTopicObj.id] ? "btn-outline-success" : "btn-warning"}`}
+                        onClick={() => markSectionPassed(activeTopicObj.id)}
+                      >
+                        {state.sectionsPassed[activeTopicObj.id] ? `✓ Passed ${state.sectionsPassed[activeTopicObj.id]} — undo` : "Mark section passed"}
+                      </button>
+                    )}
                     <button
                       className="btn btn-outline-primary"
                       onClick={() => { setPracticeTopic(activeTopicObj.id); setView("practice"); }}
@@ -874,18 +1460,18 @@ export default function Home() {
                       className="btn btn-outline-secondary"
                       onClick={() => { setFlashTopic(activeTopicObj.name); setView("flashcards"); }}
                     >
-                      Flashcards for this topic →
+                      Flashcards for this {cfg.sectionLabel.toLowerCase()} →
                     </button>
                   </div>
                   <div className="mt-3">
-                    <h4 className="h6">Your accuracy on this topic</h4>
+                    <h4 className="h6">Your accuracy on this {cfg.sectionLabel.toLowerCase()}</h4>
                     {perTopicAcc[activeTopicObj.id] ? (
                       <p className="mb-0">
                         {perTopicAcc[activeTopicObj.id].correct} of {perTopicAcc[activeTopicObj.id].total} practice questions correct
                         ({Math.round((perTopicAcc[activeTopicObj.id].correct / perTopicAcc[activeTopicObj.id].total) * 100)}%).
                       </p>
                     ) : (
-                      <p className="text-muted mb-0">No practice questions answered yet for this topic.</p>
+                      <p className="text-muted mb-0">No practice questions answered yet for this {cfg.sectionLabel.toLowerCase()}.</p>
                     )}
                   </div>
                 </div>
@@ -893,169 +1479,558 @@ export default function Home() {
             </div>
           )}
 
-          {/* ============ PRACTICE ============ */}
-          {view === "practice" && (
+          {/* ============ BITES ============ */}
+          {view === "bites" && (
             <div>
               <div className="card p-3 mb-3">
                 <div className="row g-3 align-items-end">
-                  <div className="col-md-4">
-                    <h3 className="h5 mb-1">Practice questions</h3>
+                  <div className="col-md-6">
+                    <h3 className="h5 mb-1">Bite-size lessons — 5–10 minutes each</h3>
                     <p className="small text-muted mb-0">
-                      30 original questions written for this app — not CFA Institute questions.
-                      Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
+                      One concept at a time: Learn → Recall → Drill (5 questions) → Review.
+                      {dueBites.length > 0 ? ` ${dueBites.length} bite${dueBites.length === 1 ? "" : "s"} due for spaced review.` : " Nothing due right now — great."}
+                      {state.streakCount > 0 ? ` 🔥 ${state.streakCount}-day streak.` : ""}
                     </p>
                   </div>
-                  <div className="col-md-4">
-                    <label className="form-label" htmlFor="practice-topic">Filter by topic</label>
-                    <select id="practice-topic" className="form-select" value={practiceTopic} onChange={(e) => setPracticeTopic(e.target.value)}>
-                      <option value="all">All topics (30)</option>
-                      {TOPICS.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="col-md-4">
-                    <button className="btn btn-primary w-100" onClick={startMock} disabled={!!mockQs && !mockDone}>
-                      ▶ Start timed mock — 20 questions, 30:00
+                  <div className="col-md-3">
+                    <button className="btn btn-primary w-100" onClick={startDailyQuiz}>
+                      ▶ Daily 5-minute quiz
                     </button>
-                    <small className="text-muted d-block mt-1 text-center">Real pace: 90 seconds per question.</small>
+                    <small className="text-muted d-block mt-1 text-center">5 questions · untimed · every day</small>
+                  </div>
+                  <div className="col-md-3">
+                    <button
+                      className="btn btn-outline-secondary w-100"
+                      onClick={() => { setView("method"); }}
+                    >
+                      Why this works →
+                    </button>
+                    <small className="text-muted d-block mt-1 text-center">The science of remembering</small>
                   </div>
                 </div>
               </div>
 
-              {/* Timed mock */}
-              {mockQs && !mockDone && (
+              {dailyQs && (
                 <div className="card p-3 mb-3 border-primary">
-                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h3 className="h5 mb-0">Timed mock exam</h3>
-                    <div className="d-flex align-items-center gap-3">
-                      <span className={`fs-5 fw-bold ${mockSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">
-                        ⏱ {Math.floor(mockSeconds / 60)}:{String(mockSeconds % 60).padStart(2, "0")}
-                      </span>
-                      <span className="badge text-bg-primary">
-                        {Object.keys(mockAnswers).length} / {mockQs.length} answered
-                      </span>
-                      <button className="btn btn-success btn-sm" onClick={finishMock}>Submit mock</button>
-                    </div>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <h3 className="h5 mb-0">Daily 5-minute quiz</h3>
+                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setDailyQs(null)}>Close ✕</button>
                   </div>
-                  <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={mockSeconds} aria-valuemin={0} aria-valuemax={1800}>
-                    <div className="progress-bar" style={{ width: `${(mockSeconds / 1800) * 100}%` }} />
-                  </div>
-                  {mockQs.map((q, qi) => (
-                    <div key={q.id} className="border rounded p-3 mt-3">
-                      <p className="mb-2">
-                        <strong>Q{qi + 1}.</strong> <span className="badge badge-soft ms-1">{q.topicName}</span>
-                      </p>
-                      <p>{q.question}</p>
-                      <div className="d-grid gap-2">
-                        {q.options.map((opt, oi) => (
-                          <button
-                            key={oi}
-                            className={`btn text-start ${mockAnswers[q.id] === oi ? "btn-primary" : "btn-outline-secondary"}`}
-                            onClick={() => setMockAnswers((a) => ({ ...a, [q.id]: oi }))}
-                          >
-                            {String.fromCharCode(65 + oi)}. {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                  <button className="btn btn-success mt-3" onClick={finishMock}>Submit mock</button>
+                  <p className="small text-muted">Five questions, drawn at random. Answer them from memory — the effort of recalling is what makes it stick.</p>
+                  {dailyQs.map((q, qi) =>
+                    questionCard(q, qi, {
+                      mode: "practice",
+                      answers: selected,
+                      onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
+                    })
+                  )}
+                  <button className="btn btn-outline-primary btn-sm" onClick={startDailyQuiz}>↻ New daily quiz</button>
                 </div>
               )}
 
-              {mockDone && (
-                <div className="card p-3 mb-3 border-success">
-                  <h3 className="h5">Mock result — {mockDone.score}/{mockDone.total} ({mockDone.pct}%)</h3>
-                  <p className="mb-2">
-                    {mockDone.pct >= MOCK_BENCHMARK
-                      ? "At or above the 70% prep benchmark — strong work. Keep it up and aim to repeat it."
-                      : "Below the 70% prep benchmark — that is what practice is for. Review the wrong answers below, then drill those topics."}
-                  </p>
-                  <small className="text-muted d-block mb-2">
-                    The 70% mock target is guidance from prep providers, not an official CFA Institute
-                    figure — CFA Institute does not publish a pass percentage.
-                  </small>
-                  <div className="d-flex flex-wrap gap-2">
-                    <button className="btn btn-outline-primary btn-sm" onClick={() => setMockReview((r) => !r)}>
-                      {mockReview ? "Hide" : "Review wrong answers"}
-                    </button>
+              {activeBiteObj ? (
+                <div className="card p-4 mb-3">
+                  <div className="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                      <span className="badge text-bg-primary">{activeBiteObj.sectionName}</span>
+                      <span className="badge badge-soft ms-2">~{activeBiteObj.minutes} minutes</span>
+                      <h3 className="h4 mt-2">{activeBiteObj.title}</h3>
+                    </div>
+                    <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setActiveBite(null); setBiteFlipped(false); }}>Close ✕</button>
+                  </div>
+                  <h4 className="h6 mt-2">1 · Learn</h4>
+                  {activeBiteObj.learn.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                  <h4 className="h6">Key points</h4>
+                  <ul>
+                    {activeBiteObj.keyPoints.map((k, i) => (
+                      <li key={i}>{k}</li>
+                    ))}
+                  </ul>
+                  <h4 className="h6">2 · Recall</h4>
+                  <div className="card flashcard" style={{ minHeight: 180 }} onClick={() => setBiteFlipped((f) => !f)} role="button" tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setBiteFlipped((f) => !f); }}>
+                    <p className="fs-5 mb-1">{biteFlipped ? activeBiteObj.recallBack : activeBiteObj.recallFront}</p>
+                    <small className="text-muted mt-3">{biteFlipped ? "Tap to see the question again" : "Tap to reveal the answer — try to recall it first"}</small>
+                  </div>
+                  <h4 className="h6 mt-3">3 · Drill</h4>
+                  <p className="small text-muted">Five questions on {activeBiteObj.sectionName}. Answer them now, while the idea is fresh.</p>
+                  <div className="d-flex flex-wrap gap-2 no-print">
                     <button
-                      className="btn btn-primary btn-sm"
-                      onClick={() => { setMockQs(null); setMockDone(null); startMock(); }}
+                      className="btn btn-outline-primary"
+                      onClick={() => { setPracticeTopic(activeBiteObj.sectionId); setDrillTopic(activeBiteObj.sectionId); setView("practice"); }}
                     >
-                      Take another mock
+                      Drill {activeBiteObj.sectionName} (5 questions) →
                     </button>
-                    <button className="btn btn-outline-secondary btn-sm" onClick={() => { setMockQs(null); setMockDone(null); }}>
-                      Back to practice
+                    <button className="btn btn-success" onClick={() => completeBite(activeBiteObj.id)}>
+                      ✓ Mark bite complete — schedule review
                     </button>
                   </div>
-                  {mockReview && mockQs && (
-                    <div className="mt-3">
-                      {mockQs
-                        .filter((q) => mockAnswers[q.id] !== q.answer)
-                        .map((q) => (
-                          <div key={q.id} className="border rounded p-3 mb-2">
-                            <p className="mb-1"><strong>{q.topicName}:</strong> {q.question}</p>
-                            <p className="mb-1 text-danger">Your answer: {mockAnswers[q.id] !== undefined ? q.options[mockAnswers[q.id]] : "No answer"}</p>
-                            <p className="mb-1 text-success">Correct answer: {q.options[q.answer]}</p>
-                            <p className="mb-0 small">{q.explanation}</p>
+                  <p className="small text-muted mt-2 mb-0">
+                    4 · Review — after completing a bite, it comes back for spaced review at 1 day, 3 days, 7 days, then 14 days.
+                    {state.bitesDone[activeBiteObj.id] ? ` You have reviewed this bite ${state.bitesDone[activeBiteObj.id].reviews} time${state.bitesDone[activeBiteObj.id].reviews === 1 ? "" : "s"}.` : ""}
+                  </p>
+                </div>
+              ) : null}
+
+              {cfg.sections.map((s) => {
+                const bites = biteList.filter((b) => b.sectionId === s.id);
+                if (bites.length === 0) return null;
+                const doneCount = bites.filter((b) => state.bitesDone[b.id]).length;
+                return (
+                  <div key={s.id} className="card p-3 mb-3">
+                    <div className="d-flex justify-content-between align-items-center">
+                      <h3 className="h5 mb-0">{s.name}</h3>
+                      <span className="badge badge-soft">{doneCount}/{bites.length} bites done</span>
+                    </div>
+                    <div className="mt-2">
+                      {bites.map((b) => {
+                        const st = state.bitesDone[b.id];
+                        const due = st && st.nextDue <= Date.now();
+                        return (
+                          <div key={b.id} className="d-flex flex-wrap gap-2 align-items-center justify-content-between border rounded p-2 mb-2">
+                            <div>
+                              <strong>{b.title}</strong>
+                              <span className="text-muted small"> · ~{b.minutes} min</span>
+                              {st ? (
+                                <span className={`badge ms-2 ${due ? "text-bg-warning" : "text-bg-success"}`}>
+                                  {due ? "Due for review" : `Done ✓ ×${st.reviews}`}
+                                </span>
+                              ) : (
+                                <span className="badge badge-soft ms-2">New</span>
+                              )}
+                            </div>
+                            <button className="btn btn-sm btn-outline-primary" onClick={() => { setActiveBite(b.id); setBiteFlipped(false); }}>
+                              {st ? "Review bite →" : "Start bite →"}
+                            </button>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ============ PRACTICE ============ */}
+          {view === "practice" && (
+            <div>
+              {/* Ladder */}
+              <div className="card p-3 mb-3">
+                <h3 className="h5 mb-1">Progressive test ladder</h3>
+                <p className="small text-muted mb-3">Climb one rung at a time. Each rung unlocks when the one below it is passed — the exam rewards mastery in order, not random effort.</p>
+                <div className="row g-2">
+                  {[
+                    { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} passed`, unlocked: ladderUnlocked.drill },
+                    { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
+                    { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
+                    { n: 4, name: exam === "cfa" ? "Full mock" : "Full simulation", detail: exam === "cfa" ? "2 sessions × 25 questions" : "4 hours · MCQ + TBS", done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
+                  ].map((r) => (
+                    <div key={r.n} className="col-md-3">
+                      <div className={`border rounded p-3 h-100 ${r.done ? "border-success" : ""}`}>
+                        <div className="fw-bold">Rung {r.n} — {r.name} {r.done ? "✓" : ""}</div>
+                        <div className="small text-muted">{r.detail}</div>
+                        <div className="small mt-1">{r.status}</div>
+                        {!r.unlocked && <div className="small text-warning mt-1">🔒 Locked — pass the rung below first</div>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Rung 1 — drill */}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-5">
+                    <h3 className="h5 mb-1">Rung 1 — Topic drill</h3>
+                    <p className="small text-muted mb-0">5 questions on one {cfg.sectionLabel.toLowerCase()}, untimed. Pass at {DRILL_PASS}% to unlock the mixed set.</p>
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label" htmlFor="drill-topic">{cfg.sectionLabel}</label>
+                    <select id="drill-topic" className="form-select" value={drillTopic} onChange={(e) => setDrillTopic(e.target.value)}>
+                      {cfg.sections.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}{state.drill[t.id]?.passed ? " ✓ passed" : state.drill[t.id] ? ` (best ${state.drill[t.id].best}%)` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-md-3">
+                    <button className="btn btn-primary w-100" onClick={startDrill}>▶ Start drill</button>
+                  </div>
+                </div>
+                {drillQs && !drillDone && (
+                  <div className="mt-3">
+                    {drillQs.map((q, qi) =>
+                      questionCard(q, qi, {
+                        mode: "drill",
+                        answers: drillAnswers,
+                        onAnswer: (qid, oi) => {
+                          setDrillAnswers((a) => ({ ...a, [qid]: oi }));
+                          const qq = drillQs.find((x) => x.id === qid);
+                          if (qq) answerPractice(qid, oi, oi === qq.answer);
+                        },
+                      })
+                    )}
+                    <button className="btn btn-success" onClick={finishDrill} disabled={Object.keys(drillAnswers).length < drillQs.length}>
+                      Submit drill ({Object.keys(drillAnswers).length}/{drillQs.length} answered)
+                    </button>
+                  </div>
+                )}
+                {drillDone && drillQs && (
+                  <div className="alert alert-info mt-3 mb-0">
+                    Drill result: {drillDone.score}/{drillDone.total} ({drillDone.pct}%) — {drillDone.pct >= DRILL_PASS ? "passed ✓. The mixed set is unlocked." : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
+                    <div className="mt-2">
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => { setDrillQs(null); setDrillDone(null); startDrill(); }}>Retry drill</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Rung 2 — mixed set */}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-8">
+                    <h3 className="h5 mb-1">Rung 2 — Mixed set</h3>
+                    <p className="small text-muted mb-0">20 questions across all {cfg.sectionsLabel}, untimed. Mixing {cfg.sectionsLabel} forces you to choose the method — that is the skill the exam tests. Pass at the {cfg.benchmarkName} to unlock the timed mock.</p>
+                  </div>
+                  <div className="col-md-4">
+                    <button className="btn btn-primary w-100" onClick={startMixed} disabled={!ladderUnlocked.mixed}>
+                      {ladderUnlocked.mixed ? "▶ Start mixed set (20)" : "🔒 Pass a topic drill first"}
+                    </button>
+                  </div>
+                </div>
+                {mixedQs && !mixedDone && (
+                  <div className="mt-3">
+                    {mixedQs.map((q, qi) =>
+                      questionCard(q, qi, {
+                        mode: "mixed",
+                        answers: mixedAnswers,
+                        onAnswer: (qid, oi) => {
+                          setMixedAnswers((a) => ({ ...a, [qid]: oi }));
+                          const qq = mixedQs.find((x) => x.id === qid);
+                          if (qq) answerPractice(qid, oi, oi === qq.answer);
+                        },
+                      })
+                    )}
+                    <button className="btn btn-success" onClick={finishMixed} disabled={Object.keys(mixedAnswers).length < mixedQs.length}>
+                      Submit mixed set ({Object.keys(mixedAnswers).length}/{mixedQs.length} answered)
+                    </button>
+                  </div>
+                )}
+                {mixedDone && (
+                  <div className="alert alert-info mt-3 mb-0">
+                    Mixed set: {mixedDone.score}/{mixedDone.total} ({mixedDone.pct}%) — {mixedDone.pct >= MOCK_BENCHMARK ? "at or above the benchmark ✓. The timed mock is unlocked." : "below the benchmark — review the wrong answers above and try again."}
+                    <div className="mt-2">
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => { setMixedQs(null); setMixedDone(null); startMixed(); }}>Take another mixed set</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Rung 3 — timed mock */}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-8">
+                    <h3 className="h5 mb-1">Rung 3 — Timed mock</h3>
+                    <p className="small text-muted mb-0">
+                      20 questions, 30 minutes, 90 seconds each — the real pace. Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
+                    </p>
+                  </div>
+                  <div className="col-md-4">
+                    <button className="btn btn-primary w-100" onClick={startMock} disabled={(!mockQs && !ladderUnlocked.timed) || (!!mockQs && !mockDone)}>
+                      {ladderUnlocked.timed ? "▶ Start timed mock — 20 questions, 30:00" : "🔒 Pass a mixed set first"}
+                    </button>
+                    <small className="text-muted d-block mt-1 text-center">Real pace: 90 seconds per question.</small>
+                  </div>
+                </div>
+
+                {mockQs && !mockDone && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h3 className="h5 mb-0">Timed mock exam</h3>
+                      <div className="d-flex align-items-center gap-3">
+                        <span className={`fs-5 fw-bold ${mockSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">
+                          ⏱ {fmtClock(mockSeconds)}
+                        </span>
+                        <span className="badge text-bg-primary">
+                          {Object.keys(mockAnswers).length} / {mockQs.length} answered
+                        </span>
+                        <button className="btn btn-success btn-sm" onClick={finishMock}>Submit mock</button>
+                      </div>
+                    </div>
+                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={mockSeconds} aria-valuemin={0} aria-valuemax={1800}>
+                      <div className="progress-bar" style={{ width: `${(mockSeconds / 1800) * 100}%` }} />
+                    </div>
+                    {mockQs.map((q, qi) =>
+                      questionCard(q, qi, {
+                        mode: "mock",
+                        answers: mockAnswers,
+                        onAnswer: (qid, oi) => setMockAnswers((a) => ({ ...a, [qid]: oi })),
+                      })
+                    )}
+                    <button className="btn btn-success mt-3" onClick={finishMock}>Submit mock</button>
+                  </div>
+                )}
+
+                {mockDone && (
+                  <div className="card p-3 mt-3 border-success">
+                    <h3 className="h5">Mock result — {mockDone.score}/{mockDone.total} ({mockDone.pct}%)</h3>
+                    <p className="mb-2">
+                      {mockDone.pct >= MOCK_BENCHMARK
+                        ? `At or above the ${cfg.benchmarkName} — strong work. Keep it up and aim to repeat it.`
+                        : `Below the ${cfg.benchmarkName} — that is what practice is for. Review the wrong answers below, then drill those ${cfg.sectionsLabel}.`}
+                    </p>
+                    <small className="text-muted d-block mb-2">{cfg.benchmarkNote}</small>
+                    <div className="d-flex flex-wrap gap-2">
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setMockReview((r) => !r)}>
+                        {mockReview ? "Hide" : "Review wrong answers"}
+                      </button>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={() => { setMockQs(null); setMockDone(null); startMock(); }}
+                      >
+                        Take another mock
+                      </button>
+                      <button className="btn btn-outline-secondary btn-sm" onClick={() => { setMockQs(null); setMockDone(null); }}>
+                        Back to practice
+                      </button>
+                    </div>
+                    {mockReview && mockQs && (
+                      <div className="mt-3">
+                        {mockQs
+                          .filter((q) => mockAnswers[q.id] !== q.answer)
+                          .map((q) => (
+                            <div key={q.id} className="border rounded p-3 mb-2">
+                              <p className="mb-1"><strong>{q.topicName}:</strong> {q.question}</p>
+                              <p className="mb-1 text-danger">Your answer: {mockAnswers[q.id] !== undefined ? q.options[mockAnswers[q.id]] : "No answer"}</p>
+                              <p className="mb-1 text-success">Correct answer: {q.options[q.answer]}</p>
+                              <p className="mb-0 small">{q.explanation}</p>
+                            </div>
+                          ))}
+                        {mockQs.filter((q) => mockAnswers[q.id] !== q.answer).length === 0 && (
+                          <p className="text-success mb-0">A perfect mock — every answer correct.</p>
+                        )}
+                      </div>
+                    )}
+                    <p className="small text-muted mt-3 mb-0">
+                      Mock history: {state.mockResults.map((m) => `${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Rung 4 — full mock */}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-8">
+                    <h3 className="h5 mb-1">Rung 4 — {exam === "cfa" ? "Full mock (180-question format)" : "Full section simulation (4 hours)"}</h3>
+                    <p className="small text-muted mb-0">
+                      {exam === "cfa"
+                        ? "Two sessions of 25 questions at the real 90-second pace — the full exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break."
+                        : "A full 4-hour section simulation: MCQs plus the task-based simulation task, as on exam day. Pick the section, then sit it in one go."}
+                    </p>
+                  </div>
+                  <div className="col-md-4">
+                    {exam === "cpa" && (
+                      <select className="form-select mb-2" value={fullSection} onChange={(e) => setFullSection(e.target.value)} aria-label="Section for full simulation">
+                        {cfg.sections.map((s) => (
+                          <option key={s.id} value={s.id}>{s.short} — {s.name}</option>
                         ))}
-                      {mockQs.filter((q) => mockAnswers[q.id] !== q.answer).length === 0 && (
-                        <p className="text-success mb-0">A perfect mock — every answer correct.</p>
+                      </select>
+                    )}
+                    <button className="btn btn-primary w-100" onClick={startFull} disabled={!ladderUnlocked.full || (!!fullQs && !fullDone)}>
+                      {ladderUnlocked.full ? "▶ Start full mock" : "🔒 Pass a timed mock first"}
+                    </button>
+                  </div>
+                </div>
+                {fullQs && !fullDone && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h3 className="h5 mb-0">{exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : `Full simulation — ${cfg.sections.find((s) => s.id === fullSection)?.short}`}</h3>
+                      <div className="d-flex align-items-center gap-3">
+                        <span className={`fs-5 fw-bold ${fullSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(fullSeconds)}</span>
+                        <button className="btn btn-success btn-sm" onClick={finishFullSession}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}</button>
+                      </div>
+                    </div>
+                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : 14400}>
+                      <div className="progress-bar" style={{ width: `${(fullSeconds / (exam === "cfa" ? 2250 : 14400)) * 100}%` }} />
+                    </div>
+                    {exam === "cfa" ? (
+                      fullQs.slice((fullSession - 1) * 25, fullSession * 25).map((q, qi) =>
+                        questionCard(q, (fullSession - 1) * 25 + qi, {
+                          mode: "full",
+                          answers: fullAnswers,
+                          onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                        })
+                      )
+                    ) : (
+                      <div>
+                        {fullQs.map((q, qi) =>
+                          questionCard(q, qi, {
+                            mode: "full",
+                            answers: fullAnswers,
+                            onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                          })
+                        )}
+                        {(() => {
+                          const tbs = cfg.tbs.find((t) => t.section === fullSection);
+                          if (!tbs) return null;
+                          return (
+                            <div className="border rounded p-3 mb-3">
+                              <p className="fw-bold mb-1">Task-based simulation — {tbs.title}</p>
+                              <p className="small">{tbs.exhibit}</p>
+                              {tbs.parts.map((p, pi) => (
+                                <div key={pi} className="border rounded p-3 mb-2">
+                                  <p className="mb-2"><strong>Part {pi + 1}.</strong> {p.q}</p>
+                                  <div className="d-grid gap-2">
+                                    {p.options.map((opt, oi) => (
+                                      <button
+                                        key={oi}
+                                        className={`btn text-start ${fullAnswers[`tbs-${tbs.id}-${pi}`] === oi ? "btn-primary" : "btn-outline-secondary"}`}
+                                        onClick={() => setFullAnswers((a) => ({ ...a, [`tbs-${tbs.id}-${pi}`]: oi }))}
+                                      >
+                                        {String.fromCharCode(65 + oi)}. {opt}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  {fullDone && (
+                                    <div className="alert alert-info mt-2 mb-0 small"><strong>Explanation:</strong> {p.explanation}</div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
+                    <button className="btn btn-success mt-2" onClick={finishFullSession}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}</button>
+                  </div>
+                )}
+                {fullDone && (
+                  <div className="alert alert-info mt-3 mb-0">
+                    Full mock: {fullDone.score}/{fullDone.total} ({fullDone.pct}%) — {fullDone.pct >= MOCK_BENCHMARK ? `at or above the ${cfg.benchmarkName}. Exam-day ready.` : "below the benchmark — review every wrong answer; that is where the score improves."}
+                    <div className="mt-2">
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => { setFullQs(null); setFullDone(null); startFull(); }}>Take another full mock</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* TBS practice — CPA only */}
+              {exam === "cpa" && (
+                <div className="card p-3 mb-3">
+                  <h3 className="h5 mb-1">Task-based simulation practice</h3>
+                  <p className="small text-muted mb-3">
+                    Simulations are 50% of your score (40% in ISC) — TBS practice is not optional. Each task gives you an exhibit, then 3 parts to work through, with full explanations.
+                  </p>
+                  <div className="row g-2">
+                    {cfg.tbs.map((t) => (
+                      <div key={t.id} className="col-md-6">
+                        <div className="border rounded p-3 h-100">
+                          <div className="fw-bold">{t.sectionName} — {t.title}</div>
+                          <div className="small text-muted">{t.parts.length} parts · {state.tbs[String(t.id)] !== undefined ? `Best ${state.tbs[String(t.id)]}%` : "Not attempted"}</div>
+                          <button className="btn btn-sm btn-outline-primary mt-2" onClick={() => { setActiveTbs(t); setTbsAnswers({}); setTbsDone(null); }}>
+                            {activeTbs?.id === t.id ? "Open again →" : "Open task →"}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {activeTbs && (
+                    <div className="border rounded p-3 mt-3">
+                      <div className="d-flex justify-content-between align-items-start">
+                        <h4 className="h6">{activeTbs.sectionName} — {activeTbs.title}</h4>
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => { setActiveTbs(null); setTbsDone(null); }}>Close ✕</button>
+                      </div>
+                      <p className="small"><strong>Exhibit:</strong> {activeTbs.exhibit}</p>
+                      {activeTbs.parts.map((p, pi) => {
+                        const sel = tbsAnswers[pi];
+                        const show = tbsDone !== null;
+                        return (
+                          <div key={pi} className="border rounded p-3 mb-2">
+                            <p className="mb-2"><strong>Part {pi + 1}.</strong> {p.q}</p>
+                            <div className="d-grid gap-2">
+                              {p.options.map((opt, oi) => {
+                                const cls = show
+                                  ? p.answer === oi
+                                    ? "btn-success"
+                                    : sel === oi
+                                      ? "btn-danger"
+                                      : "btn-outline-secondary"
+                                  : sel === oi
+                                    ? "btn-primary"
+                                    : "btn-outline-secondary";
+                                return (
+                                  <button key={oi} className={`btn text-start ${cls}`} disabled={show} onClick={() => setTbsAnswers((a) => ({ ...a, [pi]: oi }))}>
+                                    {String.fromCharCode(65 + oi)}. {opt}
+                                    {show && p.answer === oi ? " ✓" : ""}
+                                    {show && sel === oi && p.answer !== oi ? " ✗" : ""}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {show && <div className="alert alert-info mt-2 mb-0 small"><strong>Explanation:</strong> {p.explanation}</div>}
+                          </div>
+                        );
+                      })}
+                      {!tbsDone ? (
+                        <button
+                          className="btn btn-success"
+                          disabled={Object.keys(tbsAnswers).length < activeTbs.parts.length}
+                          onClick={() => {
+                            let score = 0;
+                            activeTbs.parts.forEach((p, i) => { if (tbsAnswers[i] === p.answer) score += 1; });
+                            const pct = Math.round((score / activeTbs.parts.length) * 100);
+                            const prev = state.tbs[String(activeTbs.id)];
+                            update({ tbs: { ...state.tbs, [String(activeTbs.id)]: Math.max(prev ?? 0, pct) } });
+                            setTbsDone({ score, total: activeTbs.parts.length, pct });
+                            toast(pct === 100 ? "Perfect — all parts correct." : `TBS: ${score}/${activeTbs.parts.length} (${pct}%). Read the explanations below.`);
+                          }}
+                        >
+                          Submit simulation ({Object.keys(tbsAnswers).length}/{activeTbs.parts.length} answered)
+                        </button>
+                      ) : (
+                        <div className="alert alert-info mb-0">
+                          Result: {tbsDone.score}/{tbsDone.total} ({tbsDone.pct}%).
+                          <button className="btn btn-outline-primary btn-sm ms-2" onClick={() => { setTbsAnswers({}); setTbsDone(null); }}>Retry task</button>
+                        </div>
                       )}
                     </div>
                   )}
-                  <p className="small text-muted mt-3 mb-0">
-                    Mock history: {state.mockResults.map((m) => `${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
-                  </p>
                 </div>
               )}
 
               {/* Practice list */}
-              <h3 className="h5 mt-3">Practice — {practiceTopic === "all" ? "all topics" : TOPICS.find((t) => t.id === practiceTopic)?.name}</h3>
-              {practiceList.map((q, qi) => (
-                <div key={q.id} className="card p-3 mb-3">
-                  <p className="mb-2">
-                    <strong>Q{qi + 1}.</strong> <span className="badge badge-soft ms-1">{q.topicName}</span>
-                  </p>
-                  <p>{q.question}</p>
-                  <div className="d-grid gap-2">
-                    {q.options.map((opt, oi) => {
-                      const isSelected = selected[q.id] === oi;
-                      const isCorrect = q.answer === oi;
-                      const show = revealed[q.id];
-                      const cls = show
-                        ? isCorrect
-                          ? "btn-success"
-                          : isSelected
-                            ? "btn-danger"
-                            : "btn-outline-secondary"
-                        : isSelected
-                          ? "btn-primary"
-                          : "btn-outline-secondary";
-                      return (
-                        <button
-                          key={oi}
-                          className={`btn text-start ${cls}`}
-                          disabled={show}
-                          onClick={() => answerPractice(q.id, oi, oi === q.answer)}
-                        >
-                          {String.fromCharCode(65 + oi)}. {opt}
-                          {show && isCorrect ? " ✓" : ""}
-                          {show && isSelected && !isCorrect ? " ✗" : ""}
-                        </button>
-                      );
-                    })}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-6">
+                    <h3 className="h5 mb-1">Practice questions</h3>
+                    <p className="small text-muted mb-0">
+                      {cfg.questions.length} original questions written for this app — not {exam === "cfa" ? "CFA Institute" : "AICPA"} questions.
+                      Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
+                    </p>
                   </div>
-                  {revealed[q.id] && (
-                    <div className="alert alert-info mt-3 mb-0">
-                      <strong>Explanation:</strong> {q.explanation}
-                    </div>
-                  )}
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="practice-topic">Filter by {cfg.sectionLabel.toLowerCase()}</label>
+                    <select id="practice-topic" className="form-select" value={practiceTopic} onChange={(e) => setPracticeTopic(e.target.value)}>
+                      <option value="all">All {cfg.sectionsLabel} ({cfg.questions.length})</option>
+                      {cfg.sections.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              ))}
+              </div>
+              {practiceList.map((q, qi) =>
+                questionCard(q, qi, {
+                  mode: "practice",
+                  answers: selected,
+                  onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
+                })
+              )}
             </div>
           )}
 
@@ -1067,22 +2042,22 @@ export default function Home() {
                   <div className="col-md-5">
                     <h3 className="h5 mb-1">Flashcards — spaced review</h3>
                     <p className="small text-muted mb-0">
-                      {FLASHCARDS.length} cards. {dueCards.length} due now ·{" "}
+                      {cfg.flashcards.length} cards. {dueCards.length} due now ·{" "}
                       {Object.keys(state.flash).length} reviewed at least once.
                       Grade each card honestly: Again brings it back in ~10 minutes, Hard in a day,
                       Good in 3 days, Easy in a week.
                     </p>
                   </div>
                   <div className="col-md-4">
-                    <label className="form-label" htmlFor="flash-topic">Filter by topic</label>
+                    <label className="form-label" htmlFor="flash-topic">Filter by {cfg.sectionLabel.toLowerCase()}</label>
                     <select
                       id="flash-topic"
                       className="form-select"
                       value={flashTopic}
                       onChange={(e) => { setFlashTopic(e.target.value); setCardIndex(0); setFlipped(false); }}
                     >
-                      <option value="all">All topics</option>
-                      {[...new Set(FLASHCARDS.map((c) => c.topic))].map((t) => (
+                      <option value="all">All {cfg.sectionsLabel}</option>
+                      {[...new Set(cfg.flashcards.map((c) => c.topic))].map((t) => (
                         <option key={t} value={t}>{t}</option>
                       ))}
                     </select>
@@ -1129,10 +2104,10 @@ export default function Home() {
                 </div>
               )}
               <div className="card p-3 mt-3">
-                <h3 className="h6">All {FLASHCARDS.length} cards</h3>
+                <h3 className="h6">All {cfg.flashcards.length} cards</h3>
                 <div className="table-responsive">
                   <table className="table table-sm">
-                    <thead><tr><th>Card</th><th>Topic</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Card</th><th>{cfg.sectionLabel}</th><th>Status</th></tr></thead>
                     <tbody>
                       {flashDeck.map(({ c, due, reviews }) => (
                         <tr key={c.id}>
@@ -1168,23 +2143,19 @@ export default function Home() {
                   <div className="card p-3 mt-3">
                     <h3 className="h6">How the score is built (0–100)</h3>
                     <ul className="mb-0 small">
-                      <li>Topic coverage: {topicsDoneCount}/10 topics — <strong>{Math.round(coverage * 40)}/40</strong></li>
-                      <li>Hours studied: {Math.round(state.hoursLogged)} of ~{TARGET_HOURS} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
+                      <li>{cfg.sectionLabel} coverage: {topicsDoneCount}/{cfg.sections.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
+                      <li>Hours studied: {Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
                       <li>Practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"} — <strong>{Math.round(practiceAcc * 20)}/20</strong></li>
-                      <li>Mock performance: best {bestMock}% vs the 70% prep benchmark — <strong>{Math.round(Math.min(bestMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
+                      <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
-                    <p className="small text-muted mt-2 mb-0">
-                      The 70% mock benchmark is guidance from prep providers, not an official CFA
-                      Institute figure. CFA Institute does not publish a pass percentage; the minimum
-                      passing score is 1600 on the 1000–1900 scale.
-                    </p>
+                    <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
                   </div>
                 </div>
                 <div className="col-md-7">
                   <div className="card p-3 mb-3">
-                    <h3 className="h5">Per-topic readiness</h3>
-                    <p className="small text-muted">50 points for completing the topic guide, 50 for practice accuracy on that topic.</p>
-                    {TOPICS.map((t) => {
+                    <h3 className="h5">Per-{cfg.sectionLabel.toLowerCase()} readiness</h3>
+                    <p className="small text-muted">50 points for completing the guide, 50 for practice accuracy on that {cfg.sectionLabel.toLowerCase()}.</p>
+                    {cfg.sections.map((t) => {
                       const r = topicReadiness(t.id);
                       return (
                         <div key={t.id} className="mb-2">
@@ -1192,6 +2163,7 @@ export default function Home() {
                             <span>
                               {t.name}
                               {state.topicsDone[t.id] ? " ✓" : ""}
+                              {exam === "cpa" && state.sectionsPassed[t.id] ? ` · passed ${state.sectionsPassed[t.id]} 🎉` : ""}
                             </span>
                             <strong>{r}%</strong>
                           </div>
@@ -1213,7 +2185,8 @@ export default function Home() {
                       ))}
                     </ol>
                     <div className="d-flex flex-wrap gap-2 mt-3 no-print">
-                      <button className="btn btn-outline-primary btn-sm" onClick={() => setView("topics")}>Open topic guides</button>
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setView("guides")}>Open guides</button>
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setView("bites")}>Bite-size lessons</button>
                       <button className="btn btn-outline-primary btn-sm" onClick={() => setView("practice")}>Practise questions</button>
                       <button className="btn btn-outline-primary btn-sm" onClick={() => setView("flashcards")}>Review flashcards</button>
                     </div>
@@ -1223,106 +2196,292 @@ export default function Home() {
             </div>
           )}
 
-          {/* ============ EXAM GUIDE ============ */}
-          {view === "guide" && (
+          {/* ============ TRAINING SITES ============ */}
+          {view === "training" && (
             <div>
               <div className="alert alert-warning">
-                <strong>Check before you register.</strong> Dates and deadlines below were verified
-                Nov 28, 2026. CFA Institute can change them — confirm every date and fee at
-                cfainstitute.org before you pay or book travel.
+                <strong>Prices change — confirm at checkout.</strong> Figures below were verified
+                Nov 28, 2026. Providers run sales often (the sale prices shown are what was listed
+                that day), and packages change. Confirm the price, the question count, and the access
+                length on the provider's own site before you pay.
               </div>
               <div className="card p-3 mb-3">
-                <h3 className="h5">2027 Level I exam windows</h3>
-                <p className="small text-muted">Level I is offered 4 times a year — February, May, August, November — at Prometric test centres.</p>
+                <h3 className="h5">{cfg.name} — training providers compared</h3>
+                <p className="small text-muted">
+                  You do not need a paid course to pass — {exam === "cfa" ? "the CFA Institute curriculum and Learning Ecosystem come with registration" : "the AICPA publishes the Blueprints and sample tests for free"}. A course buys structure, a big question bank, and mocks. Pick the one that fits how you study.
+                </p>
                 <div className="table-responsive">
                   <table className="table table-hover">
                     <thead>
-                      <tr><th>Window</th><th>Exam dates</th><th>Registration</th><th>Scheduling</th><th>Reschedule</th><th>Status</th></tr>
+                      <tr><th>Provider</th><th>Best for</th><th>Price (Nov 28, 2026 — confirm at checkout)</th><th>Questions</th><th>Mocks</th><th>Access</th></tr>
                     </thead>
                     <tbody>
-                      {EXAM_WINDOWS.map((w) => (
-                        <tr key={w.id} className={state.examWindowId === w.id ? "table-primary" : ""}>
-                          <td><strong>{w.label}</strong></td>
-                          <td>{w.dates}</td>
-                          <td>{w.registration}</td>
-                          <td>{w.scheduling}</td>
-                          <td>{w.reschedule}</td>
-                          <td><span className="badge text-bg-secondary">{w.status}</span></td>
+                      {cfg.providers.map((p) => (
+                        <tr key={p.name}>
+                          <td><strong>{p.name}</strong></td>
+                          <td>{p.bestFor}</td>
+                          <td>{p.price}</td>
+                          <td>{p.questions}</td>
+                          <td>{p.mocks}</td>
+                          <td>{p.access}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <button
-                  className="btn btn-outline-primary btn-sm no-print"
-                  onClick={() => { setView("plan"); toast("Pick your window in the study plan."); }}
-                >
-                  Use a window in my study plan →
-                </button>
+                <p className="small text-muted mb-0">{cfg.providerNote}</p>
               </div>
-              <div className="row g-3">
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Exam format</h3>
-                    <p>{FACTS.format}</p>
-                    <p className="mb-0">
-                      Two sessions with a break in between. Pace yourself at about 90 seconds a
-                      question — if a question is eating time, mark it, move on, and come back.
-                      There is no penalty for a wrong answer, so never leave one blank.
-                    </p>
-                  </div>
+              <div className="card p-3">
+                <h3 className="h5">How to choose</h3>
+                <ul className="mb-0">
+                  <li><strong>Self-study and disciplined?</strong> The cheapest solid option plus this app's question bank and mocks is enough — spend the money you save on the exam fee itself.</li>
+                  <li><strong>Need structure?</strong> Pick the course whose teaching style fits you — video-led (Mark Meldrum / Becker) or text-led (Kaplan / Gleim) — and use its adaptive engine to target weak areas.</li>
+                  <li><strong>Short on time?</strong> The question bank matters more than the videos. {exam === "cfa" ? "Aim for 1,500–3,000 practice questions in total." : "Aim for as many MCQs and TBSs as you can finish — simulations are half your score."}</li>
+                  <li><strong>Already failed once?</strong> Pass protection (a free repeat) is worth more than a discount — check the conditions before you buy.</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* ============ STUDY METHOD ============ */}
+          {view === "method" && (
+            <div>
+              <div className="card p-3 mb-3">
+                <h3 className="h5">How remembering works — in plain language</h3>
+                <p className="small text-muted">This app is built on four findings from learning science. Knowing why the method works makes it easier to trust on the days motivation is low.</p>
+                <div className="row g-3">
+                  {MEMORY_SCIENCE.map((s) => (
+                    <div key={s.title} className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h4 className="h6">{s.title}</h4>
+                        <p className="mb-1">{s.text}</p>
+                        <p className="small text-muted mb-0">Source: {s.source}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Fees</h3>
-                    <p>{FACTS.fees}</p>
-                    <p className="mb-0 small text-muted">
-                      Register early — the early fee saves US$350 against the standard fee.
-                    </p>
-                  </div>
+              </div>
+              <div className="card p-3 mb-3">
+                <h3 className="h5">How each feature uses the science</h3>
+                <div className="table-responsive">
+                  <table className="table table-sm">
+                    <thead><tr><th>Feature in this app</th><th>Principle it uses</th></tr></thead>
+                    <tbody>
+                      {FEATURE_MAP.map((f) => (
+                        <tr key={f.feature}><td><strong>{f.feature}</strong></td><td>{f.principle}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Approved calculators</h3>
-                    <p>{FACTS.calculators}</p>
-                    <p className="mb-0">
-                      Practise on the exact calculator you will use on exam day. Learn its
-                      time-value-of-money keys until they are automatic — it saves minutes on
-                      every quantitative question.
-                    </p>
-                  </div>
-                </div>
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Exam day — Prometric</h3>
-                    <ul className="mb-0">
-                      <li>Arrive early — Prometric centres check you in well before the session starts.</li>
-                      <li>Bring the ID that matches your CFA Institute registration exactly (normally your passport).</li>
-                      <li>Bring only your approved calculator; lockers are provided for everything else.</li>
-                      <li>Know your centre location and route the day before — do not leave it to exam morning.</li>
-                      <li>Use the break between sessions to eat, drink water, and reset — not to cram.</li>
+              </div>
+              <div className="card p-3 mb-3">
+                <h3 className="h5">How passers actually study — {cfg.name}</h3>
+                <p>{cfg.methodIntro}</p>
+                {cfg.method.map((ph) => (
+                  <div key={ph.title} className="border rounded p-3 mb-2">
+                    <div className="d-flex justify-content-between flex-wrap gap-2">
+                      <strong>{ph.title}</strong>
+                      <span className="badge text-bg-primary">{ph.timing}</span>
+                    </div>
+                    <ul className="mb-0 mt-2">
+                      {ph.points.map((pt, i) => (
+                        <li key={i}>{pt}</li>
+                      ))}
                     </ul>
                   </div>
-                </div>
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Results timing</h3>
-                    <p>{FACTS.results}</p>
-                    <p className="mb-0">
-                      Results come by email and on your CFA Institute account. Plan something
-                      pleasant for results week — you will have earned it either way.
-                    </p>
-                  </div>
-                </div>
-                <div className="col-md-6">
-                  <div className="card p-3 h-100">
-                    <h3 className="h5">Pass rates &amp; the minimum passing score</h3>
-                    <p>{FACTS.passRates}</p>
-                    <p>{FACTS.mps}</p>
-                    <p className="mb-0 small text-muted">{FACTS.mockTargetNote}</p>
-                  </div>
+                ))}
+              </div>
+              <div className="card p-3">
+                <h3 className="h5">Your spaced-review schedule</h3>
+                <p className="mb-1">Every bite and flashcard you complete comes back at <strong>1 day, 3 days, 7 days, then 14 days</strong>. Each review makes the memory last longer — that is the forgetting curve, flattened.</p>
+                <p className="small text-muted mb-0">
+                  Right now: {dueBites.length} bite{dueBites.length === 1 ? "" : "s"} and {dueCards.length} flashcard{dueCards.length === 1 ? "" : "s"} due for review.
+                  {state.streakCount > 0 ? ` 🔥 ${state.streakCount}-day streak — a 5-minute quiz keeps it alive.` : ""}
+                </p>
+                <div className="d-flex flex-wrap gap-2 mt-3 no-print">
+                  <button className="btn btn-outline-primary btn-sm" onClick={() => setView("bites")}>Open bite-size lessons</button>
+                  <button className="btn btn-outline-primary btn-sm" onClick={() => setView("flashcards")}>Review flashcards</button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ============ EXAM GUIDE ============ */}
+          {view === "guide" && (
+            <div>
+              <div className="alert alert-warning">
+                <strong>Check before you register.</strong> Dates, fees and rules below were verified
+                Nov 28, 2026. {exam === "cfa" ? "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel." : "The AICPA, NASBA and your state board can change them — confirm every date and fee with your state board before you pay or book travel."}
+              </div>
+              {exam === "cfa" ? (
+                <div>
+                  <div className="card p-3 mb-3">
+                    <h3 className="h5">2027 Level I exam windows</h3>
+                    <p className="small text-muted">Level I is offered 4 times a year — February, May, August, November — at Prometric test centres.</p>
+                    <div className="table-responsive">
+                      <table className="table table-hover">
+                        <thead>
+                          <tr><th>Window</th><th>Exam dates</th><th>Registration</th><th>Scheduling</th><th>Reschedule</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                          {EXAM_WINDOWS.map((w) => (
+                            <tr key={w.id} className={state.examWindowId === w.id ? "table-primary" : ""}>
+                              <td><strong>{w.label}</strong></td>
+                              <td>{w.dates}</td>
+                              <td>{w.registration}</td>
+                              <td>{w.scheduling}</td>
+                              <td>{w.reschedule}</td>
+                              <td><span className="badge text-bg-secondary">{w.status}</span></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button
+                      className="btn btn-outline-primary btn-sm no-print"
+                      onClick={() => { setView("plan"); toast("Pick your window in the study plan."); }}
+                    >
+                      Use a window in my study plan →
+                    </button>
+                  </div>
+                  <div className="row g-3">
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Exam format</h3>
+                        <p>{FACTS.format}</p>
+                        <p className="mb-0">
+                          Two sessions with a break in between. Pace yourself at about 90 seconds a
+                          question — if a question is eating time, mark it, move on, and come back.
+                          There is no penalty for a wrong answer, so never leave one blank.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Fees</h3>
+                        <p>{FACTS.fees}</p>
+                        <p className="mb-0 small text-muted">
+                          Register early — the early fee saves US$350 against the standard fee.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Approved calculators</h3>
+                        <p>{FACTS.calculators}</p>
+                        <p className="mb-0">
+                          Practise on the exact calculator you will use on exam day. Learn its
+                          time-value-of-money keys until they are automatic — it saves minutes on
+                          every quantitative question.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Exam day — Prometric</h3>
+                        <ul className="mb-0">
+                          <li>Arrive early — Prometric centres check you in well before the session starts.</li>
+                          <li>Bring the ID that matches your CFA Institute registration exactly (normally your passport).</li>
+                          <li>Bring only your approved calculator; lockers are provided for everything else.</li>
+                          <li>Know your centre location and route the day before — do not leave it to exam morning.</li>
+                          <li>Use the break between sessions to eat, drink water, and reset — not to cram.</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Results timing</h3>
+                        <p>{FACTS.results}</p>
+                        <p className="mb-0">
+                          Results come by email and on your CFA Institute account. Plan something
+                          pleasant for results week — you will have earned it either way.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Pass rates &amp; the minimum passing score</h3>
+                        <p>{FACTS.passRates}</p>
+                        <p>{FACTS.mps}</p>
+                        <p className="mb-0 small text-muted">{FACTS.mockTargetNote}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="card p-3 mb-3">
+                    <h3 className="h5">The four sections</h3>
+                    <p className="small text-muted">{CPA_FACTS.structure}</p>
+                    <div className="table-responsive">
+                      <table className="table table-hover">
+                        <thead>
+                          <tr><th>Section</th><th>Format</th><th>MCQ + TBS</th><th>Score weight</th><th>Builds on</th></tr>
+                        </thead>
+                        <tbody>
+                          {cfg.sections.map((s) => {
+                            const cpa = s as unknown as { mcq: number; tbs: number; mcqWeight: string; buildsOn: string };
+                            return (
+                              <tr key={s.id}>
+                                <td><strong>{s.short} — {s.name}</strong></td>
+                                <td>{s.weight}</td>
+                                <td>{cpa.mcq} MCQ + {cpa.tbs} TBS</td>
+                                <td>{cpa.mcqWeight} MCQ/TBS</td>
+                                <td>{cpa.buildsOn}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="small text-muted mb-0">{CPA_FACTS.format}</p>
+                  </div>
+                  <div className="row g-3">
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Fees</h3>
+                        <p>{CPA_FACTS.fees}</p>
+                        <p className="mb-0 small text-muted">A retake costs roughly $365 per section — passing first time is the cheapest option.</p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Testing windows — and the July 2027 change</h3>
+                        <p>{CPA_FACTS.windows}</p>
+                        <p className="mb-0 small text-muted">Discipline sections are only offered in the first month of each quarter — plan your Discipline around January, April, July, or October.</p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Score releases</h3>
+                        <p>{CPA_FACTS.scores}</p>
+                        <p className="mb-0">Your 30-month credit clock starts on the score release date of your first pass, not on the exam date.</p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">The 30-month credit clock</h3>
+                        <p>{CPA_FACTS.credit}</p>
+                        <p className="mb-0 small text-muted">Check your state's exact rule — a few states differ.</p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Eligibility — how to start</h3>
+                        <p>{CPA_FACTS.eligibility}</p>
+                        <p className="mb-0">Exam day is at Prometric, as with the CFA exam — bring the ID that matches your NTS exactly.</p>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="card p-3 h-100">
+                        <h3 className="h5">Pass rates</h3>
+                        <p>{CPA_FACTS.passRates}</p>
+                        <p className="mb-0 small text-muted">{CPA_FACTS.hr1}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1332,18 +2491,18 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <div className="row g-2 align-items-end">
                   <div className="col-md-6">
-                    <label className="form-label" htmlFor="formula-search">Search the formula sheet</label>
-                    <input id="formula-search" className="form-control" placeholder="e.g. CAPM, duration, DuPont…" value={formulaFilter} onChange={(e) => setFormulaFilter(e.target.value)} />
+                    <label className="form-label" htmlFor="formula-search">Search the {cfg.formulaLabel.toLowerCase()}</label>
+                    <input id="formula-search" className="form-control" placeholder={exam === "cfa" ? "e.g. CAPM, duration, DuPont…" : "e.g. audit risk, WACC, variance…"} value={formulaFilter} onChange={(e) => setFormulaFilter(e.target.value)} />
                   </div>
                   <div className="col-md-6">
                     <p className="small text-muted mb-0">
-                      Every key formula from the topic guides, in one printable sheet. Print this page
+                      Every key {exam === "cfa" ? "formula" : "rule"} from the guides, in one printable sheet. Print this page
                       (Print button, top right) for a last-week revision sheet.
                     </p>
                   </div>
                 </div>
               </div>
-              {TOPICS.map((t) => {
+              {cfg.sections.map((t) => {
                 const q = formulaFilter.trim().toLowerCase();
                 const formulas = t.formulas.filter(
                   (f) => !q || f.name.toLowerCase().includes(q) || f.formula.toLowerCase().includes(q)
@@ -1354,7 +2513,7 @@ export default function Home() {
                     <h3 className="h5">{t.name} <span className="badge text-bg-primary ms-1">{t.weight}</span></h3>
                     <div className="table-responsive">
                       <table className="table table-sm">
-                        <thead><tr><th>Formula</th><th>Expression</th><th>Note</th></tr></thead>
+                        <thead><tr><th>{exam === "cfa" ? "Formula" : "Rule"}</th><th>Expression</th><th>Note</th></tr></thead>
                         <tbody>
                           {formulas.map((f, i) => (
                             <tr key={i}>
@@ -1373,10 +2532,7 @@ export default function Home() {
           )}
 
           <footer className="small text-muted mt-4 pb-3">
-            CFA Level I Prep — independent study aid, not affiliated with or endorsed by CFA Institute.
-            CFA® and Chartered Financial Analyst® are trademarks of CFA Institute. Exam facts verified
-            Nov 28, 2026 — confirm dates, fees, and rules at cfainstitute.org before registering.
-            Your progress is stored only in this browser (localStorage); nothing is sent anywhere.
+            {cfg.footerNote}
           </footer>
         </main>
       </div>
