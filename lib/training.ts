@@ -160,7 +160,7 @@ export const CPA_METHOD: MethodPhase[] = [
     title: "Phase 1 — Learn one section at a time",
     timing: "Per section, in your chosen order",
     points: [
-      "Take FAR first if you have no strong reason otherwise — it is the largest section, it starts your 30-month credit clock on your strongest footing, and BAR builds directly on it.",
+      "Take FAR first if you have no strong reason otherwise — it is the largest section, it starts your credit clock on your strongest footing, and BAR builds directly on it.",
       "Take each Discipline after the Core section it builds on: BAR after FAR, ISC after AUD, TCP after REG.",
       "Use an adaptive study engine if your course has one — Becker SmartPath and Surgent ReadySCORE both target your weak areas instead of making you re-study what you already know.",
       "Capture each module in your own cheat sheet, in your own words, and answer practice questions the same day you learn a topic.",
@@ -181,7 +181,7 @@ export const CPA_METHOD: MethodPhase[] = [
     points: [
       "Take at least one full 4-hour simulated exam per section, in exam conditions — quiet room, no notes, the real 5-testlet structure.",
       "Review the mock for as long as you spent taking it. The review is where the score improves.",
-      "Book the next section promptly — momentum matters, and the 30-month credit clock is running from your first pass.",
+      "Book the next section promptly — momentum matters, and the credit clock is running from your first pass.",
       "Mind the Discipline windows: BAR, ISC and TCP are only offered in the first month of each quarter (January, April, July, October).",
     ],
   },
@@ -197,7 +197,7 @@ export const CPA_METHOD: MethodPhase[] = [
 ];
 
 export const CPA_METHOD_INTRO =
-  "Prep-provider estimates run about 350–450 hours in total: FAR 120–150, AUD 100–120, REG 100–120, and your Discipline 80–100. The candidates who pass fastest treat the 30-month credit clock as the real deadline and keep momentum between sections — a long break between sections is the most common way the clock runs out.";
+  "Prep-provider estimates run about 350–450 hours in total: FAR 120–150, AUD 100–120, REG 100–120, and your Discipline 80–100. The candidates who pass fastest treat the credit clock as the real deadline and keep momentum between sections — a long break between sections is the most common way the clock runs out.";
 
 export interface SciencePoint {
   title: string;

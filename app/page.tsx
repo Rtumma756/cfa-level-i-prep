@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId } from "@/lib/exams";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
+import { STATE_BOARDS, getStateBoard } from "@/lib/states";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 
@@ -57,6 +58,8 @@ interface ExamState {
   sectionsPassed: Record<string, string>;
   firstPassDate: string;
   ethicsDone: boolean;
+  stateBoardId: string;
+  pathway: string;
   bitesDone: Record<string, BiteState>;
   drill: Record<string, { best: number; passed: boolean }>;
   streakLast: string;
@@ -92,6 +95,8 @@ function defaultExamState(exam: ExamId): ExamState {
     sectionsPassed: {},
     firstPassDate: "",
     ethicsDone: false,
+    stateBoardId: exam === "cpa" ? "wa" : "",
+    pathway: "",
     bitesDone: {},
     drill: {},
     streakLast: "",
@@ -343,6 +348,11 @@ export default function Home() {
   const examWindow = EXAM_WINDOWS.find((w) => w.id === state.examWindowId) ?? EXAM_WINDOWS[1];
   const daysToExam = exam === "cfa" ? daysUntil(examWindow.examStart) : 0;
 
+  // CPA only: the selected state board of accountancy (Washington by default).
+  // CFA never reads these — the CFA track has no state rules.
+  const stateBoard = exam === "cpa" ? getStateBoard(state.stateBoardId) : null;
+  const creditMonths = stateBoard?.creditMonths ?? 30;
+
   const perTopicAcc = useMemo(() => {
     const out: Record<string, { correct: number; total: number }> = {};
     for (const q of cfg.questions) {
@@ -395,8 +405,10 @@ export default function Home() {
     if (exam === "cpa") {
       const order = [...state.sectionOrder];
       if (state.discipline) order.push(state.discipline);
+      const board = getStateBoard(state.stateBoardId);
+      const pathway = board.pathways.find((p) => p.id === state.pathway);
       const list: Milestone[] = [
-        { label: "Applied to my state board", sub: "Application + education evaluation with the Board of Accountancy", done: state.enrolled, locked: false },
+        { label: "Applied to my state board", sub: `Application + education evaluation with the ${board.boardName}`, done: state.enrolled, locked: false },
         { label: "Eligibility confirmed — NTS received", sub: "NASBA issues the Notice to Schedule; book at Prometric", done: state.nts, locked: false },
         { label: "Study plan set", sub: "Section order picked and weekly hours chosen", done: state.planSet, locked: false },
       ];
@@ -415,8 +427,8 @@ export default function Home() {
         });
       }
       list.push(
-        { label: "Ethics exam done", sub: "Required by many states before licensure", done: state.ethicsDone, locked: false },
-        { label: "Licensed CPA", sub: "Experience documented, licence application filed", done: false, locked: true }
+        { label: "Ethics exam done", sub: board.id === "wa" ? "8-hour AICPA ethics course, 90% or better — required in Washington before licensure" : "Required by many states before licensure", done: state.ethicsDone, locked: false },
+        { label: "Licensed CPA", sub: pathway ? `Experience: ${pathway.experience} · licence application filed` : board.pathways.length > 1 ? "Pick your licensure pathway below, then document your experience" : "Experience documented, licence application filed", done: false, locked: true }
       );
       return list;
     }
@@ -447,14 +459,16 @@ export default function Home() {
   const journeyPct = Math.round((doneMilestones / milestones.length) * 100);
   const youAreHere = milestones.findIndex((m) => !m.done);
 
-  // CPA 30-month credit clock
+  // CPA credit clock — length comes from the selected state board
+  // (Washington: 36 months; most other states: 30).
   const creditDaysLeft = useMemo(() => {
     if (exam !== "cpa" || !state.firstPassDate) return null;
     const start = new Date(state.firstPassDate + "T00:00:00");
     const end = new Date(start);
-    end.setMonth(end.getMonth() + 30);
-    return { days: daysUntil(end.toISOString().slice(0, 10)), end: fmtDate(end) };
-  }, [exam, state.firstPassDate]);
+    end.setMonth(end.getMonth() + creditMonths);
+    return { days: daysUntil(end.toISOString().slice(0, 10)), end: fmtDate(end), months: creditMonths };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam, state.firstPassDate, creditMonths]);
 
   // ---- mock timers ----
   useEffect(() => {
@@ -767,7 +781,7 @@ export default function Home() {
     const remaining = Object.keys(next).length;
     toast(
       remaining === 1
-        ? "First section passed — the 30-month credit clock is now running. Keep the momentum going."
+        ? `First section passed — the ${creditMonths}-month credit clock is now running. Keep the momentum going.`
         : "Section passed — well done. One more down."
     );
   }
@@ -943,7 +957,7 @@ export default function Home() {
                 ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
                 : creditDaysLeft
                   ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
-                  : "No section passed yet — the 30-month clock starts at your first pass"}
+                  : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`}
             </div>
             {state.streakCount > 0 && (
               <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
@@ -1008,8 +1022,8 @@ export default function Home() {
                       ? `You are registered for ${examWindow.label} (${examWindow.dates}) — ${daysToExam >= 0 ? `${daysToExam} days to go` : "the window has passed"}. One steady step at a time.`
                       : "You have not enrolled yet — and that is fine. Pick a window, set your plan, and take the first step this week."
                     : state.enrolled
-                      ? `You have applied to your state board${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
-                      : "You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week."}
+                      ? `You have applied to the ${stateBoard?.boardName ?? "state board"}${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
+                      : `You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week.`}
                 </p>
                 <div className="row g-3">
                   <div className="col-6 col-md-3">
@@ -1115,6 +1129,76 @@ export default function Home() {
                       ))}
                     </div>
                   )}
+                  {exam === "cpa" && stateBoard && (
+                    <div className="card p-3 mb-3">
+                      <h3 className="h5">My state board — {stateBoard.name}</h3>
+                      <p className="small text-muted">CPA licensure rules are set by your state board, not by the AICPA. Pick your board and the journey, the credit clock and the exam guide follow its rules. Facts verified Nov 28, 2026 — confirm with the board before you apply.</p>
+                      <label className="form-label" htmlFor="state-board">State board</label>
+                      <select
+                        id="state-board"
+                        className="form-select mb-3"
+                        value={state.stateBoardId}
+                        onChange={(e) => update({ stateBoardId: e.target.value, pathway: "" })}
+                      >
+                        {STATE_BOARDS.map((b) => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                      <p className="small mb-1"><strong>{stateBoard.boardName}</strong></p>
+                      <h4 className="h6 mt-3">To sit for the exam — {stateBoard.sitHours}</h4>
+                      <ul className="small mb-2">
+                        {stateBoard.sitPoints.map((p, i) => (
+                          <li key={i}>{p}</li>
+                        ))}
+                      </ul>
+                      <p className="small text-muted">{stateBoard.sitNote}</p>
+                      {stateBoard.pathways.length > 1 ? (
+                        <>
+                          <h4 className="h6 mt-3">Licensure pathways — pick yours</h4>
+                          <p className="small text-muted">{stateBoard.id === "wa" ? "Washington offers three routes to a licence (since Nov 20, 2025). " : ""}Your choice sets the experience shown on your journey.</p>
+                          {stateBoard.pathways.map((p) => (
+                            <div key={p.id} className={`border rounded p-3 mb-2 ${state.pathway === p.id ? "border-primary" : ""}`}>
+                              <div className="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                  <strong>{p.label}</strong>
+                                  <div className="small text-muted">{p.education}</div>
+                                  <div className="small mt-1"><strong>Experience:</strong> {p.experience}</div>
+                                  {p.note && <div className="small text-muted">{p.note}</div>}
+                                </div>
+                                <button
+                                  className={`btn btn-sm ${state.pathway === p.id ? "btn-primary" : "btn-outline-primary"}`}
+                                  onClick={() => { update({ pathway: p.id }); toast(`${p.label} chosen — experience requirement: ${p.experience}.`); }}
+                                >
+                                  {state.pathway === p.id ? "Chosen ✓" : "Choose"}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </>
+                      ) : (
+                        <p className="small text-muted mt-3">{stateBoard.pathwayNote}</p>
+                      )}
+                      <h4 className="h6 mt-3">Credit window — {stateBoard.creditMonths} months</h4>
+                      <p className="small mb-2">{stateBoard.creditNote}</p>
+                      <h4 className="h6">Ethics</h4>
+                      <p className="small mb-2">{stateBoard.ethics}</p>
+                      <h4 className="h6">Experience</h4>
+                      <p className="small mb-2">{stateBoard.experienceNote}</p>
+                      <h4 className="h6">Keeping the licence</h4>
+                      <p className="small mb-2">{stateBoard.cpe}</p>
+                      {stateBoard.quirks.length > 0 && (
+                        <>
+                          <h4 className="h6">Good to know</h4>
+                          <ul className="small mb-2">
+                            {stateBoard.quirks.map((q, i) => (
+                              <li key={i}>{q}</li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      <p className="small text-muted mb-0">{stateBoard.feeNote}</p>
+                    </div>
+                  )}
                 </div>
                 <div className="col-md-5">
                   <div className="card p-3 mb-3">
@@ -1126,16 +1210,16 @@ export default function Home() {
                       {exam === "cfa" ? (
                         <li>{daysToExam >= 0 ? `${daysToExam} days` : "0 days"} until {examWindow.label} ({examWindow.dates})</li>
                       ) : creditDaysLeft ? (
-                        <li>{creditDaysLeft.days} days left on your 30-month credit clock (until {creditDaysLeft.end})</li>
+                        <li>{creditDaysLeft.days} days left on your {creditMonths}-month credit clock (until {creditDaysLeft.end})</li>
                       ) : (
-                        <li>30-month credit clock starts when you pass your first section</li>
+                        <li>{creditMonths}-month credit clock starts when you pass your first section</li>
                       )}
                       {dueBites.length > 0 && <li>{dueBites.length} bite-size lesson{dueBites.length === 1 ? "" : "s"} due for spaced review</li>}
                     </ul>
                   </div>
                   {exam === "cpa" && creditDaysLeft && (
                     <div className="card p-3 mb-3 border-warning">
-                      <h3 className="h5">⏳ 30-month credit clock</h3>
+                      <h3 className="h5">⏳ {creditMonths}-month credit clock</h3>
                       <p className="mb-1"><strong>{creditDaysLeft.days} days left</strong> — until {creditDaysLeft.end}.</p>
                       <p className="small text-muted mb-0">
                         The clock started when your first section's score was released. Pass the remaining sections before it runs out, or the earliest credit expires. Keep momentum between sections.
@@ -1235,7 +1319,7 @@ export default function Home() {
                         ))}
                       </select>
                       <small className="text-muted d-block mt-1">
-                        FAR first is the common guidance — largest section, starts the 30-month clock on your strongest footing. Order: {[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].map((s) => cfg.sections.find((x) => x.id === s)?.short).join(" → ")}
+                        FAR first is the common guidance — largest section, starts the {creditMonths}-month clock on your strongest footing. Order: {[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].map((s) => cfg.sections.find((x) => x.id === s)?.short).join(" → ")}
                       </small>
                     </div>
                   )}
@@ -2410,6 +2494,47 @@ export default function Home() {
                 </div>
               ) : (
                 <div>
+                  {stateBoard && (
+                    <div className="card p-3 mb-3">
+                      <h3 className="h5">My state board — {stateBoard.name}</h3>
+                      <p className="small text-muted">{stateBoard.boardName}. {stateBoard.id === "wa" ? "Rules verified Nov 28, 2026 — confirm with the board before you apply." : "Rules vary by state — confirm with your board before you apply."}</p>
+                      <div className="row g-3">
+                        <div className="col-md-6">
+                          <h4 className="h6">To sit — {stateBoard.sitHours}</h4>
+                          <ul className="small mb-0">
+                            {stateBoard.sitPoints.map((p, i) => (
+                              <li key={i}>{p}</li>
+                            ))}
+                          </ul>
+                          <p className="small text-muted mt-2 mb-0">{stateBoard.sitNote}</p>
+                        </div>
+                        <div className="col-md-6">
+                          <h4 className="h6">Licensure — {stateBoard.pathways.length > 1 ? "three pathways" : "varies by state"}</h4>
+                          {stateBoard.pathways.length > 1 ? (
+                            <ul className="small mb-0">
+                              {stateBoard.pathways.map((p) => (
+                                <li key={p.id}><strong>{p.label}:</strong> {p.education} — experience {p.experience}.{p.note ? ` ${p.note}` : ""}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="small mb-0">{stateBoard.pathwayNote}</p>
+                          )}
+                          <p className="small mt-2 mb-0"><strong>Ethics:</strong> {stateBoard.ethics}</p>
+                          <p className="small mt-2 mb-0"><strong>Experience:</strong> {stateBoard.experienceNote}</p>
+                        </div>
+                      </div>
+                      <p className="small mt-3 mb-1"><strong>Keeping the licence:</strong> {stateBoard.cpe}</p>
+                      {stateBoard.quirks.length > 0 && (
+                        <ul className="small mb-1">
+                          {stateBoard.quirks.map((q, i) => (
+                            <li key={i}>{q}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="small text-muted mb-0">{stateBoard.feeNote}</p>
+                      <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("journey")}>Change my state board on the journey →</button>
+                    </div>
+                  )}
                   <div className="card p-3 mb-3">
                     <h3 className="h5">The four sections</h3>
                     <p className="small text-muted">{CPA_FACTS.structure}</p>
@@ -2455,14 +2580,14 @@ export default function Home() {
                       <div className="card p-3 h-100">
                         <h3 className="h5">Score releases</h3>
                         <p>{CPA_FACTS.scores}</p>
-                        <p className="mb-0">Your 30-month credit clock starts on the score release date of your first pass, not on the exam date.</p>
+                        <p className="mb-0">Your {creditMonths}-month credit clock starts on the score release date of your first pass, not on the exam date.</p>
                       </div>
                     </div>
                     <div className="col-md-6">
                       <div className="card p-3 h-100">
-                        <h3 className="h5">The 30-month credit clock</h3>
-                        <p>{CPA_FACTS.credit}</p>
-                        <p className="mb-0 small text-muted">Check your state's exact rule — a few states differ.</p>
+                        <h3 className="h5">The {creditMonths}-month credit clock</h3>
+                        <p>{stateBoard && stateBoard.id !== "general" ? stateBoard.creditNote : CPA_FACTS.credit}</p>
+                        <p className="mb-0 small text-muted">{stateBoard && stateBoard.id === "wa" ? "Washington allows no exceptions to this window — track it carefully." : "Check your state's exact rule — a few states differ."}</p>
                       </div>
                     </div>
                     <div className="col-md-6">
