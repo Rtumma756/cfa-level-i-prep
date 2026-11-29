@@ -1465,6 +1465,1066 @@ export const QUESTIONS: Question[] = [
     explanation:
       "Diversification works because assets do not move in lockstep — when one falls, another may rise. With a correlation of +1.0 the two assets always move together in the same direction, so combining them changes nothing about risk: there is no diversification benefit at all. The benefit grows as correlation falls, and is greatest when correlation is negative.",
   },
+  // ---- Free-text knowledge checks: Ethics (101-105) ----
+  {
+    id: 101,
+    topic: "ethics",
+    topicName: "Ethics",
+    type: "free",
+    question:
+      "In your own words, define material nonpublic information and state what Standard II(A) requires an analyst who holds it to do.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Material nonpublic information is information that is not available to the public and would likely affect a security's price if it were known - for example, an unannounced earnings miss or a pending merger. Under Standard II(A), an analyst who holds such information must encourage the source to make it public promptly, and must not act on it - or cause others to act on it - until it is public. Trading options or tipping a favoured client counts as acting on it just as much as trading the shares.",
+    modelAnswer:
+      "Material nonpublic information is information that is not available to the public and would likely affect a security's price if it were known - for example, an unannounced earnings miss or a pending merger. Under Standard II(A), an analyst who holds such information must encourage the source to make it public promptly, and must not act on it - or cause others to act on it - until it is public. Trading options or tipping a favoured client counts as acting on it just as much as trading the shares.",
+    keyPoints: [
+      "Defines material as price-moving and nonpublic as not yet disclosed",
+    "Names Standard II(A) Material Nonpublic Information",
+    "States the duty to encourage public disclosure",
+    "States the ban on trading or tipping until the information is public",
+    "Notes options trades and tips count as acting on it",
+    ],
+  },
+  {
+    id: 102,
+    topic: "ethics",
+    topicName: "Ethics",
+    type: "free",
+    question:
+      "Explain the difference between a misrepresentation under Standard I(C) and an honest error, and state what an analyst must do when they discover they have published something wrong.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Standard I(C) Misrepresentation prohibits knowingly making a false statement or omitting a fact that would make a statement misleading - including copying another firm's work without attribution. An honest error is different: it is a mistake made despite reasonable care, and it is not a violation by itself. But once an analyst discovers an error in published work, they must correct it promptly and tell anyone who received the wrong information; leaving a known error uncorrected becomes a misrepresentation.",
+    modelAnswer:
+      "Standard I(C) Misrepresentation prohibits knowingly making a false statement or omitting a fact that would make a statement misleading - including copying another firm's work without attribution. An honest error is different: it is a mistake made despite reasonable care, and it is not a violation by itself. But once an analyst discovers an error in published work, they must correct it promptly and tell anyone who received the wrong information; leaving a known error uncorrected becomes a misrepresentation.",
+    keyPoints: [
+      "Misrepresentation means knowingly false or misleading statements or omissions",
+    "Includes plagiarism - presenting others' work as your own",
+    "An honest error made with reasonable care is not a violation",
+    "A discovered error must be corrected promptly",
+    "People who received the wrong information must be told",
+    ],
+  },
+  {
+    id: 103,
+    topic: "ethics",
+    topicName: "Ethics",
+    type: "free",
+    question:
+      "A popular new share issue is heavily oversubscribed and your firm receives only a small allocation. Explain how Standard III(B) Fair Dealing governs how that allocation is shared among clients.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Standard III(B) Fair Dealing requires that all clients be treated fairly when investment action is taken - fair does not always mean equal, but it does mean no client is systematically favoured. A scarce allocation should be distributed pro rata, for example in proportion to each client's order size, or by an advance, written allocation policy applied consistently. Giving the whole allocation to the largest or best-paying client, or to the manager's own account first, violates the standard.",
+    modelAnswer:
+      "Standard III(B) Fair Dealing requires that all clients be treated fairly when investment action is taken - fair does not always mean equal, but it does mean no client is systematically favoured. A scarce allocation should be distributed pro rata, for example in proportion to each client's order size, or by an advance, written allocation policy applied consistently. Giving the whole allocation to the largest or best-paying client, or to the manager's own account first, violates the standard.",
+    keyPoints: [
+      "Names Standard III(B) Fair Dealing",
+    "Fair means no systematic favouritism, not necessarily identical treatment",
+    "Gives pro-rata allocation as the correct method",
+    "Mentions a written allocation policy applied consistently",
+    "States that favouring large clients or the manager's own account violates it",
+    ],
+  },
+  {
+    id: 104,
+    topic: "ethics",
+    topicName: "Ethics",
+    type: "free",
+    question:
+      "An analyst is asked to join the board of a company she covers for her firm. Explain what Standard VI(A) Disclosure of Conflicts requires her to do, and why the board seat is a conflict at all.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A board seat is a conflict because the analyst would owe duties to the company as a director while owing independent, objective analysis to her clients - she could gain nonpublic information and her objectivity could be compromised. Under Standard VI(A) Disclosure of Conflicts, she must disclose the conflict fully to her employer and to her clients, and obtain consent where required, before accepting. Disclosure alone is not always enough: if the conflict cannot be managed, she should decline the seat or stop covering the company.",
+    modelAnswer:
+      "A board seat is a conflict because the analyst would owe duties to the company as a director while owing independent, objective analysis to her clients - she could gain nonpublic information and her objectivity could be compromised. Under Standard VI(A) Disclosure of Conflicts, she must disclose the conflict fully to her employer and to her clients, and obtain consent where required, before accepting. Disclosure alone is not always enough: if the conflict cannot be managed, she should decline the seat or stop covering the company.",
+    keyPoints: [
+      "Identifies the conflict: duties to the company vs objectivity to clients",
+    "Names Standard VI(A) Disclosure of Conflicts",
+    "Must disclose to employer and clients before accepting",
+    "Mentions access to nonpublic information as part of the conflict",
+    "Notes disclosure may not be enough - decline or stop covering if it cannot be managed",
+    ],
+  },
+  {
+    id: 105,
+    topic: "ethics",
+    topicName: "Ethics",
+    type: "free",
+    question:
+      "Explain what Standard V(A) Diligence and Reasonable Basis requires before an analyst publishes a buy recommendation, and give two things that would fail that test.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Standard V(A) requires an analyst to exercise diligence, independence, and thoroughness, and to have a reasonable basis - supported by appropriate research and investigation - for any investment action or recommendation. A recommendation fails that test if it is based only on a rumour, a tip, or a single press release, or if the analyst has not checked the assumptions behind the valuation. Thoroughness is judged by the depth of the work: reading the financial statements, testing the model, and considering contrary evidence.",
+    modelAnswer:
+      "Standard V(A) requires an analyst to exercise diligence, independence, and thoroughness, and to have a reasonable basis - supported by appropriate research and investigation - for any investment action or recommendation. A recommendation fails that test if it is based only on a rumour, a tip, or a single press release, or if the analyst has not checked the assumptions behind the valuation. Thoroughness is judged by the depth of the work: reading the financial statements, testing the model, and considering contrary evidence.",
+    keyPoints: [
+      "Names Standard V(A) Diligence and Reasonable Basis",
+    "Requires research and investigation supporting the recommendation",
+    "Rumour, tip, or a single press release alone is not a reasonable basis",
+    "Assumptions behind the valuation must be checked",
+    "Contrary evidence must be considered",
+    ],
+  },
+  // ---- Free-text knowledge checks: Quantitative Methods (106-110) ----
+  {
+    id: 106,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    type: "free",
+    question:
+      "You invest $2,000 at the end of each year for 5 years at 8% per year, compounded annually. Calculate the value of the investments at the end of year 5 and show your working.",
+    options: [],
+    answer: -1,
+    explanation:
+      "This is the future value of an ordinary annuity: FV = PMT x [(1 + r)^n - 1] / r = $2,000 x [(1.08^5 - 1) / 0.08]. Since 1.08^5 = 1.4693, the annuity factor is (1.4693 - 1) / 0.08 = 5.8666, so FV = $2,000 x 5.8666 = $11,733.20. The first $2,000 earns interest for 4 years, the second for 3, and so on; the last payment earns none, which is why the factor is only 5.8666 rather than 5 x 1.08^5 = 7.35.",
+    modelAnswer:
+      "This is the future value of an ordinary annuity: FV = PMT x [(1 + r)^n - 1] / r = $2,000 x [(1.08^5 - 1) / 0.08]. Since 1.08^5 = 1.4693, the annuity factor is (1.4693 - 1) / 0.08 = 5.8666, so FV = $2,000 x 5.8666 = $11,733.20. The first $2,000 earns interest for 4 years, the second for 3, and so on; the last payment earns none, which is why the factor is only 5.8666 rather than 5 x 1.08^5 = 7.35.",
+    keyPoints: [
+      "Uses the annuity future-value formula",
+    "Computes 1.08^5 = 1.4693",
+    "Annuity factor 5.8666",
+    "Final answer $11,733.20",
+    "Notes the last payment earns no interest",
+    ],
+  },
+  {
+    id: 107,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    type: "free",
+    question:
+      "A fund returns +25% in year 1 and -20% in year 2. Calculate its geometric mean return over the two years and explain why it differs from the simple average of the two returns.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The geometric mean is [(1 + 0.25) x (1 - 0.20)]^(1/2) - 1 = (1.25 x 0.80)^(1/2) - 1 = 1.00^(1/2) - 1 = 0%. The simple average is (+25% - 20%) / 2 = +2.5%, but that overstates the result: $100 becomes $125 after year 1 and $100 again after year 2, so the investor made nothing. The geometric mean accounts for compounding and is the correct average for multi-period returns.",
+    modelAnswer:
+      "The geometric mean is [(1 + 0.25) x (1 - 0.20)]^(1/2) - 1 = (1.25 x 0.80)^(1/2) - 1 = 1.00^(1/2) - 1 = 0%. The simple average is (+25% - 20%) / 2 = +2.5%, but that overstates the result: $100 becomes $125 after year 1 and $100 again after year 2, so the investor made nothing. The geometric mean accounts for compounding and is the correct average for multi-period returns.",
+    keyPoints: [
+      "Uses the geometric mean formula",
+    "Computes 1.25 x 0.80 = 1.00",
+    "Final answer 0%",
+    "Simple average is +2.5% and overstates the result",
+    "Explains the $100 to $125 to $100 path",
+    ],
+  },
+  {
+    id: 108,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    type: "free",
+    question:
+      "A share's annual returns over three years are 10%, 4%, and -2%. Calculate the sample standard deviation and state what it measures.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The mean return is (10 + 4 - 2) / 3 = 4%. The squared deviations are (10 - 4)^2 = 36, (4 - 4)^2 = 0, and (-2 - 4)^2 = 36, summing to 72. The sample variance divides by n - 1 = 2, giving 36, so the sample standard deviation is the square root of 36 = 6.0%. It measures the dispersion of returns around the mean - the typical size of a year's deviation, and the usual gauge of the share's total risk.",
+    modelAnswer:
+      "The mean return is (10 + 4 - 2) / 3 = 4%. The squared deviations are (10 - 4)^2 = 36, (4 - 4)^2 = 0, and (-2 - 4)^2 = 36, summing to 72. The sample variance divides by n - 1 = 2, giving 36, so the sample standard deviation is the square root of 36 = 6.0%. It measures the dispersion of returns around the mean - the typical size of a year's deviation, and the usual gauge of the share's total risk.",
+    keyPoints: [
+      "Mean return 4%",
+    "Squared deviations 36, 0, 36 summing to 72",
+    "Divides by n - 1 = 2 (sample, not population)",
+    "Final answer 6.0%",
+    "States it measures dispersion around the mean / total risk",
+    ],
+  },
+  {
+    id: 109,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    type: "free",
+    question:
+      "A researcher tests whether a fund's true mean return differs from 50 (the benchmark). The sample mean is 52, the population standard deviation is 8, and the sample size is 16. Calculate the z-statistic and state the conclusion of a two-sided test at the 5% significance level.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The standard error is 8 / square root of 16 = 8 / 4 = 2, so z = (52 - 50) / 2 = 1.0. For a two-sided test at 5%, the critical values are -1.96 and +1.96, and 1.0 lies inside that range. The correct conclusion is to fail to reject the null hypothesis: the evidence is not strong enough to say the fund's mean return differs from 50 - and 'fail to reject' never means 'accept'.",
+    modelAnswer:
+      "The standard error is 8 / square root of 16 = 8 / 4 = 2, so z = (52 - 50) / 2 = 1.0. For a two-sided test at 5%, the critical values are -1.96 and +1.96, and 1.0 lies inside that range. The correct conclusion is to fail to reject the null hypothesis: the evidence is not strong enough to say the fund's mean return differs from 50 - and 'fail to reject' never means 'accept'.",
+    keyPoints: [
+      "Standard error 8 / square root of 16 = 2",
+    "z-statistic 1.0",
+    "Critical values -1.96 and +1.96 at 5% two-sided",
+    "Conclusion: fail to reject the null hypothesis",
+    "Notes fail to reject is not the same as accepting the null",
+    ],
+  },
+  {
+    id: 110,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    type: "free",
+    question:
+      "The covariance between two shares is 0.012. Share A has a standard deviation of 10% and Share B has a standard deviation of 20%. Calculate their correlation and explain what the result tells you.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Correlation is covariance divided by the product of the standard deviations: 0.012 / (0.10 x 0.20) = 0.012 / 0.020 = 0.60. A correlation of +0.60 means the shares tend to move in the same direction, but only moderately - about 36% (0.60 squared) of the variance of one is linearly associated with the other. Unlike covariance, correlation is standardised, so it always lies between -1 and +1 and can be compared across pairs of assets.",
+    modelAnswer:
+      "Correlation is covariance divided by the product of the standard deviations: 0.012 / (0.10 x 0.20) = 0.012 / 0.020 = 0.60. A correlation of +0.60 means the shares tend to move in the same direction, but only moderately - about 36% (0.60 squared) of the variance of one is linearly associated with the other. Unlike covariance, correlation is standardised, so it always lies between -1 and +1 and can be compared across pairs of assets.",
+    keyPoints: [
+      "Uses correlation = covariance / (std dev A x std dev B)",
+    "Denominator 0.10 x 0.20 = 0.020",
+    "Final answer +0.60",
+    "Interprets it as a moderate positive relationship",
+    "Notes correlation is bounded between -1 and +1",
+    ],
+  },
+  // ---- Free-text knowledge checks: Economics (111-115) ----
+  {
+    id: 111,
+    topic: "economics",
+    topicName: "Economics",
+    type: "free",
+    question:
+      "The price of a good rises by 10% and the quantity demanded falls by 15%. Calculate the price elasticity of demand, state whether demand is elastic or inelastic, and explain what happens to the seller's total revenue.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Price elasticity is % change in quantity / % change in price = -15% / 10% = -1.5. Because the absolute value 1.5 is greater than 1, demand is elastic: quantity responds more than proportionately to the price change. Total revenue falls, because the 15% drop in units sold outweighs the 10% gain in price per unit - when demand is elastic, raising the price reduces revenue.",
+    modelAnswer:
+      "Price elasticity is % change in quantity / % change in price = -15% / 10% = -1.5. Because the absolute value 1.5 is greater than 1, demand is elastic: quantity responds more than proportionately to the price change. Total revenue falls, because the 15% drop in units sold outweighs the 10% gain in price per unit - when demand is elastic, raising the price reduces revenue.",
+    keyPoints: [
+      "Formula: elasticity = % change in quantity / % change in price",
+    "Final answer -1.5",
+    "Elastic because the absolute value is greater than 1",
+    "Revenue falls",
+    "Explains the volume loss outweighs the price gain",
+    ],
+  },
+  {
+    id: 112,
+    topic: "economics",
+    topicName: "Economics",
+    type: "free",
+    question:
+      "Country A can produce 100 units of wheat or 50 units of cloth with its resources. Country B can produce 60 units of wheat or 60 units of cloth. Which country has the comparative advantage in each good, and why?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Opportunity cost decides comparative advantage. In Country A, 1 unit of cloth costs 100 / 50 = 2 units of wheat, while in Country B it costs 60 / 60 = 1 unit of wheat - so B gives up less to make cloth and has the comparative advantage in cloth. For wheat the costs reverse: 1 unit of wheat costs A 0.5 units of cloth but B 1 unit of cloth, so A has the comparative advantage in wheat. Each country should specialise in the good where its opportunity cost is lower, and trade for the other.",
+    modelAnswer:
+      "Opportunity cost decides comparative advantage. In Country A, 1 unit of cloth costs 100 / 50 = 2 units of wheat, while in Country B it costs 60 / 60 = 1 unit of wheat - so B gives up less to make cloth and has the comparative advantage in cloth. For wheat the costs reverse: 1 unit of wheat costs A 0.5 units of cloth but B 1 unit of cloth, so A has the comparative advantage in wheat. Each country should specialise in the good where its opportunity cost is lower, and trade for the other.",
+    keyPoints: [
+      "Computes A's cost of 1 cloth = 2 wheat",
+    "Computes B's cost of 1 cloth = 1 wheat",
+    "B has the comparative advantage in cloth",
+    "A has the comparative advantage in wheat (0.5 vs 1 cloth)",
+    "States the rule: specialise where opportunity cost is lowest",
+    ],
+  },
+  {
+    id: 113,
+    topic: "economics",
+    topicName: "Economics",
+    type: "free",
+    question:
+      "Explain why the short-run Phillips curve slopes downward, and name two things that would shift it.",
+    options: [],
+    answer: -1,
+    explanation:
+      "In the short run, higher aggregate demand pushes output above potential and unemployment below its natural rate, while wages and prices are sticky - so lower unemployment comes with higher inflation, and the curve slopes down. The trade-off only lasts while expectations are wrong: once workers expect the higher inflation, they demand higher wages and the curve shifts. The curve shifts right (a worse trade-off) when expected inflation rises or when an adverse supply shock, such as an oil price spike, raises costs; it shifts left when expected inflation falls or productivity improves.",
+    modelAnswer:
+      "In the short run, higher aggregate demand pushes output above potential and unemployment below its natural rate, while wages and prices are sticky - so lower unemployment comes with higher inflation, and the curve slopes down. The trade-off only lasts while expectations are wrong: once workers expect the higher inflation, they demand higher wages and the curve shifts. The curve shifts right (a worse trade-off) when expected inflation rises or when an adverse supply shock, such as an oil price spike, raises costs; it shifts left when expected inflation falls or productivity improves.",
+    keyPoints: [
+      "Links lower unemployment to higher inflation in the short run",
+    "Mentions sticky wages/prices or expectations lagging",
+    "Expected inflation rising shifts the curve right",
+    "An adverse supply shock shifts it right",
+    "Notes the trade-off disappears once expectations adjust",
+    ],
+  },
+  {
+    id: 114,
+    topic: "economics",
+    topicName: "Economics",
+    type: "free",
+    question:
+      "Define crowding out and explain two channels through which government borrowing can crowd out private investment.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Crowding out is the fall in private investment caused by increased government borrowing. The main channel is the interest rate: government borrowing raises the demand for loanable funds, pushing interest rates up, which makes business projects more expensive to finance and reduces private investment. A second channel is credit rationing: banks and bond markets have limited funds, so heavy government issuance can absorb savings that would otherwise fund corporate borrowing. The effect is strongest when the economy is already near full employment, and weakest in a deep recession when private borrowing is low anyway.",
+    modelAnswer:
+      "Crowding out is the fall in private investment caused by increased government borrowing. The main channel is the interest rate: government borrowing raises the demand for loanable funds, pushing interest rates up, which makes business projects more expensive to finance and reduces private investment. A second channel is credit rationing: banks and bond markets have limited funds, so heavy government issuance can absorb savings that would otherwise fund corporate borrowing. The effect is strongest when the economy is already near full employment, and weakest in a deep recession when private borrowing is low anyway.",
+    keyPoints: [
+      "Defines crowding out as government borrowing reducing private investment",
+    "Interest-rate channel: more borrowing raises rates",
+    "Higher rates make business projects dearer to finance",
+    "Credit channel: government issuance absorbs limited savings",
+    "Notes the effect is strongest near full employment",
+    ],
+  },
+  {
+    id: 115,
+    topic: "economics",
+    topicName: "Economics",
+    type: "free",
+    question:
+      "Nominal GDP grows by 8% in a year while the GDP deflator rises by 5%. Calculate the approximate growth rate of real GDP and explain what the deflator measures.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Real GDP growth is approximately nominal growth minus inflation: 8% - 5% = 3% by the approximation, or exactly (1.08 / 1.05) - 1 = 2.86%, about 2.9%. The GDP deflator measures the price level of all domestically produced goods and services - it is nominal GDP divided by real GDP, times 100. Unlike the CPI, which tracks a fixed basket of consumer goods, the deflator covers everything produced in the economy, including investment goods and government purchases.",
+    modelAnswer:
+      "Real GDP growth is approximately nominal growth minus inflation: 8% - 5% = 3% by the approximation, or exactly (1.08 / 1.05) - 1 = 2.86%, about 2.9%. The GDP deflator measures the price level of all domestically produced goods and services - it is nominal GDP divided by real GDP, times 100. Unlike the CPI, which tracks a fixed basket of consumer goods, the deflator covers everything produced in the economy, including investment goods and government purchases.",
+    keyPoints: [
+      "Approximation: 8% - 5% = 3%",
+    "Exact calculation (1.08 / 1.05) - 1 = about 2.9%",
+    "Deflator = nominal GDP / real GDP",
+    "It measures the price of all domestically produced goods and services",
+    "Contrasts with the CPI's fixed consumer basket",
+    ],
+  },
+  // ---- Free-text knowledge checks: Financial Statement Analysis (116-120) ----
+  {
+    id: 116,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    type: "free",
+    question:
+      "A company has net income of $40,000, sales of $400,000, total assets of $200,000, and equity of $80,000. Use the three-part DuPont analysis to calculate ROE, showing each component.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The three-part DuPont identity is ROE = net profit margin x asset turnover x financial leverage. Net profit margin is $40,000 / $400,000 = 10%, asset turnover is $400,000 / $200,000 = 2.0x, and leverage is $200,000 / $80,000 = 2.5x. Multiplying gives 10% x 2.0 x 2.5 = 50% - which agrees with the direct check, net income / equity = $40,000 / $80,000 = 50%. DuPont's value is showing where the return comes from: here it is driven equally by margin, efficiency, and leverage.",
+    modelAnswer:
+      "The three-part DuPont identity is ROE = net profit margin x asset turnover x financial leverage. Net profit margin is $40,000 / $400,000 = 10%, asset turnover is $400,000 / $200,000 = 2.0x, and leverage is $200,000 / $80,000 = 2.5x. Multiplying gives 10% x 2.0 x 2.5 = 50% - which agrees with the direct check, net income / equity = $40,000 / $80,000 = 50%. DuPont's value is showing where the return comes from: here it is driven equally by margin, efficiency, and leverage.",
+    keyPoints: [
+      "Net profit margin = 10%",
+    "Asset turnover 2.0x",
+    "Leverage 2.5x",
+    "ROE = 50% overall",
+    "Cross-checks against net income / equity",
+    ],
+  },
+  {
+    id: 117,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    type: "free",
+    question:
+      "A company's cash flow from operations is $120,000 and its capital expenditure for the year is $45,000. Calculate its free cash flow and explain what free cash flow is used for.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free cash flow is cash flow from operations minus capital expenditure: $120,000 - $45,000 = $75,000. It is the cash the business generates after paying to maintain its asset base - the cash that is genuinely free for other uses. Those uses are paying down debt, paying dividends, buying back shares, or funding acquisitions and growth projects without raising new capital.",
+    modelAnswer:
+      "Free cash flow is cash flow from operations minus capital expenditure: $120,000 - $45,000 = $75,000. It is the cash the business generates after paying to maintain its asset base - the cash that is genuinely free for other uses. Those uses are paying down debt, paying dividends, buying back shares, or funding acquisitions and growth projects without raising new capital.",
+    keyPoints: [
+      "Formula: free cash flow = cash flow from operations - capex",
+    "Final answer $75,000",
+    "Explains it is cash left after maintaining the asset base",
+    "Names paying down debt as a use",
+    "Names dividends, buybacks, or acquisitions as uses",
+    ],
+  },
+  {
+    id: 118,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    type: "free",
+    question:
+      "In a period of falling prices, explain how LIFO and FIFO differ in reported cost of goods sold, ending inventory, and net income - and why.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Under falling prices the newest inventory is the cheapest, so LIFO - which sells the newest units first - reports the lowest cost of goods sold and therefore the highest net income. FIFO sells the oldest, most expensive units first, so it reports higher COGS and lower net income. For the balance sheet the pattern reverses: LIFO leaves the old, expensive units in ending inventory, so LIFO ending inventory is higher than FIFO's. This is the mirror image of the rising-prices case, where LIFO gives higher COGS and lower profit.",
+    modelAnswer:
+      "Under falling prices the newest inventory is the cheapest, so LIFO - which sells the newest units first - reports the lowest cost of goods sold and therefore the highest net income. FIFO sells the oldest, most expensive units first, so it reports higher COGS and lower net income. For the balance sheet the pattern reverses: LIFO leaves the old, expensive units in ending inventory, so LIFO ending inventory is higher than FIFO's. This is the mirror image of the rising-prices case, where LIFO gives higher COGS and lower profit.",
+    keyPoints: [
+      "States prices are falling, so newest units are cheapest",
+    "LIFO: lower COGS and higher net income",
+    "FIFO: higher COGS and lower net income",
+    "LIFO ending inventory is higher (old expensive units remain)",
+    "Notes this is the reverse of the rising-prices case",
+    ],
+  },
+  {
+    id: 119,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    type: "free",
+    question:
+      "A company reports net income of $80,000. During the year it recorded depreciation of $20,000 and its accounts receivable rose by $30,000. Using the indirect method, calculate its cash flow from operations and explain each adjustment.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The indirect method starts from net income and reverses the non-cash and working-capital effects. Depreciation of $20,000 is added back because it reduced net income but no cash left the business. The $30,000 rise in receivables is subtracted: the sales were counted in net income, but the cash has not been collected yet. Cash flow from operations is therefore $80,000 + $20,000 - $30,000 = $70,000 - lower than net income because the company is selling more on credit than it is collecting.",
+    modelAnswer:
+      "The indirect method starts from net income and reverses the non-cash and working-capital effects. Depreciation of $20,000 is added back because it reduced net income but no cash left the business. The $30,000 rise in receivables is subtracted: the sales were counted in net income, but the cash has not been collected yet. Cash flow from operations is therefore $80,000 + $20,000 - $30,000 = $70,000 - lower than net income because the company is selling more on credit than it is collecting.",
+    keyPoints: [
+      "Starts from net income $80,000",
+    "Adds back depreciation $20,000 (non-cash)",
+    "Subtracts the $30,000 rise in receivables (cash not yet collected)",
+    "Final answer $70,000",
+    "Explains why cash flow from operations is below net income here",
+    ],
+  },
+  {
+    id: 120,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    type: "free",
+    question:
+      "A company holds inventory that cost $50,000. Its net realisable value has fallen to $42,000. Explain what the company must do, the size of the charge, and where it appears in the financial statements.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Inventory must be reported at the lower of cost and net realisable value, so the company writes the inventory down from $50,000 to $42,000 - an $8,000 write-down. The charge reduces gross profit, because it is normally recorded in cost of goods sold, and it reduces the inventory balance on the balance sheet to $42,000. If the selling price later recovers, the write-down can be reversed under IFRS (but not under US GAAP).",
+    modelAnswer:
+      "Inventory must be reported at the lower of cost and net realisable value, so the company writes the inventory down from $50,000 to $42,000 - an $8,000 write-down. The charge reduces gross profit, because it is normally recorded in cost of goods sold, and it reduces the inventory balance on the balance sheet to $42,000. If the selling price later recovers, the write-down can be reversed under IFRS (but not under US GAAP).",
+    keyPoints: [
+      "Rule: lower of cost and net realisable value",
+    "Write-down $8,000",
+    "Inventory balance becomes $42,000",
+    "Charge hits gross profit / cost of goods sold",
+    "Notes IFRS allows reversal but US GAAP does not",
+    ],
+  },
+  // ---- Free-text knowledge checks: Corporate Finance (121-125) ----
+  {
+    id: 121,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    type: "free",
+    question:
+      "A project costs $50,000 today and returns $20,000 at the end of each of the next three years. The cost of capital is 10%. Calculate the NPV, show your working, and state whether the project should be accepted.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The present value of the inflows is $20,000 x [1 / 1.10 + 1 / 1.10^2 + 1 / 1.10^3] = $20,000 x 2.4869 = $49,737. NPV is $49,737 - $50,000 = -$263 (about -$263). Because the NPV is negative, the project destroys value at a 10% cost of capital and should be rejected - even though the undiscounted cash inflows of $60,000 exceed the $50,000 cost, the timing of the money matters.",
+    modelAnswer:
+      "The present value of the inflows is $20,000 x [1 / 1.10 + 1 / 1.10^2 + 1 / 1.10^3] = $20,000 x 2.4869 = $49,737. NPV is $49,737 - $50,000 = -$263 (about -$263). Because the NPV is negative, the project destroys value at a 10% cost of capital and should be rejected - even though the undiscounted cash inflows of $60,000 exceed the $50,000 cost, the timing of the money matters.",
+    keyPoints: [
+      "Discount factors 0.9091, 0.8264, 0.7513",
+    "Present value of inflows $49,737",
+    "NPV about -$263",
+    "Decision: reject",
+    "Notes undiscounted inflows exceed cost but timing matters",
+    ],
+  },
+  {
+    id: 122,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    type: "free",
+    question:
+      "A firm is financed 30% by debt and 70% by equity (market values). Its after-tax cost of debt is 5% and its cost of equity is 12%. Calculate its WACC and explain why market-value weights are used.",
+    options: [],
+    answer: -1,
+    explanation:
+      "WACC is the weighted average of the after-tax costs: 0.30 x 5% + 0.70 x 12% = 1.5% + 8.4% = 9.9%. It is the minimum return the firm's projects must earn to satisfy both lenders and shareholders. Market-value weights are used because they reflect what the capital is actually worth today and what it would cost to raise new capital - book values are historical and can be badly out of date.",
+    modelAnswer:
+      "WACC is the weighted average of the after-tax costs: 0.30 x 5% + 0.70 x 12% = 1.5% + 8.4% = 9.9%. It is the minimum return the firm's projects must earn to satisfy both lenders and shareholders. Market-value weights are used because they reflect what the capital is actually worth today and what it would cost to raise new capital - book values are historical and can be badly out of date.",
+    keyPoints: [
+      "Debt component 0.30 x 5% = 1.5%",
+    "Equity component 0.70 x 12% = 8.4%",
+    "WACC = 9.9%",
+    "States WACC is the minimum acceptable project return",
+    "Explains market weights reflect current values and new-capital cost",
+    ],
+  },
+  {
+    id: 123,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    type: "free",
+    question:
+      "A company has a contribution margin of $200,000 and operating income of $50,000. Calculate its degree of operating leverage and explain what a 10% rise in sales would do to operating income.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The degree of operating leverage is contribution margin / operating income = $200,000 / $50,000 = 4.0. It measures how sensitive operating income is to a change in sales: a 1% change in sales produces a 4% change in operating income. A 10% rise in sales would therefore raise operating income by about 40%, to roughly $70,000 - and the same leverage works in reverse, so a 10% fall in sales would cut operating income by about 40%.",
+    modelAnswer:
+      "The degree of operating leverage is contribution margin / operating income = $200,000 / $50,000 = 4.0. It measures how sensitive operating income is to a change in sales: a 1% change in sales produces a 4% change in operating income. A 10% rise in sales would therefore raise operating income by about 40%, to roughly $70,000 - and the same leverage works in reverse, so a 10% fall in sales would cut operating income by about 40%.",
+    keyPoints: [
+      "Formula: degree of operating leverage = contribution margin / operating income",
+    "Degree of operating leverage 4.0",
+    "10% sales rise leads to a 40% operating income rise",
+    "Operating income rises to about $70,000",
+    "Notes leverage cuts both ways",
+    ],
+  },
+  {
+    id: 124,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    type: "free",
+    question:
+      "A fast-growing company reports rising profits every year, yet its bank balance keeps shrinking. Explain, using the cash conversion cycle, how a profitable company can run out of cash.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Profit is an accounting measure; cash depends on when money actually moves. A growing company must buy inventory and extend credit to customers before it collects the cash, so its receivables and inventory grow faster than its payables - the cash conversion cycle (days inventory + days receivables - days payables) lengthens and each extra dollar of sales soaks up cash. The faster it grows, the more working capital it must fund, so a profitable company can run out of cash precisely because it is growing. That is why lenders watch operating cash flow, not just net income.",
+    modelAnswer:
+      "Profit is an accounting measure; cash depends on when money actually moves. A growing company must buy inventory and extend credit to customers before it collects the cash, so its receivables and inventory grow faster than its payables - the cash conversion cycle (days inventory + days receivables - days payables) lengthens and each extra dollar of sales soaks up cash. The faster it grows, the more working capital it must fund, so a profitable company can run out of cash precisely because it is growing. That is why lenders watch operating cash flow, not just net income.",
+    keyPoints: [
+      "Distinguishes profit (accounting) from cash (timing)",
+    "Growth raises receivables and inventory before cash is collected",
+    "Names the cash conversion cycle",
+    "Explains faster growth needs more working capital",
+    "Notes lenders watch operating cash flow",
+    ],
+  },
+  {
+    id: 125,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    type: "free",
+    question:
+      "Explain the Modigliani-Miller result with corporate taxes, and why the trade-off theory says firms do not borrow without limit.",
+    options: [],
+    answer: -1,
+    explanation:
+      "With corporate taxes and no other frictions, Modigliani-Miller says a firm's value rises with debt because interest is tax-deductible: each dollar of debt adds a tax shield worth the tax rate times the debt, so value is maximised at 100% debt. In reality firms do not borrow without limit because debt brings costs that rise with leverage - the risk and expected cost of financial distress, bankruptcy fees, and lost flexibility. The trade-off theory says firms borrow up to the point where the marginal tax benefit of another dollar of debt equals its marginal expected distress cost.",
+    modelAnswer:
+      "With corporate taxes and no other frictions, Modigliani-Miller says a firm's value rises with debt because interest is tax-deductible: each dollar of debt adds a tax shield worth the tax rate times the debt, so value is maximised at 100% debt. In reality firms do not borrow without limit because debt brings costs that rise with leverage - the risk and expected cost of financial distress, bankruptcy fees, and lost flexibility. The trade-off theory says firms borrow up to the point where the marginal tax benefit of another dollar of debt equals its marginal expected distress cost.",
+    keyPoints: [
+      "Interest is tax-deductible, creating a tax shield",
+    "Modigliani-Miller with taxes implies value rises with debt",
+    "Distress and bankruptcy costs rise with leverage",
+    "Trade-off: borrow until marginal tax benefit equals marginal distress cost",
+    "Notes the 100% debt result ignores real-world frictions",
+    ],
+  },
+  // ---- Free-text knowledge checks: Equities (126-130) ----
+  {
+    id: 126,
+    topic: "equities",
+    topicName: "Equities",
+    type: "free",
+    question:
+      "A share has just paid a dividend of $2.00. Dividends are expected to grow at 5% a year forever, and the required return is 11%. Calculate the share's value using the Gordon growth model and state the two conditions the model needs.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Next year's dividend is D1 = $2.00 x 1.05 = $2.10. The Gordon growth model gives V0 = D1 / (r - g) = $2.10 / (0.11 - 0.05) = $2.10 / 0.06 = $35.00. The model needs constant dividend growth forever and a required return greater than the growth rate (r > g) - if growth equalled or exceeded the required return, the formula would give an infinite or negative value, which is meaningless.",
+    modelAnswer:
+      "Next year's dividend is D1 = $2.00 x 1.05 = $2.10. The Gordon growth model gives V0 = D1 / (r - g) = $2.10 / (0.11 - 0.05) = $2.10 / 0.06 = $35.00. The model needs constant dividend growth forever and a required return greater than the growth rate (r > g) - if growth equalled or exceeded the required return, the formula would give an infinite or negative value, which is meaningless.",
+    keyPoints: [
+      "D1 = $2.10",
+    "Formula V0 = D1 / (r - g)",
+    "Final answer $35.00",
+    "Requires constant growth forever",
+    "Requires r > g",
+    ],
+  },
+  {
+    id: 127,
+    topic: "equities",
+    topicName: "Equities",
+    type: "free",
+    question:
+      "A company retains 40% of its earnings. Its required return is 10% and its expected dividend growth rate is 6%. Calculate its justified leading P/E ratio and explain what the number means.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The justified leading P/E is the payout ratio divided by (r - g). The payout ratio is 1 - 0.40 = 0.60, so the justified P/E is 0.60 / (0.10 - 0.06) = 0.60 / 0.04 = 15.0x. It means the share is fairly valued at 15 times next year's expected earnings, given its growth and risk. A market P/E well above 15 would imply investors expect faster growth or lower risk than these assumptions, and a P/E well below 15 would imply the opposite.",
+    modelAnswer:
+      "The justified leading P/E is the payout ratio divided by (r - g). The payout ratio is 1 - 0.40 = 0.60, so the justified P/E is 0.60 / (0.10 - 0.06) = 0.60 / 0.04 = 15.0x. It means the share is fairly valued at 15 times next year's expected earnings, given its growth and risk. A market P/E well above 15 would imply investors expect faster growth or lower risk than these assumptions, and a P/E well below 15 would imply the opposite.",
+    keyPoints: [
+      "Payout ratio 0.60",
+    "Formula (1 - b) / (r - g)",
+    "Final answer 15.0x",
+    "Interprets it as the fair multiple on next year's earnings",
+    "Explains what a market P/E above or below 15 implies",
+    ],
+  },
+  {
+    id: 128,
+    topic: "equities",
+    topicName: "Equities",
+    type: "free",
+    question:
+      "Define the three forms of the efficient market hypothesis and state what each one implies for an investor trying to earn abnormal returns.",
+    options: [],
+    answer: -1,
+    explanation:
+      "In the weak form, prices already reflect all past price and volume data, so technical analysis cannot earn abnormal returns. In the semi-strong form, prices reflect all public information - past prices and financial statements included - so neither technical nor fundamental analysis can consistently beat the market. In the strong form, prices reflect all information, public and private, so even insider information would not help. In practice most evidence supports the weak and semi-strong forms, which is why beating the market consistently is so hard.",
+    modelAnswer:
+      "In the weak form, prices already reflect all past price and volume data, so technical analysis cannot earn abnormal returns. In the semi-strong form, prices reflect all public information - past prices and financial statements included - so neither technical nor fundamental analysis can consistently beat the market. In the strong form, prices reflect all information, public and private, so even insider information would not help. In practice most evidence supports the weak and semi-strong forms, which is why beating the market consistently is so hard.",
+    keyPoints: [
+      "Weak form: past prices and volume already reflected",
+    "Semi-strong form: all public information already reflected",
+    "Strong form: all information including private already reflected",
+    "States which strategies each form rules out",
+    "Notes evidence mostly supports weak and semi-strong forms",
+    ],
+  },
+  {
+    id: 129,
+    topic: "equities",
+    topicName: "Equities",
+    type: "free",
+    question:
+      "Explain how a share buyback can raise a company's earnings per share without raising the value of the business, and state when a buyback does create value.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A buyback reduces the number of shares outstanding, so the same total earnings are divided among fewer shares and EPS rises mechanically - even though the business itself has not changed. It creates value only if the shares are bought back below their intrinsic value, transferring wealth from selling shareholders to those who remain. If the company overpays, the buyback destroys value for remaining shareholders despite the higher EPS, which is why EPS growth after a buyback is not proof of better performance.",
+    modelAnswer:
+      "A buyback reduces the number of shares outstanding, so the same total earnings are divided among fewer shares and EPS rises mechanically - even though the business itself has not changed. It creates value only if the shares are bought back below their intrinsic value, transferring wealth from selling shareholders to those who remain. If the company overpays, the buyback destroys value for remaining shareholders despite the higher EPS, which is why EPS growth after a buyback is not proof of better performance.",
+    keyPoints: [
+      "Buyback cuts shares outstanding so EPS rises mechanically",
+    "Total earnings and business value are unchanged by the arithmetic",
+    "Creates value only if shares are bought below intrinsic value",
+    "Overpaying destroys value for remaining shareholders",
+    "Notes higher EPS after a buyback is not proof of better performance",
+    ],
+  },
+  {
+    id: 130,
+    topic: "equities",
+    topicName: "Equities",
+    type: "free",
+    question:
+      "Explain the difference between the primary market and the secondary market, and why the distinction matters to the company that issued the shares.",
+    options: [],
+    answer: -1,
+    explanation:
+      "In the primary market, a company sells new shares to investors for the first time - an IPO or a follow-on offering - and the money goes to the company. In the secondary market, investors trade existing shares among themselves on an exchange, and the company receives nothing from those trades. The distinction matters because only primary-market issuance raises capital for the company, but a liquid secondary market is what makes investors willing to buy in the primary market at all: without somewhere to sell later, few would invest in the first place.",
+    modelAnswer:
+      "In the primary market, a company sells new shares to investors for the first time - an IPO or a follow-on offering - and the money goes to the company. In the secondary market, investors trade existing shares among themselves on an exchange, and the company receives nothing from those trades. The distinction matters because only primary-market issuance raises capital for the company, but a liquid secondary market is what makes investors willing to buy in the primary market at all: without somewhere to sell later, few would invest in the first place.",
+    keyPoints: [
+      "Primary market: new shares, money goes to the company",
+    "Secondary market: existing shares traded between investors",
+    "Company receives nothing from secondary trades",
+    "Only primary issuance raises capital",
+    "A liquid secondary market is what makes primary investment attractive",
+    ],
+  },
+  // ---- Free-text knowledge checks: Fixed Income (131-135) ----
+  {
+    id: 131,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    type: "free",
+    question:
+      "A 3-year bond with a $1,000 par value pays a 5% annual coupon. Its yield to maturity is 6%. Calculate its price and show your working.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Price is the present value of the cash flows discounted at 6%: $50 / 1.06 + $50 / 1.06^2 + $1,050 / 1.06^3 = $47.17 + $44.50 + $881.60 = $973.27. The bond trades below par (at a discount) because its 5% coupon is below the 6% yield investors require - the price must fall so the total return reaches 6%. At maturity the price will have risen back to the $1,000 par value.",
+    modelAnswer:
+      "Price is the present value of the cash flows discounted at 6%: $50 / 1.06 + $50 / 1.06^2 + $1,050 / 1.06^3 = $47.17 + $44.50 + $881.60 = $973.27. The bond trades below par (at a discount) because its 5% coupon is below the 6% yield investors require - the price must fall so the total return reaches 6%. At maturity the price will have risen back to the $1,000 par value.",
+    keyPoints: [
+      "Cash flows $50, $50, $1,050",
+    "Discounts each at 6%",
+    "Present values $47.17, $44.50, $881.60",
+    "Final answer $973.27",
+    "Explains the discount: coupon below yield",
+    ],
+  },
+  {
+    id: 132,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    type: "free",
+    question:
+      "The 1-year spot rate is 4% and the 2-year spot rate is 5%. Calculate the 1-year forward rate one year from now and explain what a forward rate is.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The forward rate is implied by no-arbitrage: investing for two years at the 2-year spot rate must give the same return as investing for one year at the 1-year spot rate and then reinvesting at the forward rate. So (1.05)^2 = 1.04 x (1 + f), giving 1 + f = 1.1025 / 1.04 = 1.0601, and f = 6.01%. A forward rate is the interest rate agreed today for a loan that starts in the future - here, the rate for a 1-year loan starting in one year's time.",
+    modelAnswer:
+      "The forward rate is implied by no-arbitrage: investing for two years at the 2-year spot rate must give the same return as investing for one year at the 1-year spot rate and then reinvesting at the forward rate. So (1.05)^2 = 1.04 x (1 + f), giving 1 + f = 1.1025 / 1.04 = 1.0601, and f = 6.01%. A forward rate is the interest rate agreed today for a loan that starts in the future - here, the rate for a 1-year loan starting in one year's time.",
+    keyPoints: [
+      "Uses the no-arbitrage equation (1.05)^2 = 1.04 x (1 + f)",
+    "Computes 1.1025 / 1.04 = 1.0601",
+    "Final answer 6.01%",
+    "Defines a forward rate as a rate agreed today for a future loan",
+    "Explains the two investment paths must give the same return",
+    ],
+  },
+  {
+    id: 133,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    type: "free",
+    question:
+      "A bond with a $1,000 par value and a 6% annual coupon was last paid 90 days ago. Using a 360-day year, calculate the accrued interest and explain the difference between the clean price and the dirty price.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Accrued interest is the coupon earned since the last payment: $60 x 90 / 360 = $15.00. The clean price is the quoted price of the bond, excluding accrued interest; the dirty price is what the buyer actually pays - clean price plus accrued interest. The buyer compensates the seller for the 90 days of interest the seller earned but has not yet received, and the buyer then receives the full $60 coupon at the next payment date.",
+    modelAnswer:
+      "Accrued interest is the coupon earned since the last payment: $60 x 90 / 360 = $15.00. The clean price is the quoted price of the bond, excluding accrued interest; the dirty price is what the buyer actually pays - clean price plus accrued interest. The buyer compensates the seller for the 90 days of interest the seller earned but has not yet received, and the buyer then receives the full $60 coupon at the next payment date.",
+    keyPoints: [
+      "Annual coupon $60",
+    "Accrued interest $15.00",
+    "Clean price excludes accrued interest",
+    "Dirty price = clean price + accrued interest",
+    "Explains the buyer pays the seller for interest earned so far",
+    ],
+  },
+  {
+    id: 134,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    type: "free",
+    question:
+      "Explain the two risks a bond investor faces when interest rates change - price risk and reinvestment risk - and how immunisation deals with them.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Price risk is the risk that a rise in rates reduces the bond's market value; reinvestment risk is the risk that a fall in rates forces coupons to be reinvested at lower rates. The two pull in opposite directions: higher rates hurt price but help reinvestment, and lower rates do the reverse. Immunisation matches the duration of the assets to the duration of the liability (or investment horizon), so the price effect and the reinvestment effect cancel each other out and the target value is protected against small rate moves.",
+    modelAnswer:
+      "Price risk is the risk that a rise in rates reduces the bond's market value; reinvestment risk is the risk that a fall in rates forces coupons to be reinvested at lower rates. The two pull in opposite directions: higher rates hurt price but help reinvestment, and lower rates do the reverse. Immunisation matches the duration of the assets to the duration of the liability (or investment horizon), so the price effect and the reinvestment effect cancel each other out and the target value is protected against small rate moves.",
+    keyPoints: [
+      "Defines price risk: rates up, price down",
+    "Defines reinvestment risk: rates down, coupons reinvested lower",
+    "Notes the two risks pull in opposite directions",
+    "Immunisation matches asset duration to the horizon/liability",
+    "States the two effects cancel for small rate moves",
+    ],
+  },
+  {
+    id: 135,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    type: "free",
+    question:
+      "Describe the three main shapes of the yield curve and explain what an inverted yield curve is usually taken to signal.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A normal (upward-sloping) curve has long-term yields above short-term yields, reflecting compensation for time and risk. A flat curve has similar yields at all maturities, and an inverted (downward-sloping) curve has short-term yields above long-term yields. An inverted curve is usually taken as a recession warning: it suggests investors expect the central bank to cut rates in the future because growth will weaken, so they accept lower long-term yields today. It is a signal, not a guarantee - inversions have preceded most recessions but not every inversion has been followed by one.",
+    modelAnswer:
+      "A normal (upward-sloping) curve has long-term yields above short-term yields, reflecting compensation for time and risk. A flat curve has similar yields at all maturities, and an inverted (downward-sloping) curve has short-term yields above long-term yields. An inverted curve is usually taken as a recession warning: it suggests investors expect the central bank to cut rates in the future because growth will weaken, so they accept lower long-term yields today. It is a signal, not a guarantee - inversions have preceded most recessions but not every inversion has been followed by one.",
+    keyPoints: [
+      "Normal curve: long yields above short yields",
+    "Flat curve: similar yields across maturities",
+    "Inverted curve: short yields above long yields",
+    "Inversion signals expected rate cuts and weaker growth",
+    "Notes it is a warning signal, not a guarantee",
+    ],
+  },
+  // ---- Free-text knowledge checks: Derivatives (136-140) ----
+  {
+    id: 136,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    type: "free",
+    question:
+      "A share trades at $50. A 1-year European call option with a strike of $50 trades at $6.00, and the risk-free rate is 5%. Use put-call parity to calculate the price of the matching European put option.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Put-call parity says C - P = S - PV(K), so P = C - S + K / (1 + r). The present value of the strike is $50 / 1.05 = $47.62, so P = $6.00 - $50.00 + $47.62 = $3.62. The put is worth less than the call because the share is at the strike and rates are positive: the call benefits from the time value of deferring the strike payment, while the put does not. Put-call parity only holds for European options on the same underlying, strike, and expiry.",
+    modelAnswer:
+      "Put-call parity says C - P = S - PV(K), so P = C - S + K / (1 + r). The present value of the strike is $50 / 1.05 = $47.62, so P = $6.00 - $50.00 + $47.62 = $3.62. The put is worth less than the call because the share is at the strike and rates are positive: the call benefits from the time value of deferring the strike payment, while the put does not. Put-call parity only holds for European options on the same underlying, strike, and expiry.",
+    keyPoints: [
+      "States put-call parity P = C - S + PV(K)",
+    "Present value of the strike $47.62",
+    "Final answer $3.62",
+    "Explains why the put is cheaper than the call",
+    "Notes parity applies to European options with the same terms",
+    ],
+  },
+  {
+    id: 137,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    type: "free",
+    question:
+      "A share trades at $100. In one period it will rise to $110 or fall to $90, each equally likely in the risk-neutral world, and the risk-free rate is 0%. Use a one-step binomial model to value a European call option with a strike of $100 expiring in one period.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The risk-neutral probability of an up move is p = (100 - 90) / (110 - 90) = 0.50, which matches the given 50/50 odds. The call pays $10 if the share rises to $110 and $0 if it falls to $90, so its expected payoff is 0.50 x $10 + 0.50 x $0 = $5.00. With a 0% risk-free rate there is no discounting, so the call is worth $5.00 today. The binomial value comes from the replicating portfolio and risk-neutral pricing, not from guessing the real probability of a rise.",
+    modelAnswer:
+      "The risk-neutral probability of an up move is p = (100 - 90) / (110 - 90) = 0.50, which matches the given 50/50 odds. The call pays $10 if the share rises to $110 and $0 if it falls to $90, so its expected payoff is 0.50 x $10 + 0.50 x $0 = $5.00. With a 0% risk-free rate there is no discounting, so the call is worth $5.00 today. The binomial value comes from the replicating portfolio and risk-neutral pricing, not from guessing the real probability of a rise.",
+    keyPoints: [
+      "Risk-neutral probability 0.50",
+    "Payoffs $10 up, $0 down",
+    "Expected payoff $5.00",
+    "No discounting at a 0% rate",
+    "Final answer $5.00",
+    ],
+  },
+  {
+    id: 138,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    type: "free",
+    question:
+      "You buy one futures contract for 1,000 units of an asset at $50 per unit. The exchange requires 10% initial margin and an 8% maintenance margin. The price then falls to $48. Calculate your loss, your margin balance, and the top-up needed to restore the initial margin.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The contract's notional value is 1,000 x $50 = $50,000, so the initial margin is 10% x $50,000 = $5,000. A $2 fall costs 1,000 x $2 = $2,000, leaving a margin balance of $5,000 - $2,000 = $3,000. The maintenance margin is 8% x $50,000 = $4,000, so the balance of $3,000 is below maintenance and a margin call is triggered. To restore the initial margin of $5,000 you must top up by $2,000.",
+    modelAnswer:
+      "The contract's notional value is 1,000 x $50 = $50,000, so the initial margin is 10% x $50,000 = $5,000. A $2 fall costs 1,000 x $2 = $2,000, leaving a margin balance of $5,000 - $2,000 = $3,000. The maintenance margin is 8% x $50,000 = $4,000, so the balance of $3,000 is below maintenance and a margin call is triggered. To restore the initial margin of $5,000 you must top up by $2,000.",
+    keyPoints: [
+      "Initial margin $5,000",
+    "Loss $2,000 on the $2 price fall",
+    "Margin balance $3,000",
+    "Maintenance margin $4,000, so a margin call is triggered",
+    "Top-up $2,000 to restore initial margin",
+    ],
+  },
+  {
+    id: 139,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    type: "free",
+    question:
+      "Explain why the value of a plain-vanilla interest rate swap is zero at inception, and what makes its value move away from zero afterwards.",
+    options: [],
+    answer: -1,
+    explanation:
+      "At inception the swap is priced so that the present value of the fixed leg equals the present value of the floating leg - neither side would agree to a deal that gives value away on day one, so the swap's net value is zero. Afterwards its value moves because interest rates change: if rates rise, the fixed-rate receiver's position loses value (they are locked into receiving the old, lower fixed rate) while the floating-rate receiver's position gains. The swap's value at any date is simply the difference between the present values of the two legs at current rates.",
+    modelAnswer:
+      "At inception the swap is priced so that the present value of the fixed leg equals the present value of the floating leg - neither side would agree to a deal that gives value away on day one, so the swap's net value is zero. Afterwards its value moves because interest rates change: if rates rise, the fixed-rate receiver's position loses value (they are locked into receiving the old, lower fixed rate) while the floating-rate receiver's position gains. The swap's value at any date is simply the difference between the present values of the two legs at current rates.",
+    keyPoints: [
+      "Both legs have equal present value at inception",
+    "Neither party would accept a deal that gives value away on day one",
+    "Value moves when interest rates change",
+    "Explains which side gains when rates rise",
+    "Value equals the difference in the legs' present values",
+    ],
+  },
+  {
+    id: 140,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    type: "free",
+    question:
+      "An investor owns a share trading at $60 and sells a call option on it with a strike of $65, receiving a premium of $3. Explain the payoff of this covered call at expiry if the share ends at $55, $65, or $75.",
+    options: [],
+    answer: -1,
+    explanation:
+      "This is a covered call: the investor keeps the share and the premium, but gives up upside above the $65 strike. If the share ends at $55, the call expires worthless and the investor keeps the share (now worth $55) plus the $3 premium, for $58 in total. At $65 the call is at the money and expires worthless, so the investor has $65 + $3 = $68. At $75 the call is exercised: the share is sold for $65, and with the $3 premium the investor has $68 - the same as at $65, because all gains above the strike belong to the call buyer. The premium cushions small falls but the upside is capped.",
+    modelAnswer:
+      "This is a covered call: the investor keeps the share and the premium, but gives up upside above the $65 strike. If the share ends at $55, the call expires worthless and the investor keeps the share (now worth $55) plus the $3 premium, for $58 in total. At $65 the call is at the money and expires worthless, so the investor has $65 + $3 = $68. At $75 the call is exercised: the share is sold for $65, and with the $3 premium the investor has $68 - the same as at $65, because all gains above the strike belong to the call buyer. The premium cushions small falls but the upside is capped.",
+    keyPoints: [
+      "Identifies the position as a covered call",
+    "At $55: keeps share plus premium, $58 total",
+    "At $65: $68 total",
+    "At $75: share called away at $65, still $68 total",
+    "States the upside is capped at the strike plus the premium",
+    ],
+  },
+  // ---- Free-text knowledge checks: Alternative Investments (141-145) ----
+  {
+    id: 141,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    type: "free",
+    question:
+      "A fund holds assets worth $120 million and owes liabilities of $20 million. It has 5 million units outstanding. Calculate the net asset value per unit and explain what NAV is used for.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Net asset value per unit is (total assets - total liabilities) / units outstanding = ($120m - $20m) / 5m = $100m / 5m = $20.00. NAV is the per-unit value of the fund: it is the price at which investors buy into and redeem out of an open-ended fund, and the yardstick for reporting performance. For funds holding illiquid assets such as property or private equity, the NAV depends on appraisals and can lag true market value.",
+    modelAnswer:
+      "Net asset value per unit is (total assets - total liabilities) / units outstanding = ($120m - $20m) / 5m = $100m / 5m = $20.00. NAV is the per-unit value of the fund: it is the price at which investors buy into and redeem out of an open-ended fund, and the yardstick for reporting performance. For funds holding illiquid assets such as property or private equity, the NAV depends on appraisals and can lag true market value.",
+    keyPoints: [
+      "Net assets $100 million",
+    "Divides by 5 million units",
+    "Final answer $20.00",
+    "States NAV is the buy/redeem price for open-ended funds",
+    "Notes appraisal-based NAV can lag market value",
+    ],
+  },
+  {
+    id: 142,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    type: "free",
+    question:
+      "A hedge fund charges '2 and 20' on $100 million of assets. In a year the fund gains 10% before fees. Calculate the total fees the manager earns and explain each part.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The management fee is 2% of assets: 2% x $100m = $2,000,000, charged regardless of performance. The performance fee is 20% of the profit: the gain is 10% x $100m = $10,000,000, so the performance fee is 20% x $10m = $2,000,000. Total fees are $2,000,000 + $2,000,000 = $4,000,000, leaving the investor with a $6,000,000 net gain. The '2 and 20' structure is why fee drag matters so much in alternatives: here fees take 40% of the gross profit.",
+    modelAnswer:
+      "The management fee is 2% of assets: 2% x $100m = $2,000,000, charged regardless of performance. The performance fee is 20% of the profit: the gain is 10% x $100m = $10,000,000, so the performance fee is 20% x $10m = $2,000,000. Total fees are $2,000,000 + $2,000,000 = $4,000,000, leaving the investor with a $6,000,000 net gain. The '2 and 20' structure is why fee drag matters so much in alternatives: here fees take 40% of the gross profit.",
+    keyPoints: [
+      "Management fee 2% x $100m = $2,000,000",
+    "Gross profit $10,000,000",
+    "Performance fee 20% x $10m = $2,000,000",
+    "Total fees $4,000,000",
+    "Notes fees take 40% of the gross profit",
+    ],
+  },
+  {
+    id: 143,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    type: "free",
+    question:
+      "Explain what lock-up periods and gates are in a hedge fund, and why a fund manager imposes them.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A lock-up period is a minimum time - often one year - during which investors cannot redeem their money at all. A gate limits how much of the fund can be redeemed at any one redemption date, for example 25% of the fund's assets per quarter. Managers impose them because the fund may hold illiquid positions that cannot be sold quickly without large losses; forced selling to meet redemptions would harm the investors who stay. The trade-off for investors is reduced liquidity in exchange for access to strategies that need patient capital.",
+    modelAnswer:
+      "A lock-up period is a minimum time - often one year - during which investors cannot redeem their money at all. A gate limits how much of the fund can be redeemed at any one redemption date, for example 25% of the fund's assets per quarter. Managers impose them because the fund may hold illiquid positions that cannot be sold quickly without large losses; forced selling to meet redemptions would harm the investors who stay. The trade-off for investors is reduced liquidity in exchange for access to strategies that need patient capital.",
+    keyPoints: [
+      "Lock-up: no redemptions for a minimum period",
+    "Gate: caps how much can be redeemed at one date",
+    "Reason: the fund holds illiquid positions",
+    "Forced selling would harm remaining investors",
+    "Notes the trade-off of reduced liquidity",
+    ],
+  },
+  {
+    id: 144,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    type: "free",
+    question:
+      "Explain vintage-year diversification in private equity: what a vintage year is, why spreading commitments across vintages reduces risk, and what happens if an investor commits everything in a single boom year.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A vintage year is the year a private equity fund starts investing. Spreading commitments across vintages reduces risk because entry prices, credit conditions, and exit markets vary by year: funds raised in cheap, boom years often pay high prices, while funds raised in downturns can buy cheaply. An investor who commits everything in a single boom year concentrates exposure to that year's high valuations and a single exit window years later. Diversifying across vintages smooths both the timing of capital calls and the timing of distributions.",
+    modelAnswer:
+      "A vintage year is the year a private equity fund starts investing. Spreading commitments across vintages reduces risk because entry prices, credit conditions, and exit markets vary by year: funds raised in cheap, boom years often pay high prices, while funds raised in downturns can buy cheaply. An investor who commits everything in a single boom year concentrates exposure to that year's high valuations and a single exit window years later. Diversifying across vintages smooths both the timing of capital calls and the timing of distributions.",
+    keyPoints: [
+      "Defines vintage year as the year a fund starts investing",
+    "Entry prices and exit markets vary by year",
+    "Boom-year funds tend to pay high prices",
+    "Single-year commitment concentrates valuation and exit risk",
+    "Spreading vintages smooths calls and distributions",
+    ],
+  },
+  {
+    id: 145,
+    topic: "alternatives",
+    topicName: "Alternative Investments",
+    type: "free",
+    question:
+      "Explain how carried interest works in a private equity fund, including the order in which money is paid out (the waterfall) and what a hurdle rate does.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Carried interest is the manager's share of the fund's profits, typically 20%, paid only after investors have received their money back. The waterfall usually runs: first return all contributed capital to investors, then pay investors a preferred return (the hurdle rate, often 8%), and only then split further profits - typically 80% to investors and 20% to the manager as carried interest. The hurdle rate aligns interests: the manager earns performance fees only after investors have earned a minimum return. Some funds add a catch-up, letting the manager take 100% of profits above the hurdle until their 20% share of total profits is reached.",
+    modelAnswer:
+      "Carried interest is the manager's share of the fund's profits, typically 20%, paid only after investors have received their money back. The waterfall usually runs: first return all contributed capital to investors, then pay investors a preferred return (the hurdle rate, often 8%), and only then split further profits - typically 80% to investors and 20% to the manager as carried interest. The hurdle rate aligns interests: the manager earns performance fees only after investors have earned a minimum return. Some funds add a catch-up, letting the manager take 100% of profits above the hurdle until their 20% share of total profits is reached.",
+    keyPoints: [
+      "Carried interest is typically 20% of profits",
+    "Investors' capital is returned first",
+    "Hurdle rate (often 8%) must be met before carry is paid",
+    "Further profits split about 80/20",
+    "Notes the hurdle aligns manager and investor interests",
+    ],
+  },
+  // ---- Free-text knowledge checks: Portfolio Construction (146-150) ----
+  {
+    id: 146,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    type: "free",
+    question:
+      "A portfolio holds 60% in equities with an expected return of 12% and 40% in bonds with an expected return of 6%. Calculate the portfolio's expected return and explain why it is a weighted average.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The portfolio's expected return is the weighted average of its holdings: 0.60 x 12% + 0.40 x 6% = 7.2% + 2.4% = 9.6%. It is a weighted average because each asset contributes to the portfolio's return in proportion to the money invested in it - the equities dominate because they are the larger holding. Note that expected return is linear in the weights, while risk is not: diversification means the portfolio's risk is less than the weighted average of the assets' risks.",
+    modelAnswer:
+      "The portfolio's expected return is the weighted average of its holdings: 0.60 x 12% + 0.40 x 6% = 7.2% + 2.4% = 9.6%. It is a weighted average because each asset contributes to the portfolio's return in proportion to the money invested in it - the equities dominate because they are the larger holding. Note that expected return is linear in the weights, while risk is not: diversification means the portfolio's risk is less than the weighted average of the assets' risks.",
+    keyPoints: [
+      "Equities contribute 0.60 x 12% = 7.2%",
+    "Bonds contribute 0.40 x 6% = 2.4%",
+    "Final answer 9.6%",
+    "Explains weights reflect money invested",
+    "Notes risk is not a simple weighted average",
+    ],
+  },
+  {
+    id: 147,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    type: "free",
+    question:
+      "A portfolio holds two assets equally weighted. Asset A has a standard deviation of 20%, Asset B has a standard deviation of 10%, and their correlation is 0.30. Calculate the portfolio's standard deviation and show your working.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Portfolio variance is wA^2 x sdA^2 + wB^2 x sdB^2 + 2 x wA x wB x correlation x sdA x sdB = 0.25 x 0.04 + 0.25 x 0.01 + 2 x 0.5 x 0.5 x 0.30 x 0.20 x 0.10. The terms are 0.0100 + 0.0025 + 0.0030 = 0.0155, so the standard deviation is the square root of 0.0155 = 12.45%. This is below the weighted-average risk of 15%, showing the diversification benefit - and it would fall further if the correlation were lower.",
+    modelAnswer:
+      "Portfolio variance is wA^2 x sdA^2 + wB^2 x sdB^2 + 2 x wA x wB x correlation x sdA x sdB = 0.25 x 0.04 + 0.25 x 0.01 + 2 x 0.5 x 0.5 x 0.30 x 0.20 x 0.10. The terms are 0.0100 + 0.0025 + 0.0030 = 0.0155, so the standard deviation is the square root of 0.0155 = 12.45%. This is below the weighted-average risk of 15%, showing the diversification benefit - and it would fall further if the correlation were lower.",
+    keyPoints: [
+      "Variance formula with the covariance term",
+    "Terms 0.0100, 0.0025, 0.0030",
+    "Variance 0.0155",
+    "Standard deviation 12.45%",
+    "Notes it is below the 15% weighted average, showing diversification",
+    ],
+  },
+  {
+    id: 148,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    type: "free",
+    question:
+      "Explain the efficient frontier and the capital allocation line, and state where the optimal portfolio sits for an investor.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The efficient frontier is the set of portfolios that offer the highest expected return for each level of risk (or the lowest risk for each return) using risky assets only. Adding a risk-free asset creates the capital allocation line, which runs from the risk-free rate through the tangency portfolio - the portfolio on the frontier that gives the highest Sharpe ratio. The investor's optimal portfolio sits where the capital allocation line touches their highest attainable indifference curve: a more risk-averse investor chooses a point closer to the risk-free asset, a less risk-averse one further out.",
+    modelAnswer:
+      "The efficient frontier is the set of portfolios that offer the highest expected return for each level of risk (or the lowest risk for each return) using risky assets only. Adding a risk-free asset creates the capital allocation line, which runs from the risk-free rate through the tangency portfolio - the portfolio on the frontier that gives the highest Sharpe ratio. The investor's optimal portfolio sits where the capital allocation line touches their highest attainable indifference curve: a more risk-averse investor chooses a point closer to the risk-free asset, a less risk-averse one further out.",
+    keyPoints: [
+      "Frontier: best return for each risk level",
+    "Capital allocation line runs from the risk-free rate through the tangency portfolio",
+    "Tangency portfolio has the highest Sharpe ratio",
+    "Optimal portfolio is where the capital allocation line meets the highest indifference curve",
+    "More risk-averse investors sit closer to the risk-free asset",
+    ],
+  },
+  {
+    id: 149,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    type: "free",
+    question:
+      "Explain the difference between calendar rebalancing and tolerance-band rebalancing, and give one advantage of each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Calendar rebalancing brings a portfolio back to its target weights on a fixed schedule, such as quarterly, regardless of how far the weights have drifted. Tolerance-band rebalancing triggers only when a holding drifts outside a set band - for example, equities more than 5 percentage points from target - and then restores the target. Calendar rebalancing is simple and disciplined, and it limits trading to known dates; band rebalancing trades only when it is needed, so it avoids pointless trades in quiet markets but can force trading at awkward times in volatile ones.",
+    modelAnswer:
+      "Calendar rebalancing brings a portfolio back to its target weights on a fixed schedule, such as quarterly, regardless of how far the weights have drifted. Tolerance-band rebalancing triggers only when a holding drifts outside a set band - for example, equities more than 5 percentage points from target - and then restores the target. Calendar rebalancing is simple and disciplined, and it limits trading to known dates; band rebalancing trades only when it is needed, so it avoids pointless trades in quiet markets but can force trading at awkward times in volatile ones.",
+    keyPoints: [
+      "Calendar: fixed schedule regardless of drift",
+    "Bands: trigger only when drift exceeds a set range",
+    "Calendar advantage: simple and disciplined",
+    "Band advantage: trades only when needed",
+    "Notes bands can force trades in volatile markets",
+    ],
+  },
+  {
+    id: 150,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    type: "free",
+    question:
+      "Define loss aversion and anchoring, and give one concrete example of each affecting an investor's decision.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Loss aversion is the tendency to feel losses more strongly than equal-sized gains, so investors hold losing positions too long to avoid realising a loss and sell winners too early to lock in a gain. Anchoring is the tendency to fix on an irrelevant reference point - for example, an investor who bought a share at $80 refuses to sell at $50 because they are anchored on the $80 purchase price, even though the purchase price is irrelevant to whether the share is a good investment today. Both biases cause investors to make decisions based on the past or on feelings rather than on current value.",
+    modelAnswer:
+      "Loss aversion is the tendency to feel losses more strongly than equal-sized gains, so investors hold losing positions too long to avoid realising a loss and sell winners too early to lock in a gain. Anchoring is the tendency to fix on an irrelevant reference point - for example, an investor who bought a share at $80 refuses to sell at $50 because they are anchored on the $80 purchase price, even though the purchase price is irrelevant to whether the share is a good investment today. Both biases cause investors to make decisions based on the past or on feelings rather than on current value.",
+    keyPoints: [
+      "Loss aversion: losses hurt more than equal gains please",
+    "Example: holding losers too long, selling winners too early",
+    "Anchoring: fixating on an irrelevant reference point",
+    "Example: refusing to sell below the purchase price",
+    "Notes both biases distract from current value",
+    ],
+  },
 ];
 
 export interface Flashcard {
