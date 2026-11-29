@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
-import { STATE_BOARDS, getStateBoard } from "@/lib/states";
+import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 
@@ -60,6 +60,12 @@ interface ExamState {
   // + mixed set + timed mock + full mock + TBS parts. Used by the
   // "Weak-area drills" counts practice generally.
   attemptsAnswered: number;
+  // Rotation history: every question answered in a drill, mock, mixed
+  // set or daily quiz, keyed by question id. Drives pickFresh() so sets
+  // prefer unseen questions, then ones answered wrong, then the
+  // least-recently-seen. Bank answers are NOT duplicated here — they
+  // already live in `practice` and pickFresh() reads both.
+  seen: Record<string, SeenEntry>;
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
   planWeeksDone: Record<string, boolean>;
@@ -101,6 +107,7 @@ function defaultExamState(exam: ExamId): ExamState {
     practiceSelected: {},
     practiceAnswered: 0,
     attemptsAnswered: 0,
+    seen: {},
     mockResults: [],
     flash: {},
     planWeeksDone: {},
@@ -158,6 +165,39 @@ function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
+
+// Free-text (short-answer / knowledge-test) questions: the exam workers'
+// schema. `type` is optional and defaults to 'mcq', so every existing
+// question is untouched; free-text items carry a model answer plus the
+// key points the self-score checks against.
+type BankQ = Question & { type?: "mcq" | "free"; modelAnswer?: string; keyPoints?: string[] };
+function isFreeQ(q: Question): boolean {
+  // The workers' schema tags free-text items type: 'free' (with
+  // options [] and answer -1); the -1 fallback catches a free item
+  // whose tag was missed, so it can never fall into the MCQ branch.
+  return (q as BankQ).type === "free" || q.answer === -1;
+}
+function freePoints(q: Question): string[] {
+  return (q as BankQ).keyPoints ?? [];
+}
+function modelAnswerOf(q: Question): string {
+  return (q as BankQ).modelAnswer ?? "";
+}
+
+// Set mixes (MCQ + free-text). Drills and the daily set draw 3 + 2 in
+// every exam; mixed sets keep the same 3:2 ratio at 20 questions.
+// Mocks follow each exam's real format: CFA and CISM are MCQ-only in
+// real life, so their mocks stay MCQ-led; CPA mocks include
+// simulation-style constructed response and CISSP mocks include
+// scenario-based items.
+const DRILL_MIX = { mcq: 3, free: 2 };
+const MIXED_MIX = { mcq: 12, free: 8 };
+const MOCK_MIX: Record<ExamId, { mcq: number; free: number }> = {
+  cfa: { mcq: 17, free: 3 },
+  cism: { mcq: 17, free: 3 },
+  cpa: { mcq: 14, free: 6 },
+  cissp: { mcq: 14, free: 6 },
+};
 
 function fmtClock(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600);
@@ -304,6 +344,86 @@ export default function Home() {
   // Drill
   const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
   const [drillQs, setDrillQs] = useState<Question[] | null>(null);
+  // True when the running drill was drawn from a section whose whole bank
+  // has already been seen — shown honestly above the questions.
+  const [drillAllSeen, setDrillAllSeen] = useState(false);
+  // Free-text answers are session-only (typed answer, revealed model
+  // answer, checked key points), keyed by set + question id. Only the
+  // verdict is persisted — in `seen` for sets, in `practice` for bank
+  // questions — never the typed text. A new set clears its own mode's
+  // entries so last set's answers never leak into the next one.
+  interface FreeTextEntry { text: string; revealed: boolean; covered: Record<number, boolean>; }
+  const [freeText, setFreeText] = useState<Record<string, FreeTextEntry>>({});
+  function freeKey(mode: string, qid: number, quiz?: boolean): string {
+    return `${quiz ? "quiz:" : ""}${mode}:${qid}`;
+  }
+  function freeEntry(mode: string, qid: number, quiz?: boolean): FreeTextEntry {
+    return freeText[freeKey(mode, qid, quiz)] ?? { text: "", revealed: false, covered: {} };
+  }
+  function setFreeEntry(mode: string, qid: number, patch: Partial<FreeTextEntry>, quiz?: boolean) {
+    const k = freeKey(mode, qid, quiz);
+    setFreeText((f) => ({ ...f, [k]: { ...(f[k] ?? { text: "", revealed: false, covered: {} }), ...patch } }));
+  }
+  function clearFreeMode(prefix: string) {
+    setFreeText((f) => {
+      const next = { ...f };
+      for (const k of Object.keys(next)) if (k.startsWith(prefix)) delete next[k];
+      return next;
+    });
+  }
+  // Self-score for a free-text item: % of key points checked, or null
+  // when nothing has been scored yet (not revealed, nothing checked).
+  function freeScore(mode: string, q: Question, quiz?: boolean): number | null {
+    const pts = freePoints(q);
+    if (pts.length === 0) return null;
+    const e = freeEntry(mode, q.id, quiz);
+    const covered = pts.filter((_, i) => e.covered[i]).length;
+    if (covered === 0 && !e.revealed) return null;
+    return freeTextScorePct(covered, pts.length);
+  }
+  function freeAttempted(mode: string, q: Question, quiz?: boolean): boolean {
+    const e = freeEntry(mode, q.id, quiz);
+    return e.text.trim() !== "" || freeScore(mode, q, quiz) !== null;
+  }
+  function freeCorrect(mode: string, q: Question, quiz?: boolean): boolean {
+    const s = freeScore(mode, q, quiz);
+    return s !== null && s >= FREE_TEXT_PASS_PCT;
+  }
+  // Label for a free-text item. Where the real exam is MCQ-only
+  // (CFA / CISM) it is labelled a knowledge check and never presented
+  // as the exam's format; CPA / CISSP items are labelled by their real
+  // constructed-response format.
+  function freeLabel(): { badge: string; note: string } {
+    if (exam === "cpa")
+      return { badge: "Simulation-style", note: "Constructed response, as in the real exam's task-based simulations — write your answer, then check it against the model answer." };
+    if (exam === "cissp")
+      return { badge: "Scenario-based", note: "Constructed response, as in the real exam's scenario items — write your answer, then check it against the model answer." };
+    return { badge: "Knowledge check", note: `The real ${cfg.name} exam is MCQ-only — this checks the knowledge behind the questions, not the exam format.` };
+  }
+  // Score a finished set that mixes MCQ and free-text. MCQ compares the
+  // picked option; free-text counts as correct when the self-score
+  // reaches the 60% pass mark. Also builds the seen-recording entries.
+  function scoreSet(qs: Question[], answers: Record<string | number, number>, mode: string, quiz?: boolean) {
+    let score = 0;
+    let attempted = 0;
+    const entries: { id: number; attempted: boolean; wrong: boolean }[] = [];
+    for (const q of qs) {
+      if (isFreeQ(q)) {
+        const att = freeAttempted(mode, q, quiz);
+        const correct = freeCorrect(mode, q, quiz);
+        if (att) attempted += 1;
+        if (correct) score += 1;
+        entries.push({ id: q.id, attempted: att, wrong: att && !correct });
+      } else {
+        const picked = answers[q.id];
+        const att = picked !== undefined;
+        if (att) attempted += 1;
+        if (att && picked === q.answer) score += 1;
+        entries.push({ id: q.id, attempted: att, wrong: att && picked !== q.answer });
+      }
+    }
+    return { score, attempted, entries };
+  }
   const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
   const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
   // Mixed set
@@ -447,6 +567,7 @@ export default function Home() {
     setRevealed({});
     setQuizSelected({});
     setQuizRevealed({});
+    setFreeText({});
     setBiteReturn(null);
     setMockQs(null);
     setMockAnswers({});
@@ -455,6 +576,7 @@ export default function Home() {
     setMockReview(false);
     setDrillTopic(cfg.sections[0]?.id ?? "");
     setDrillQs(null);
+    setDrillAllSeen(false);
     setDrillAnswers({});
     setDrillDone(null);
     setMixedQs(null);
@@ -551,11 +673,13 @@ export default function Home() {
     setRevealed({});
     setQuizSelected({});
     setQuizRevealed({});
+    setFreeText({});
     setBiteReturn(null);
     setMockQs(null);
     setMockAnswers({});
     setMockDone(null);
     setDrillQs(null);
+    setDrillAllSeen(false);
     setDrillAnswers({});
     setDrillDone(null);
     setMixedQs(null);
@@ -817,7 +941,8 @@ export default function Home() {
   // Official syllabus topic for a question: the exam's own topic list
   // (CFA Institute curriculum topics, AICPA Blueprint areas, ISACA/ISC2
   // domains). Audit Nov 29, 2026: every bank question maps to one —
-  // 0 unmapped (CFA 50, CPA 30, CISM 20, CISSP 40).
+  // 0 unmapped (CFA 150, CPA 90, CISM 60, CISSP 120 — 10 MCQ + 5
+  // free-text per section).
   function syllabusTopicName(q: Question): string {
     return cfg.sections.find((s) => s.id === q.topic)?.name ?? q.topicName;
   }
@@ -874,42 +999,61 @@ export default function Home() {
   }, [fullQs, fullSeconds, fullDone]);
 
   function startMock() {
-    const qs = shuffle(cfg.questions).slice(0, 20);
+    // Rotation + mix: unseen first, then wrong, then least-recently-seen
+    // within each type, drawn from the live bank size. The mix follows
+    // the exam's real format (see MOCK_MIX): CFA/CISM stay MCQ-led,
+    // CPA includes simulation-style items, CISSP scenario-based items.
+    const mix = MOCK_MIX[exam];
+    const { picked: qs, allSeen } = pickMixed(cfg.questions, mix.mcq, mix.free, state.seen ?? {}, state.practice, isFreeQ);
+    clearFreeMode("mock:");
     setMockQs(qs);
     setMockAnswers({});
     setMockSeconds(20 * 90);
     setMockDone(null);
     setMockReview(false);
     mockSubmittedRef.current = false;
-    toast("Mock started — 20 questions, 30 minutes, 90 seconds each. Good luck.");
+    toast(
+      allSeen
+        ? "Mock started — 20 questions, 30 minutes, 90 seconds each. You have seen the whole bank, so this reviews your weakest first."
+        : "Mock started — 20 questions, 30 minutes, 90 seconds each. Good luck."
+    );
   }
 
   function finishMock() {
     if (!mockQs) return;
     if (mockSubmittedRef.current) return;
     mockSubmittedRef.current = true;
-    let score = 0;
-    for (const q of mockQs) if (mockAnswers[q.id] === q.answer) score += 1;
+    const { score, attempted, entries } = scoreSet(mockQs, mockAnswers, "mock");
     const pct = Math.round((score / mockQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct, kind: "timed" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(mockAnswers).length });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries) });
     setMockDone(result);
     toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
   }
 
   // ---- drill (rung 1) ----
   function startDrillFor(topic: string) {
-    const qs = cfg.questions.filter((q) => q.topic === topic);
-    if (qs.length < 5) {
+    const pool = cfg.questions.filter((q) => q.topic === topic);
+    if (pool.length < 5) {
       toast("Not enough questions for this section yet.");
       return;
     }
+    // Rotation + mix: 3 MCQ + 2 free-text, unseen first, then wrong,
+    // then least-recently seen within each type — never the same first
+    // 5 in the same order again.
+    const { picked: qs, allSeen } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
+    clearFreeMode("drill:");
     setDrillTopic(topic);
-    setDrillQs(qs.slice(0, 5));
+    setDrillQs(qs);
+    setDrillAllSeen(allSeen);
     setDrillAnswers({});
     setDrillDone(null);
     drillSubmittedRef.current = false;
-    toast(`Drill started — 5 questions on ${cfg.sections.find((t) => t.id === topic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`);
+    toast(
+      allSeen
+        ? "All questions in this section seen — reviewing weakest first."
+        : `Drill started — 5 questions on ${cfg.sections.find((t) => t.id === topic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`
+    );
   }
 
   function startDrill() {
@@ -920,14 +1064,14 @@ export default function Home() {
     if (!drillQs) return;
     if (drillSubmittedRef.current) return;
     drillSubmittedRef.current = true;
-    let score = 0;
-    for (const q of drillQs) if (drillAnswers[q.id] === q.answer) score += 1;
+    const { score, attempted, entries } = scoreSet(drillQs, drillAnswers, "drill");
     const pct = Math.round((score / drillQs.length) * 100);
     const prev = state.drill[drillTopic];
     const best = Math.max(prev?.best ?? 0, pct);
     update({
       drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } },
-      attemptsAnswered: state.attemptsAnswered + Object.keys(drillAnswers).length,
+      attemptsAnswered: state.attemptsAnswered + attempted,
+      seen: recordSeenMixed(state.seen ?? {}, entries),
     });
     setDrillDone({ score, total: drillQs.length, pct });
     toast(pct >= DRILL_PASS ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.` : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`);
@@ -935,31 +1079,42 @@ export default function Home() {
 
   // ---- mixed set (rung 2) ----
   function startMixed() {
-    const qs = shuffle(cfg.questions).slice(0, 20);
+    // Same 3:2 mix as drills, scaled to 20 questions.
+    const { picked: qs, allSeen } = pickMixed(cfg.questions, MIXED_MIX.mcq, MIXED_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
+    clearFreeMode("mixed:");
     setMixedQs(qs);
     setMixedAnswers({});
     setMixedDone(null);
     mixedSubmittedRef.current = false;
-    toast("Mixed set started — 20 questions across all sections, untimed. Take your time.");
+    toast(
+      allSeen
+        ? "Mixed set started — 20 questions across all sections, untimed. You have seen the whole bank, so this reviews your weakest first."
+        : "Mixed set started — 20 questions across all sections, untimed. Take your time."
+    );
   }
 
   function finishMixed() {
     if (!mixedQs) return;
     if (mixedSubmittedRef.current) return;
     mixedSubmittedRef.current = true;
-    let score = 0;
-    for (const q of mixedQs) if (mixedAnswers[q.id] === q.answer) score += 1;
+    const { score, attempted, entries } = scoreSet(mixedQs, mixedAnswers, "mixed");
     const pct = Math.round((score / mixedQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mixedQs.length, pct, kind: "mixed" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(mixedAnswers).length });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries) });
     setMixedDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Mixed set: ${score}/${mixedQs.length} (${pct}%) — at or above the ${cfg.benchmarkName}. The timed mock is unlocked.` : `Mixed set: ${score}/${mixedQs.length} (${pct}%). Review the wrong answers, then try again.`);
   }
 
   // ---- full mock (rung 4) ----
+  // Full mocks take the whole bank (or, for CPA, the whole section), so
+  // rotation only reorders: unseen first, then wrong, then least-recently
+  // seen — the first session still starts on the freshest material.
   function startFull() {
+    // The whole bank (or section) reordered fresh-first — free-text
+    // items ride along in freshness order, scored by self-score.
+    clearFreeMode("full:");
     if (exam === "cfa") {
-      const qs = shuffle(cfg.questions);
+      const { picked: qs } = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice);
       setFullQs(qs);
       setFullAnswers({});
       setFullSession(1);
@@ -969,7 +1124,8 @@ export default function Home() {
       toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
     } else if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
-      setFullQs(sectionQs);
+      const { picked: qs } = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice);
+      setFullQs(qs);
       setFullAnswers({});
       setFullSession(1);
       setFullSeconds(4 * 3600);
@@ -978,7 +1134,7 @@ export default function Home() {
       toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} MCQs plus the simulation task, 4 hours, as on exam day.`);
     } else {
       // CISM / CISSP: full-bank timed simulation, one sitting, whole question bank.
-      const qs = shuffle(cfg.questions);
+      const { picked: qs } = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice);
       setFullQs(qs);
       setFullAnswers({});
       setFullSession(1);
@@ -999,24 +1155,25 @@ export default function Home() {
     }
     if (fullSubmittedRef.current) return;
     fullSubmittedRef.current = true;
-    let score = 0;
+    const fullScore = scoreSet(fullQs, fullAnswers, "full");
+    let score = fullScore.score;
+    let attempted = fullScore.attempted;
     let total = 0;
     if (exam === "cpa") {
       const tbs = cfg.tbs.find((t) => t.section === fullSection);
       total = fullQs.length + (tbs ? tbs.parts.length : 0);
-      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
       if (tbs) {
         tbs.parts.forEach((p, i) => {
+          if (fullAnswers[`tbs-${tbs.id}-${i}`] !== undefined) attempted += 1;
           if (fullAnswers[`tbs-${tbs.id}-${i}`] === p.answer) score += 1;
         });
       }
     } else {
       total = fullQs.length;
-      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
     }
     const pct = Math.round((score / total) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(fullAnswers).length });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries) });
     setFullDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
   }
@@ -1200,8 +1357,15 @@ export default function Home() {
   }
 
   function startDailyQuiz() {
-    setDailyQs(shuffle(cfg.questions).slice(0, 5));
-    toast("Daily 5-minute quiz — 5 questions, untimed. Five minutes a day beats a weekly cram.");
+    // Same 3 MCQ + 2 free-text mix as drills, drawn from the whole bank.
+    const { picked: qs, allSeen } = pickMixed(cfg.questions, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
+    clearFreeMode("quiz:");
+    setDailyQs(qs);
+    toast(
+      allSeen
+        ? "Daily 5-minute quiz — 5 questions, untimed. You have seen the whole bank, so this reviews your weakest first."
+        : "Daily 5-minute quiz — 5 questions, untimed. Five minutes a day beats a weekly cram."
+    );
   }
 
   function logHours() {
@@ -1274,13 +1438,59 @@ export default function Home() {
   }
 
   // Daily quiz answers live in their own namespaced map and are never
-  // recorded in the bank.
+  // recorded in the bank — but they DO count as seen for rotation, so the
+  // next draw prefers questions the quiz has not shown yet.
   function answerQuiz(qid: number, opt: number) {
     const nsKey = `quiz:${exam}:${qid}`;
     if (quizRevealed[nsKey]) return;
     setQuizSelected((s) => ({ ...s, [nsKey]: opt }));
     setQuizRevealed((r) => ({ ...r, [nsKey]: true }));
-    update({ attemptsAnswered: state.attemptsAnswered + 1 });
+    const q = cfg.questions.find((x) => x.id === qid);
+    update({
+      attemptsAnswered: state.attemptsAnswered + 1,
+      seen: q ? recordOneSeen(state.seen ?? {}, qid, opt !== q.answer) : state.seen ?? {},
+    });
+  }
+
+  // Bank free-text self-score: commits the verdict to the bank record
+  // (correctness only), like answerPractice does for MCQ. Re-scoring is
+  // allowed — it is a self-assessment — but the counters only move on
+  // the first commit.
+  function answerFreePractice(qid: number, pct: number | null) {
+    if (pct === null) return;
+    const key = String(qid);
+    const correct = pct >= FREE_TEXT_PASS_PCT;
+    if (state.practice[key] === undefined) {
+      update({
+        practice: { ...state.practice, [key]: correct },
+        practiceAnswered: state.practiceAnswered + 1,
+        attemptsAnswered: state.attemptsAnswered + 1,
+      });
+    } else {
+      update({ practice: { ...state.practice, [key]: correct } });
+    }
+  }
+
+  // Toggle one key point on a free-text item's self-score checklist.
+  // Bank items commit the verdict to the bank record; daily-quiz items
+  // are recorded as seen now (the daily quiz has no finish handler);
+  // drill / mixed / mock / full record at submit, so nothing is written
+  // here for them.
+  function toggleFreePoint(mode: string, q: Question, idx: number, quiz?: boolean) {
+    const k = freeKey(mode, q.id, quiz);
+    const cur = freeText[k] ?? { text: "", revealed: false, covered: {} };
+    const covered = { ...cur.covered };
+    if (covered[idx]) delete covered[idx];
+    else covered[idx] = true;
+    setFreeText((f) => ({ ...f, [k]: { ...cur, covered } }));
+    const pts = freePoints(q);
+    const pct = freeTextScorePct(Object.keys(covered).length, pts.length);
+    if (pct === null) return;
+    if (quiz) {
+      update({ seen: recordOneSeen(state.seen ?? {}, q.id, pct < FREE_TEXT_PASS_PCT) });
+    } else if (mode === "practice") {
+      answerFreePractice(q.id, pct);
+    }
   }
 
   const filteredTopics = useMemo(() => {
@@ -1361,6 +1571,76 @@ export default function Home() {
     const sel = opts.mode === "practice" ? opts.answers[nsKey] : opts.answers[q.id];
     const revealedMap = opts.quiz ? quizRevealed : revealed;
     const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
+    // Free-text (short-answer) item: write the answer, reveal the model
+    // answer, then self-score against the key points — Interview Prep
+    // keyword-rubric style. Timed mocks never auto-reveal: the model
+    // answer only appears when this item is revealed or the mock is done.
+    if (isFreeQ(q)) {
+      const e = freeEntry(opts.mode, q.id, opts.quiz);
+      const pts = freePoints(q);
+      const score = freeScore(opts.mode, q, opts.quiz);
+      const lab = freeLabel();
+      const done = show || (opts.mode === "mock" && mockDone !== null);
+      const showModel = e.revealed || done;
+      const coveredCount = pts.filter((_, i) => e.covered[i]).length;
+      return (
+        <div key={q.id} className="card p-3 mb-3">
+          <p className="mb-2">
+            <strong>Q{qi + 1}.</strong>{" "}
+            <span className="badge text-bg-warning ms-1">{lab.badge}</span>
+            <span className="badge badge-soft ms-1" title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
+              Syllabus: {syllabusTopicName(q)}
+            </span>
+          </p>
+          <p>{q.question}</p>
+          <p className="small text-muted mb-2">{lab.note}</p>
+          <textarea
+            className="form-control mb-2"
+            rows={3}
+            placeholder="Write your answer in your own words…"
+            aria-label={`Your answer to question ${qi + 1}`}
+            value={e.text}
+            disabled={done}
+            onChange={(ev) => setFreeEntry(opts.mode, q.id, { text: ev.target.value }, opts.quiz)}
+          />
+          {!showModel ? (
+            <button className="btn btn-outline-primary btn-sm" onClick={() => setFreeEntry(opts.mode, q.id, { revealed: true }, opts.quiz)}>
+              Reveal model answer
+            </button>
+          ) : (
+            <div className="alert alert-info mt-2 mb-0">
+              <div><strong>Model answer:</strong> {modelAnswerOf(q)}</div>
+              <div className="mt-2 mb-1"><strong>Key points — check the ones your answer covered:</strong></div>
+              {pts.map((p, i) => (
+                <div className="form-check" key={i}>
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id={`fp-${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}-${i}`}
+                    checked={!!e.covered[i]}
+                    disabled={done}
+                    onChange={() => toggleFreePoint(opts.mode, q, i, opts.quiz)}
+                  />
+                  <label className="form-check-label" htmlFor={`fp-${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}-${i}`}>
+                    {p}
+                  </label>
+                </div>
+              ))}
+              <p className="mb-0 mt-2">
+                {score === null
+                  ? "Check the key points your answer covered to score yourself."
+                  : <>You covered {coveredCount} of {pts.length} key points — <strong>{score}%</strong> {score >= FREE_TEXT_PASS_PCT ? "— counts as correct ✓" : `— below the ${FREE_TEXT_PASS_PCT}% mark, review the model answer and try it again.`}</>}
+              </p>
+            </div>
+          )}
+          {done && q.explanation && (
+            <div className="alert alert-info mt-3 mb-0">
+              <strong>Explanation:</strong> {q.explanation}
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <div key={q.id} className="card p-3 mb-3">
         <p className="mb-2">
@@ -2267,6 +2547,11 @@ export default function Home() {
                 </div>
                 {drillQs && !drillDone && (
                   <div className="mt-3">
+                    {drillAllSeen && (
+                      <div className="alert alert-warning py-2">
+                        All questions in this section seen — reviewing weakest first.
+                      </div>
+                    )}
                     {drillQs.map((q, qi) =>
                       questionCard(q, qi, {
                         mode: "drill",
@@ -2276,8 +2561,8 @@ export default function Home() {
                         },
                       })
                     )}
-                    <button className="btn btn-success" onClick={finishDrill} disabled={Object.keys(drillAnswers).length < drillQs.length}>
-                      Submit drill ({Object.keys(drillAnswers).length}/{drillQs.length} answered)
+                    <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length}>
+                      Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered)
                     </button>
                   </div>
                 )}
@@ -2315,8 +2600,8 @@ export default function Home() {
                         },
                       })
                     )}
-                    <button className="btn btn-success" onClick={finishMixed} disabled={Object.keys(mixedAnswers).length < mixedQs.length}>
-                      Submit mixed set ({Object.keys(mixedAnswers).length}/{mixedQs.length} answered)
+                    <button className="btn btn-success" onClick={finishMixed} disabled={scoreSet(mixedQs, mixedAnswers, "mixed").attempted < mixedQs.length}>
+                      Submit mixed set ({scoreSet(mixedQs, mixedAnswers, "mixed").attempted}/{mixedQs.length} answered)
                     </button>
                   </div>
                 )}

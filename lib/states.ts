@@ -117,3 +117,163 @@ export const STATE_BOARDS: StateBoard[] = [WASHINGTON_BOARD, GENERIC_STATE_BOARD
 export function getStateBoard(id: string): StateBoard {
   return STATE_BOARDS.find((b) => b.id === id) ?? GENERIC_STATE_BOARD;
 }
+
+// ---- Question rotation (drills / mocks / mixed sets / daily quiz) ----
+// One record per question the user has answered in a drill, mock, mixed
+// set or daily quiz, persisted in the per-exam state (exam-prep-v3) so a
+// set never silently repeats the same questions. Bank practice answers
+// are NOT duplicated here: they already live in ExamState.practice, and
+// pickFresh() reads both sources, so a bank answer counts as seen too.
+// Keyed by String(question id); question ids overlap across tracks, but
+// each track keeps its own map, so they can never collide.
+export interface SeenEntry {
+  // Epoch ms of the most recent attempt — drives "least recently seen".
+  last: number;
+  // Whether the most recent attempt was wrong — wrong answers are
+  // reviewed before long-unseen correct ones.
+  wrong: boolean;
+}
+
+export type SeenMap = Record<string, SeenEntry>;
+
+function shuffleCopy<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Freshness order for one question: 0 = never seen, 1 = last attempt
+// wrong, 2 = seen and last answered correctly. Within rank 2 the
+// least-recently-seen comes first; every other tie is shuffled, so two
+// draws from the same pool still differ.
+function freshnessRank(
+  key: string,
+  seen: SeenMap,
+  practice: Record<string, boolean>
+): { rank: number; last: number } {
+  const s = seen[key];
+  if (s) return { rank: s.wrong ? 1 : 2, last: s.last };
+  const p = practice[key];
+  if (p === undefined) return { rank: 0, last: 0 };
+  // Bank answer with no drill/mock record: seen long ago (last 0), so it
+  // sorts ahead of recently-answered correct questions but behind
+  // never-seen and wrong ones.
+  return { rank: p ? 2 : 1, last: 0 };
+}
+
+// Pick up to n questions from a pool, freshest first. Pool size and n
+// are read from the caller — never hardcoded — so the pick stays correct
+// as the banks grow. Returns allSeen=true when every question in the
+// pool has been answered at least once (via seen or bank practice), so
+// the UI can say so instead of silently repeating.
+export function pickFresh<T extends { id: number | string }>(
+  pool: T[],
+  n: number,
+  seen: SeenMap,
+  practice: Record<string, boolean> = {}
+): { picked: T[]; allSeen: boolean } {
+  const ranked = shuffleCopy(pool).map((q) => ({
+    q,
+    ...freshnessRank(String(q.id), seen, practice),
+  }));
+  const allSeen = pool.length > 0 && ranked.every((r) => r.rank > 0);
+  ranked.sort((a, b) => a.rank - b.rank || a.last - b.last);
+  return { picked: ranked.slice(0, Math.max(0, n)).map((r) => r.q), allSeen };
+}
+
+// Stamp every question the user actually answered in a finished set:
+// answers maps question id -> chosen option index. Unanswered questions
+// are left untouched, so an abandoned set teaches nothing.
+export function recordSeen(
+  seen: SeenMap,
+  questions: { id: number | string; answer: number }[],
+  answers: Record<string | number, number>
+): SeenMap {
+  const now = Date.now();
+  const next: SeenMap = { ...seen };
+  for (const q of questions) {
+    const picked = answers[q.id];
+    if (picked === undefined) continue;
+    next[String(q.id)] = { last: now, wrong: picked !== q.answer };
+  }
+  return next;
+}
+
+// Single-question version, for the daily quiz (answered one click at a
+// time, with no finish handler to batch the recording).
+export function recordOneSeen(seen: SeenMap, qid: number | string, wrong: boolean): SeenMap {
+  return { ...seen, [String(qid)]: { last: Date.now(), wrong } };
+}
+
+// ---- Free-text (short-answer / knowledge-test) questions ----
+// A free-text answer is self-scored against the model answer's key
+// points, Interview Prep keyword-rubric style: the user checks which
+// key points their answer covered. 60% — the same bar as the drill
+// pass mark — counts as correct, below it as wrong.
+export const FREE_TEXT_PASS_PCT = 60;
+
+// Self-score from a key-point checklist: covered of total, or null when
+// the item has no key points (nothing to score against).
+export function freeTextScorePct(covered: number, total: number): number | null {
+  if (total <= 0) return null;
+  return Math.round((covered / total) * 100);
+}
+
+// Pick a MIX of MCQ and free-text questions, freshest first within each
+// type: nMcq multiple-choice + nFree free-text. The SELECTED set is the
+// freshest per type (unseen, then wrong, then least-recently seen);
+// presentation order is then shuffled so the two types interleave and
+// repeat draws differ. If one type is short, the other fills the gap —
+// a set never comes up short while questions of the other type remain
+// unseen. allSeen is true only when the whole pool (both types) has
+// been answered at least once.
+export function pickMixed<T extends { id: number | string }>(
+  pool: T[],
+  nMcq: number,
+  nFree: number,
+  seen: SeenMap,
+  practice: Record<string, boolean> = {},
+  isFree: (q: T) => boolean = () => false
+): { picked: T[]; allSeen: boolean } {
+  const mcqPool = pool.filter((q) => !isFree(q));
+  const freePool = pool.filter(isFree);
+  const mcqPick = pickFresh(mcqPool, nMcq, seen, practice).picked;
+  const freePick = pickFresh(freePool, nFree, seen, practice).picked;
+  const picked: T[] = [...mcqPick, ...freePick];
+  const pickedIds = new Set(picked.map((q) => String(q.id)));
+  const total = Math.max(0, nMcq + nFree);
+  if (picked.length < total) {
+    // One type ran short: top up from the other type's leftovers,
+    // freshest first, so the set still reaches its size.
+    const rest = pickFresh(
+      pool.filter((q) => !pickedIds.has(String(q.id))),
+      total - picked.length,
+      seen,
+      practice
+    ).picked;
+    picked.push(...rest);
+  }
+  const allSeen = pickFresh(pool, pool.length, seen, practice).allSeen;
+  return { picked: shuffleCopy(picked), allSeen };
+}
+
+// Stamp a finished set that mixes MCQ and free-text items. Each entry
+// says whether the question was attempted and whether the attempt was
+// wrong: MCQ compares the picked option with the answer; free-text uses
+// the self-score (unscored but attempted counts as wrong — the knowledge
+// was not demonstrated). Unattempted questions are left untouched.
+export function recordSeenMixed(
+  seen: SeenMap,
+  entries: { id: number | string; attempted: boolean; wrong: boolean }[]
+): SeenMap {
+  const now = Date.now();
+  const next: SeenMap = { ...seen };
+  for (const e of entries) {
+    if (!e.attempted) continue;
+    next[String(e.id)] = { last: now, wrong: e.wrong };
+  }
+  return next;
+}

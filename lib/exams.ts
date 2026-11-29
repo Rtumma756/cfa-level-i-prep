@@ -267,7 +267,7 @@ export const CISM_CONFIG: ExamConfig = {
   fullMockJourneyName: "Full simulation — 150-question format",
   fullMockJourneyDetail: "Full question bank in one 4-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 20 questions from this app's bank in one 4-hour sitting, mirroring the real exam's structure. A literal 150-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the pace.",
+    "A full-bank timed simulation: all 60 questions from this app's bank in one 4-hour sitting, mirroring the real exam's structure. A literal 150-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the pace.",
   fullMockSeconds: 14400,
   facts: CISM_FACTS,
 };
@@ -328,7 +328,7 @@ export const CISSP_CONFIG: ExamConfig = {
   fullMockJourneyName: "Full simulation — CAT format",
   fullMockJourneyDetail: "Full question bank in one 3-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 40 questions from this app's bank in one 3-hour sitting, mirroring the real exam's structure. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine; this rehearses the format, the stamina, and the pace.",
+    "A full-bank timed simulation: all 120 questions from this app's bank in one 3-hour sitting, mirroring the real exam's structure. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine; this rehearses the format, the stamina, and the pace.",
   fullMockSeconds: 10800,
   facts: CISSP_FACTS,
 };
