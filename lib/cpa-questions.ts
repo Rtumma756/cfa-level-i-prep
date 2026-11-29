@@ -1,4 +1,4 @@
-// 30 ORIGINAL CPA practice questions + 6 task-based simulation tasks,
+// 60 ORIGINAL CPA practice questions + 6 task-based simulation tasks,
 // written for this app. They are not AICPA questions and are not copied
 // from any source. Tax figures are conceptual — dollar thresholds change
 // with inflation and with H.R. 1; the exam tests the rule, not the number.
@@ -491,6 +491,492 @@ export const CPA_QUESTIONS: Question[] = [
     answer: 1,
     explanation:
       "Basis: $10,000 + $25,000 income − $15,000 distribution − $5,000 loss = $15,000. Basis rises with income, falls with distributions and losses — and the ordering matters: distributions come out before losses are applied, which can change how much loss is deductible.",
+  },
+  // ---- AUD (131–135) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 131,
+    topic: "aud",
+    topicName: "AUD",
+    question:
+      "An auditor sets overall materiality for a client at $200,000. Tolerable misstatement for an individual account balance should be set at:",
+    options: [
+      "Exactly $200,000 — the same as overall materiality.",
+      "More than $200,000, to give the auditor room to work.",
+      "Less than $200,000, so that undetected misstatements across accounts stay below materiality in total.",
+      "Zero — no misstatement is ever tolerable.",
+    ],
+    answer: 2,
+    explanation:
+      "Tolerable misstatement is set below overall materiality for each account or class of transactions. The point is aggregation: several small undetected errors across accounts could add up to a material amount, so each account's tolerable error must leave headroom. Setting it equal to materiality would let the combined errors exceed it.",
+  },
+  {
+    id: 132,
+    topic: "aud",
+    topicName: "AUD",
+    question:
+      "An auditor concludes that substantial doubt exists about a client's ability to continue as a going concern, and management's plans do not alleviate that doubt. The financial statements are otherwise fairly presented. The auditor should issue:",
+    options: [
+      "An adverse opinion, because the company may fail.",
+      "A qualified opinion, because of the uncertainty.",
+      "An unmodified opinion with a separate section describing the substantial doubt about going concern.",
+      "A disclaimer of opinion, because the future cannot be audited.",
+    ],
+    answer: 2,
+    explanation:
+      "Substantial doubt about going concern does not by itself mean the statements are misstated, so the opinion is not qualified or adverse. The auditor issues an unmodified opinion with a separate 'Substantial Doubt About the Entity's Ability to Continue as a Going Concern' section (for a nonissuer) that draws attention to the disclosure. A disclaimer is used when the auditor cannot obtain sufficient evidence — not when the future is uncertain.",
+  },
+  {
+    id: 133,
+    topic: "aud",
+    topicName: "AUD",
+    question:
+      "All else equal, if an auditor lowers tolerable misstatement for accounts receivable, the required sample size will:",
+    options: [
+      "Increase, because less error can be tolerated so more items must be tested.",
+      "Decrease, because a lower tolerable misstatement means less work.",
+      "Stay the same — sample size depends only on the size of the population.",
+      "Decrease, because the auditor will rely on controls instead.",
+    ],
+    answer: 0,
+    explanation:
+      "Sample size moves inversely to tolerable misstatement: the less error you are willing to accept, the more items you must test to get comfortable. The same direction holds for assessed risk of material misstatement (higher risk → larger sample) and expected misstatement (higher expected error → larger sample). Population size matters much less than these three drivers.",
+  },
+  {
+    id: 134,
+    topic: "aud",
+    topicName: "AUD",
+    question:
+      "During an audit, the auditor finds a control deficiency that creates a reasonable possibility that a material misstatement will not be prevented or detected on a timely basis. This deficiency is a:",
+    options: [
+      "Deficiency — any control weakness gets this label.",
+      "Significant deficiency — it is important but not severe enough to matter.",
+      "Material weakness — the most severe category, which must be communicated in writing to management and those charged with governance.",
+      "Control risk, which is set at maximum and needs no communication.",
+    ],
+    answer: 2,
+    explanation:
+      "The trigger words are 'reasonable possibility' plus 'material misstatement' — that is the definition of a material weakness. A significant deficiency is less severe but still important enough to merit the attention of those charged with governance. A plain deficiency is the weakest category. Material weaknesses and significant deficiencies must be communicated in writing to management and those charged with governance.",
+  },
+  {
+    id: 135,
+    topic: "aud",
+    topicName: "AUD",
+    question:
+      "During fieldwork, an auditor uncovers evidence that the chief financial officer has been recording fictitious sales. The amounts are material. The auditor's first responsibility is to:",
+    options: [
+      "Report the matter to those charged with governance, such as the audit committee.",
+      "Tell the CFO privately and give the CFO a chance to fix it quietly.",
+      "Ignore it — detecting fraud is management's job, not the auditor's.",
+      "Issue an unmodified opinion, since the fraud was found before the report date.",
+    ],
+    answer: 0,
+    explanation:
+      "An audit provides reasonable assurance about material misstatement, including misstatement due to fraud — and fraud by senior management is exactly the case the auditor must escalate. Evidence of fraud involving management is communicated to those charged with governance (the audit committee), not to the person suspected of the fraud. The auditor then considers the effect on the opinion and whether the engagement can continue.",
+  },
+  // ---- FAR (136–140) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 136,
+    topic: "far",
+    topicName: "FAR",
+    question:
+      "A machine has a carrying amount of $500,000. Its undiscounted future cash flows are $420,000 and its fair value is $380,000. Under US GAAP, the impairment loss is:",
+    options: [
+      "$0 — the asset is not impaired because it still generates cash.",
+      "$80,000 — carrying amount less undiscounted cash flows.",
+      "$120,000 — carrying amount less fair value.",
+      "$420,000 — the full amount of the future cash flows.",
+    ],
+    answer: 2,
+    explanation:
+      "Impairment testing has two steps. Step 1, recoverability: compare carrying amount ($500,000) with undiscounted future cash flows ($420,000). Carrying amount is higher, so the asset fails the test and is impaired. Step 2, measurement: the loss is carrying amount less fair value = $500,000 − $380,000 = $120,000. The undiscounted cash flows are only used for the step-1 test, never for the loss itself.",
+  },
+  {
+    id: 137,
+    topic: "far",
+    topicName: "FAR",
+    question:
+      "A company's inventory has a cost of $60,000 and a net realisable value of $52,000. Under US GAAP, the company should:",
+    options: [
+      "Leave the inventory at $60,000 — cost is always the carrying amount.",
+      "Write the inventory down by $8,000 to its net realisable value.",
+      "Write the inventory up to $60,000 plus a profit margin.",
+      "Reclassify the inventory as a long-term asset.",
+    ],
+    answer: 1,
+    explanation:
+      "Inventory is carried at the lower of cost or net realisable value (NRV = estimated selling price less costs of completion, disposal, and transportation). Here NRV ($52,000) is below cost ($60,000), so the company records an $8,000 write-down, usually in cost of goods sold. The write-down is recognised in the period the value drops, not when the goods are sold.",
+  },
+  {
+    id: 138,
+    topic: "far",
+    topicName: "FAR",
+    question:
+      "A company reports net income of $500,000 and pays $50,000 of preferred dividends. The weighted-average number of common shares outstanding is 450,000. Basic earnings per share is:",
+    options: [
+      "$1.00.",
+      "$1.11.",
+      "$0.90.",
+      "$1.25.",
+    ],
+    answer: 0,
+    explanation:
+      "Basic EPS = (net income − preferred dividends) ÷ weighted-average common shares outstanding = ($500,000 − $50,000) ÷ 450,000 = $1.00. Preferred dividends are subtracted because those earnings belong to preferred shareholders, not common shareholders. $1.11 is the trap answer — it forgets to subtract the preferred dividends first.",
+  },
+  {
+    id: 139,
+    topic: "far",
+    topicName: "FAR",
+    question:
+      "A company depreciates its equipment on a straight-line basis for its books but uses accelerated depreciation for its tax return. In the early years of the equipment's life, this creates:",
+    options: [
+      "A deferred tax asset, because taxable income is higher than book income.",
+      "A deferred tax liability, because taxable income is lower now and will be higher later when book depreciation catches up.",
+      "No deferred tax — depreciation differences are permanent.",
+      "A current tax refund, because the company overpaid.",
+    ],
+    answer: 1,
+    explanation:
+      "Accelerated tax depreciation makes taxable income lower than book income in the early years — a taxable temporary difference. The tax saved now will be paid later, when tax depreciation runs out and book depreciation continues, so the company records a deferred tax liability (temporary difference × the enacted tax rate). A deferred tax asset arises from the opposite pattern — deductible temporary differences, such as warranty accruals.",
+  },
+  {
+    id: 140,
+    topic: "far",
+    topicName: "FAR",
+    question:
+      "Under US GAAP, which of the following is classified as a financing cash flow?",
+    options: [
+      "Interest paid on a loan.",
+      "Cash paid to purchase equipment.",
+      "Dividends paid to shareholders.",
+      "Cash collected from customers.",
+    ],
+    answer: 2,
+    explanation:
+      "Dividends paid are a financing activity — they are a return to the providers of capital. Interest paid is an operating activity under US GAAP (unlike IFRS, where it may be financing), cash paid for equipment is investing, and collections from customers are operating. The exam tests this US GAAP classification, so do not import the IFRS treatment.",
+  },
+  // ---- REG (141–145) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 141,
+    topic: "reg",
+    topicName: "REG",
+    question:
+      "A taxpayer receives a $25,000 cash gift from an aunt. How is the gift treated for federal income tax purposes for the recipient?",
+    options: [
+      "It is taxable as ordinary income.",
+      "It is excluded from the recipient's gross income.",
+      "It is taxed as a long-term capital gain.",
+      "It is taxable only to the extent it exceeds the annual gift-tax exclusion.",
+    ],
+    answer: 1,
+    explanation:
+      "Under Internal Revenue Code §102, gifts and bequests are excluded from the recipient's gross income — the recipient pays no income tax on the gift, whatever its size. The annual gift-tax exclusion is a limit on the donor's gift-tax exposure, not a threshold for the recipient's income tax. Income the gifted property later produces (such as interest) is taxable; the gift itself is not.",
+  },
+  {
+    id: 142,
+    topic: "reg",
+    topicName: "REG",
+    question:
+      "An individual taxpayer's tax required to be shown on the return is $100,000, and the taxpayer understates it by $12,000. The understatement is a substantial understatement, and the accuracy-related penalty that may apply is:",
+    options: [
+      "No penalty — the understatement is too small.",
+      "75% of the understatement, as a fraud penalty.",
+      "20% of the understatement, as an accuracy-related penalty.",
+      "5% per month, as a late-filing penalty.",
+    ],
+    answer: 2,
+    explanation:
+      "For an individual, a substantial understatement is the greater of $5,000 or 10% of the tax required — here 10% × $100,000 = $10,000, and the $12,000 understatement exceeds it. The accuracy-related penalty is 20% of the portion of the underpayment attributable to the understatement. The 75% penalty is for fraud, which requires intent to evade tax, and the 5%-per-month penalty is for late filing.",
+  },
+  {
+    id: 143,
+    topic: "reg",
+    topicName: "REG",
+    question:
+      "Two businesses orally agree to a sale of goods for $800. Under the Uniform Commercial Code, the agreement is generally:",
+    options: [
+      "Unenforceable — the UCC Statute of Frauds requires a writing for a sale of goods of $500 or more.",
+      "Enforceable — oral contracts for goods are always binding.",
+      "Enforceable only if the goods are delivered the same day.",
+      "Unenforceable — the UCC requires a writing for every sale, whatever the price.",
+    ],
+    answer: 0,
+    explanation:
+      "UCC §2-201 (the Statute of Frauds) requires a writing sufficient to indicate a contract for the sale of goods of $500 or more; without one, the contract is generally unenforceable. Narrow exceptions exist — for example, goods specially manufactured for the buyer, an admission in court, or partial payment or acceptance. Below $500, an oral contract for goods can be enforceable.",
+  },
+  {
+    id: 144,
+    topic: "reg",
+    topicName: "REG",
+    question:
+      "A partner receives a $30,000 guaranteed payment for services rendered to the partnership, determined without regard to partnership income. The payment is:",
+    options: [
+      "Ordinary income to the partner and deductible by the partnership in computing ordinary income.",
+      "A nontaxable distribution of partnership capital.",
+      "A long-term capital gain to the partner.",
+      "Taxable to the partner only when the partnership has income.",
+    ],
+    answer: 0,
+    explanation:
+      "Under §707(c), a guaranteed payment is treated as if made to a non-partner: it is ordinary income to the recipient (like salary) and is deductible by the partnership in computing its ordinary income. It is paid regardless of whether the partnership earns income — that 'without regard to income' feature is what makes it guaranteed, and what distinguishes it from a distributive share of profits.",
+  },
+  {
+    id: 145,
+    topic: "reg",
+    topicName: "REG",
+    question:
+      "A solvent taxpayer who is not in bankruptcy has $20,000 of credit-card debt forgiven by the lender. For federal income tax purposes, the forgiven debt is generally:",
+    options: [
+      "Included in gross income as cancellation-of-debt income.",
+      "Excluded from gross income — forgiven debt is never taxed.",
+      "Taxed as a capital gain.",
+      "Excluded because the amount is below $25,000.",
+    ],
+    answer: 0,
+    explanation:
+      "Under §61(a)(11), discharge of indebtedness is included in gross income — the borrower got $20,000 of value and never repaid it. The exclusions in §108 are narrow: debt discharged in a Title 11 bankruptcy case, debt of an insolvent taxpayer (to the extent of insolvency), qualified farm debt, and qualified real property business debt. A solvent taxpayer outside bankruptcy gets none of them.",
+  },
+  // ---- BAR (146–150) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 146,
+    topic: "bar",
+    topicName: "BAR",
+    question:
+      "A company sells a product for $80 per unit with variable costs of $50 per unit. Fixed costs are $240,000 per year. The break-even point in units is:",
+    options: [
+      "3,000 units.",
+      "8,000 units.",
+      "4,800 units.",
+      "12,000 units.",
+    ],
+    answer: 1,
+    explanation:
+      "Contribution margin per unit = $80 − $50 = $30. Break-even units = fixed costs ÷ contribution margin per unit = $240,000 ÷ $30 = 8,000 units. At 8,000 units the $240,000 of contribution exactly covers fixed costs. 3,000 units is the trap — it divides fixed costs by the selling price instead of by the contribution margin.",
+  },
+  {
+    id: 147,
+    topic: "bar",
+    topicName: "BAR",
+    question:
+      "A company can make a component in-house for $12 per unit, which includes $4 of allocated fixed overhead that will continue even if production stops. A supplier offers the component for $10 per unit. The correct decision is to:",
+    options: [
+      "Buy — $10 is less than the $12 in-house cost.",
+      "Make — sunk costs should always be included in the comparison.",
+      "Buy — fixed overhead is always a relevant cost.",
+      "Make — the $4 of fixed overhead continues either way, so the relevant cost of making is $8, which beats the supplier's $10.",
+    ],
+    answer: 3,
+    explanation:
+      "Only costs that differ between the alternatives are relevant. The $4 of allocated fixed overhead is unavoidable — it is incurred whether the company makes or buys — so it drops out of the comparison. The relevant cost of making is $12 − $4 = $8 per unit, which is $2 cheaper than buying. Comparing the full $12 with the $10 is the classic trap.",
+  },
+  {
+    id: 148,
+    topic: "bar",
+    topicName: "BAR",
+    question:
+      "In a balanced scorecard, the measure 'average hours of employee training per year' belongs to which perspective?",
+    options: [
+      "Financial perspective.",
+      "Customer perspective.",
+      "Internal business process perspective.",
+      "Learning and growth perspective.",
+    ],
+    answer: 3,
+    explanation:
+      "The balanced scorecard has four perspectives: financial (for example, return on investment), customer (customer satisfaction), internal business process (defect rate, cycle time), and learning and growth (employee training, skills, information systems). Training builds the capability that drives better processes, happier customers, and eventually better financial results — that cause-and-effect chain is the whole point of the scorecard.",
+  },
+  {
+    id: 149,
+    topic: "bar",
+    topicName: "BAR",
+    question:
+      "A company has current assets of $300,000 and current liabilities of $150,000, a current ratio of 2.0. It pays $50,000 of accounts payable with cash. The current ratio will:",
+    options: [
+      "Fall to 1.67.",
+      "Rise to 2.5.",
+      "Stay at 2.0.",
+      "Fall to 1.5.",
+    ],
+    answer: 1,
+    explanation:
+      "Paying the payable reduces both sides by $50,000: current assets fall to $250,000 and current liabilities fall to $100,000, so the ratio becomes $250,000 ÷ $100,000 = 2.5. When the current ratio is above 1.0, paying a current liability with cash raises the ratio, because the same dollar amount is a larger share of the smaller liabilities. If the ratio were below 1.0, the same payment would lower it.",
+  },
+  {
+    id: 150,
+    topic: "bar",
+    topicName: "BAR",
+    question:
+      "A US parent's foreign subsidiary uses the local currency (the euro) as its functional currency. The subsidiary's financial statements are translated into US dollars, and the resulting translation adjustment is reported in:",
+    options: [
+      "Other comprehensive income, as a cumulative translation adjustment.",
+      "Current-period net income.",
+      "Retained earnings, as a direct adjustment.",
+      "It is not reported anywhere — translation has no accounting effect.",
+    ],
+    answer: 0,
+    explanation:
+      "When the functional currency is the local currency, the current rate method applies: assets and liabilities at the current rate, income statement items at the average rate, and the plug — the cumulative translation adjustment — goes to other comprehensive income. If the functional currency were the US dollar instead, the temporal (remeasurement) method would apply and the gains and losses would hit net income. The exam tests exactly this fork.",
+  },
+  // ---- ISC (151–155) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 151,
+    topic: "isc",
+    topicName: "ISC",
+    question:
+      "Which of the following is a general IT control rather than an application control?",
+    options: [
+      "An input validation check that rejects invoice amounts over the approved limit.",
+      "A range check on the quantity field in a sales order.",
+      "A three-way match of purchase order, receiving report, and invoice.",
+      "Program change management — controls over moving code into production.",
+    ],
+    answer: 3,
+    explanation:
+      "General IT controls apply across the whole IT environment — program change management, access security, backup and recovery, and IT operations. Application controls apply to one application or process: input validations, range checks, and three-way matches. The distinction matters because a weak general control can undermine every application control that sits on top of it.",
+  },
+  {
+    id: 152,
+    topic: "isc",
+    topicName: "ISC",
+    question:
+      "In the COSO internal control framework, 'tone at the top' — integrity, ethical values, and management's operating style — is part of which component?",
+    options: [
+      "Risk assessment.",
+      "Control environment.",
+      "Monitoring activities.",
+      "Information and communication.",
+    ],
+    answer: 1,
+    explanation:
+      "COSO's five components are control environment, risk assessment, control activities, information and communication, and monitoring activities. The control environment is the foundation: integrity and ethical values, board oversight, organisational structure, and accountability. If the tone at the top is weak, the other four components rarely compensate — which is why auditors assess it first.",
+  },
+  {
+    id: 153,
+    topic: "isc",
+    topicName: "ISC",
+    question:
+      "An employee's password is stolen in a phishing attack. Which control most effectively prevents the attacker from using the stolen password to access the company's systems?",
+    options: [
+      "Requiring longer passwords.",
+      "A firewall at the network perimeter.",
+      "Antivirus software on every workstation.",
+      "Multi-factor authentication.",
+    ],
+    answer: 3,
+    explanation:
+      "Multi-factor authentication requires a second factor — something the user has (a phone or token) or is (a fingerprint) — in addition to the password. A stolen password alone is then useless to the attacker. Longer passwords, antivirus, and firewalls all help in other ways, but none of them stops a valid credential from being used by the wrong person.",
+  },
+  {
+    id: 154,
+    topic: "isc",
+    topicName: "ISC",
+    question:
+      "A bank is replacing its core transaction system and cannot afford any downtime or undetected errors during the switch. The safest conversion approach is:",
+    options: [
+      "Direct cutover (big bang) — switch everything over a single weekend.",
+      "Pilot conversion — switch one branch first.",
+      "Phased conversion — switch one module at a time.",
+      "Parallel conversion — run the old and new systems together and compare results before retiring the old one.",
+    ],
+    answer: 3,
+    explanation:
+      "Parallel conversion runs both systems side by side and compares their output; if the new system fails, the old one is still there. It is the safest approach and also the most expensive, since the organisation pays to run two systems. Direct cutover is the cheapest and the riskiest. Phased and pilot conversions limit the blast radius but do not give the same full-system comparison that parallel running does.",
+  },
+  {
+    id: 155,
+    topic: "isc",
+    topicName: "ISC",
+    question:
+      "An accountant who never works with payroll is given administrator access to the payroll system 'just in case'. Which principle does this violate?",
+    options: [
+      "Segregation of duties.",
+      "Compensating controls.",
+      "Defence in depth.",
+      "Least privilege — users should have only the access needed to do their jobs.",
+    ],
+    answer: 3,
+    explanation:
+      "Least privilege means every user gets the minimum access needed for their job — nothing more, and access is reviewed periodically. Giving payroll admin rights to someone who never touches payroll is excess privilege: it widens the damage if that account is compromised and invites errors. Segregation of duties is different — it splits a single transaction across people so no one person controls it end to end. Defence in depth is layering several controls so one failure does not expose the system.",
+  },
+  // ---- TCP (156–160) — added Nov 29, 2026: 5 → 10 ----
+  {
+    id: 156,
+    topic: "tcp",
+    topicName: "TCP",
+    question:
+      "A taxpayer realises a $12,000 long-term capital gain and a $5,000 short-term capital loss in the same year, with no other capital gains or losses. The net result is:",
+    options: [
+      "A $7,000 net long-term capital gain.",
+      "A $12,000 long-term gain and a $5,000 short-term loss, reported separately with no netting.",
+      "A $7,000 net short-term capital gain.",
+      "A $17,000 net capital gain.",
+    ],
+    answer: 0,
+    explanation:
+      "Capital gains and losses are netted: short-term against short-term, long-term against long-term, and then any net short-term position against any net long-term position. Here the $5,000 net short-term loss offsets part of the $12,000 net long-term gain, leaving a $7,000 net long-term capital gain — and the character follows the net position, so the $7,000 is taxed at long-term rates.",
+  },
+  {
+    id: 157,
+    topic: "tcp",
+    topicName: "TCP",
+    question:
+      "A taxpayer makes cash gifts to each of two adult children in the same year. How does the gift-tax annual exclusion apply?",
+    options: [
+      "One exclusion covers all gifts the taxpayer makes in the year, however many recipients there are.",
+      "The annual exclusion applies separately to each donee — each child's gift gets its own exclusion.",
+      "The annual exclusion applies only to gifts of property, not cash.",
+      "There is no annual exclusion for gifts to the taxpayer's own children.",
+    ],
+    answer: 1,
+    explanation:
+      "The annual exclusion is per donee, per year: a taxpayer can give up to the exclusion amount (indexed for inflation) to each recipient each year without using any lifetime exemption or filing a gift-tax return. Only the amount above the exclusion for a given donee counts against the lifetime exemption. Gifts to a spouse are covered separately by the unlimited marital deduction.",
+  },
+  {
+    id: 158,
+    topic: "tcp",
+    topicName: "TCP",
+    question:
+      "Which of the following would disqualify a corporation's S-corporation election?",
+    options: [
+      "Having 90 shareholders, all US individuals.",
+      "Having a shareholder who is a US resident individual.",
+      "Electing a calendar tax year.",
+      "Issuing a second class of stock with different distribution rights.",
+    ],
+    answer: 3,
+    explanation:
+      "An S-corporation may have only one class of stock — shares must carry identical rights to distributions and liquidation proceeds. A second class with different distribution rights breaks the election. The other choices are all permitted: the limit is 100 shareholders (90 is fine), and shareholders must be eligible persons, which includes US individuals. Corporations, partnerships, and nonresident aliens may not be S-corporation shareholders.",
+  },
+  {
+    id: 159,
+    topic: "tcp",
+    topicName: "TCP",
+    question:
+      "Which retirement account has no required minimum distributions for the owner during the owner's lifetime?",
+    options: [
+      "A traditional IRA.",
+      "A 401(k) plan.",
+      "A Roth IRA.",
+      "A SEP IRA.",
+    ],
+    answer: 2,
+    explanation:
+      "Owners of traditional IRAs, 401(k)s, and SEP IRAs must begin required minimum distributions by the required beginning date set by law — the trade-off for the upfront tax deduction. A Roth IRA owner has no required minimum distributions during their lifetime, because the contributions were already taxed. (Roth IRA beneficiaries, however, are generally subject to distribution rules.)",
+  },
+  {
+    id: 160,
+    topic: "tcp",
+    topicName: "TCP",
+    question:
+      "A taxpayer in the 22% marginal bracket is choosing between a $1,000 tax credit and a $1,000 tax deduction. The correct comparison is:",
+    options: [
+      "The deduction saves $1,000 and the credit saves $220.",
+      "The deduction saves more, because it also lowers adjusted gross income.",
+      "Both save exactly $1,000.",
+      "The credit saves $1,000 of tax; the deduction saves only $220 (22% × $1,000).",
+    ],
+    answer: 3,
+    explanation:
+      "A credit reduces the tax liability itself, dollar for dollar — a $1,000 credit saves $1,000. A deduction reduces taxable income, so it is worth only the taxpayer's marginal rate times the deduction: 22% × $1,000 = $220. That is why a credit is generally worth more than an equal-sized deduction, and why the exam asks you to compare them in dollars, not in labels.",
   },
 ];
 
