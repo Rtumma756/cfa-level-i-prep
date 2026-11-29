@@ -259,6 +259,12 @@ export default function Home() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
   const toastId = useRef(0);
+  // Reset progress uses a two-step in-app confirm (arm, then click again),
+  // not window.confirm: native dialogs are auto-dismissed by automated
+  // browsers and some in-app web views, which made the old button look
+  // inert — the confirm never returned true, so nothing was ever cleared.
+  const [resetArmed, setResetArmed] = useState(false);
+  const resetTimerRef = useRef<number | null>(null);
 
   const exam = root.exam;
   const cfg = EXAMS[exam];
@@ -421,6 +427,70 @@ export default function Home() {
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
   }
 
+  // Reset ALL exams to a genuinely fresh state: every track's full
+  // default (no discipline kept, no sections, no answers, no mocks), all
+  // in-memory session maps cleared so the current screen updates at once,
+  // and the stored keys removed (the persist effect then writes the fresh
+  // root). Reset is deliberately app-wide, not per-exam: a user clearing
+  // progress expects a clean start everywhere, not a stale track hiding
+  // behind the picker.
+  function resetProgress() {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    setResetArmed(false);
+    setRoot((r) => ({
+      exam: r.exam,
+      cfa: defaultExamState("cfa"),
+      cpa: defaultExamState("cpa"),
+      cism: defaultExamState("cism"),
+      cissp: defaultExamState("cissp"),
+    }));
+    setSelected({});
+    setRevealed({});
+    setQuizSelected({});
+    setQuizRevealed({});
+    setBiteReturn(null);
+    setMockQs(null);
+    setMockAnswers({});
+    setMockSeconds(0);
+    setMockDone(null);
+    setMockReview(false);
+    setDrillTopic(cfg.sections[0]?.id ?? "");
+    setDrillQs(null);
+    setDrillAnswers({});
+    setDrillDone(null);
+    setMixedQs(null);
+    setMixedAnswers({});
+    setMixedDone(null);
+    setFullQs(null);
+    setFullAnswers({});
+    setFullSession(1);
+    setFullSeconds(0);
+    setFullDone(null);
+    setFullSection("far");
+    setActiveTbs(null);
+    setTbsAnswers({});
+    setTbsDone(null);
+    setCardIndex(0);
+    setFlipped(false);
+    setActiveTopic(null);
+    setActiveBite(null);
+    setBiteFlipped(false);
+    setDailyQs(null);
+    setPracticeTopic("all");
+    setHoursInput("");
+    setView("journey");
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_KEY);
+    } catch {
+      /* storage unavailable */
+    }
+    toast("Progress reset. Fresh start — you have got this.");
+  }
+
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
@@ -434,6 +504,11 @@ export default function Home() {
 
   function switchExam(next: ExamId) {
     if (next === exam) return;
+    setResetArmed(false);
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
     setRoot((r) => ({ ...r, exam: next }));
     setView("journey");
     setActiveTopic(null);
@@ -1257,16 +1332,22 @@ export default function Home() {
               <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
             )}
             <button
-              className="btn btn-sm btn-outline-secondary w-100 mt-2 no-print"
+              className={`btn btn-sm w-100 mt-2 no-print ${resetArmed ? "btn-danger" : "btn-outline-secondary"}`}
               onClick={() => {
-                if (window.confirm("Reset all progress for this exam? This clears your sections, hours, practice, mocks, bites and flashcards.")) {
-                  update({ ...defaultExamState(exam), examWindowId: state.examWindowId, discipline: state.discipline, sectionOrder: state.sectionOrder });
-                  toast("Progress reset. Fresh start — you have got this.");
+                if (!resetArmed) {
+                  setResetArmed(true);
+                  if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+                  resetTimerRef.current = window.setTimeout(() => setResetArmed(false), 6000);
+                  return;
                 }
+                resetProgress();
               }}
             >
-              Reset progress
+              {resetArmed ? "Click again to confirm reset" : "Reset progress"}
             </button>
+            {resetArmed && (
+              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all four exams.</p>
+            )}
           </div>
         </aside>
 
