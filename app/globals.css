@@ -160,3 +160,9 @@ a { color: var(--cfa-primary); }
   body { background: #fff !important; color: #000 !important; }
   .card { box-shadow: none !important; break-inside: avoid; }
 }
+
+/* Dashboard area carousel: one area at a time, swipeable on mobile. */
+.area-carousel { touch-action: pan-y; }
+.area-carousel:focus-visible { outline: 2px solid var(--cfa-primary); outline-offset: 2px; }
+.area-dot { width: 12px; height: 12px; border-radius: 999px; border: 2px solid var(--cfa-primary); background: transparent; padding: 0; cursor: pointer; }
+.area-dot.active { background: var(--cfa-primary); }

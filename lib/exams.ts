@@ -44,6 +44,7 @@ export interface ExamConfig {
   mockBenchmark: number;
   benchmarkName: string;
   benchmarkNote: string;
+  syllabusLabel: string;
   sections: Topic[];
   questions: Question[];
   flashcards: Flashcard[];
@@ -98,6 +99,7 @@ export const CFA_CONFIG: ExamConfig = {
   targetHoursLabel: "~300",
   mockBenchmark: 70,
   benchmarkName: "70% prep benchmark",
+  syllabusLabel: "CFA Institute curriculum",
   benchmarkNote:
     "The 70% mock target used in this app is guidance from prep providers, not an official CFA Institute figure. CFA Institute does not publish a pass percentage; the minimum passing score is 1600 on the 1000–1900 scale.",
   sections: TOPICS,
@@ -158,6 +160,7 @@ export const CPA_CONFIG: ExamConfig = {
   targetHoursLabel: "~350–450",
   mockBenchmark: 75,
   benchmarkName: "75 passing score",
+  syllabusLabel: "AICPA Blueprint",
   benchmarkNote:
     "The passing score is 75 on a 0–99 scale — a scaled score, not a percentage of correct answers. This app's mock target of 75% correct is a practice yardstick only; it is not the same as the scaled passing score.",
   sections: CPA_SECTIONS,
@@ -185,7 +188,7 @@ export const CPA_CONFIG: ExamConfig = {
   mockPaceLabel: "20 questions at the real 90-second pace",
   endorsementLabel: "",
   endorsementSub: "",
-  registerAction: "Apply to your state Board of Accountancy — check the eligibility rules in the Exam guide first.",
+  registerAction: "Apply to your state Board of Accountancy.",
   hoursBlurb: "Prep providers estimate about 350–450 hours across the four sections.",
   notProductNote:
     "Not an AICPA or NASBA product. This app is an independent study aid — verify exam dates, fees, and rules with the AICPA / NASBA and your state board before registering.",
@@ -218,6 +221,7 @@ export const CISM_CONFIG: ExamConfig = {
   targetHoursLabel: "~120",
   mockBenchmark: 65,
   benchmarkName: "65% practice target",
+  syllabusLabel: "ISACA CISM outline",
   benchmarkNote:
     "The passing score is 450 on a 200–800 scaled score — a scaled score, not a percentage of correct answers. Prep providers estimate ~65–70% correct is needed; this app's 65% practice target is a study yardstick only, not the scaled passing score.",
   sections: CISM_SECTIONS,
@@ -245,7 +249,7 @@ export const CISM_CONFIG: ExamConfig = {
   mockPaceLabel: "20 questions at exam pace (~96 seconds each on the real exam)",
   endorsementLabel: "Endorsement — apply within 5 years",
   endorsementSub: "5 years' security management experience (waivers up to 2 years) · US$50 application fee",
-  registerAction: "Register for the exam with ISACA — check the eligibility rules in the Exam guide first.",
+  registerAction: "Register for the exam with ISACA.",
   hoursBlurb: "Prep providers estimate about 120 hours over 12 weeks — roughly 10 hours a week.",
   notProductNote:
     "Not an ISACA product. This app is an independent study aid — verify exam dates, fees, and rules at isaca.org before registering.",
@@ -278,6 +282,7 @@ export const CISSP_CONFIG: ExamConfig = {
   targetHoursLabel: "~120",
   mockBenchmark: 70,
   benchmarkName: "70% practice target",
+  syllabusLabel: "ISC2 CISSP outline",
   benchmarkNote:
     "The passing score is 700 on a 100–1,000 scaled score — a scaled score, not a percentage of correct answers. This app's 70% practice target is a study yardstick only; it is not the scaled passing score.",
   sections: CISSP_SECTIONS,
@@ -305,7 +310,7 @@ export const CISSP_CONFIG: ExamConfig = {
   mockPaceLabel: "20 questions at exam pace (about 72–108 seconds each on the real CAT exam)",
   endorsementLabel: "Endorsement — within 9 months",
   endorsementSub: "5 years' paid security work across 2+ domains · endorsed by an ISC2 member or ISC2",
-  registerAction: "Register for the exam with ISC2 — check the eligibility rules in the Exam guide first.",
+  registerAction: "Register for the exam with ISC2.",
   hoursBlurb: "Prep providers estimate about 120 hours over 12 weeks — roughly 10 hours a week.",
   notProductNote:
     "Not an ISC2 product. This app is an independent study aid — verify exam dates, fees, and rules at isc2.org before registering.",

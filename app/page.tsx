@@ -8,7 +8,7 @@ import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 
 type View =
-  | "journey"
+  | "dashboard"
   | "plan"
   | "guides"
   | "bites"
@@ -25,7 +25,8 @@ interface MockResult {
   score: number;
   total: number;
   pct: number;
-  kind: "timed" | "mixed" | "full";
+  kind: "timed" | "mixed" | "full" | "external";
+  provider?: string;
 }
 
 interface FlashState {
@@ -57,7 +58,7 @@ interface ExamState {
   practiceAnswered: number;
   // Every practice question answered anywhere: bank + daily quiz + drill
   // + mixed set + timed mock + full mock + TBS parts. Used by the
-  // "Weak-area drills" milestone, which counts practice generally.
+  // "Weak-area drills" counts practice generally.
   attemptsAnswered: number;
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
@@ -125,7 +126,7 @@ const DEFAULT_ROOT: RootState = {
 };
 
 const NAV: { id: View; label: string; icon: string }[] = [
-  { id: "journey", label: "Journey roadmap", icon: "◉" },
+  { id: "dashboard", label: "Dashboard", icon: "⌂" },
   { id: "plan", label: "Study plan", icon: "▦" },
   { id: "guides", label: "Guides", icon: "▤" },
   { id: "bites", label: "Bite-size lessons", icon: "◐" },
@@ -219,12 +220,6 @@ function SecurityGuide({ facts, sections }: { facts: SecurityFacts | null; secti
         </div>
         <div className="col-md-6">
           <div className="card p-3 h-100">
-            <h3 className="h5">Eligibility — how to start</h3>
-            <p className="mb-0">{facts.eligibility}</p>
-          </div>
-        </div>
-        <div className="col-md-6">
-          <div className="card p-3 h-100">
             <h3 className="h5">After you pass — endorsement</h3>
             <p className="mb-0">{facts.endorsement}</p>
           </div>
@@ -255,7 +250,8 @@ function SecurityGuide({ facts, sections }: { facts: SecurityFacts | null; secti
 export default function Home() {
   const [root, setRoot] = useState<RootState>(DEFAULT_ROOT);
   const [loaded, setLoaded] = useState(false);
-  const [view, setView] = useState<View>("journey");
+  const [view, setView] = useState<View>("dashboard");
+  const [areaIdx, setAreaIdx] = useState(0);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
   const toastId = useRef(0);
@@ -481,7 +477,7 @@ export default function Home() {
     setDailyQs(null);
     setPracticeTopic("all");
     setHoursInput("");
-    setView("journey");
+    setView("dashboard");
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_KEY);
@@ -502,6 +498,41 @@ export default function Home() {
     }
   }
 
+  // External mocks — scores from mock tests taken on a provider's own
+  // site (Kaplan Schweser, UWorld, AnalystPrep, ...). Logged here, they
+  // feed readiness the same way in-app mocks do, and are always labelled
+  // External so nobody mistakes them for an in-app result.
+  const [extProvider, setExtProvider] = useState("");
+  const [extScore, setExtScore] = useState("");
+  const [extDate, setExtDate] = useState("");
+  const externalMocks = state.mockResults.filter((m) => m.kind === "external");
+
+  function logExternalMock() {
+    const pct = Math.round(Number(extScore));
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      toast("Enter a score between 0 and 100 to log an external mock.");
+      return;
+    }
+    const provider = extProvider || cfg.providers[0]?.name || "Other";
+    const date = extDate || new Date().toISOString().slice(0, 10);
+    const result: MockResult = { date, score: pct, total: 100, pct, kind: "external", provider };
+    update({ mockResults: [...state.mockResults, result] });
+    setExtScore("");
+    setExtDate("");
+    toast(`External mock logged — ${provider} ${pct}%. It now counts toward your readiness.`);
+  }
+
+  function removeExternalMock(idx: number) {
+    let seen = -1;
+    const next = state.mockResults.filter((m) => {
+      if (m.kind !== "external") return true;
+      seen += 1;
+      return seen !== idx;
+    });
+    update({ mockResults: next });
+    toast("External mock removed.");
+  }
+
   function switchExam(next: ExamId) {
     if (next === exam) return;
     setResetArmed(false);
@@ -510,7 +541,8 @@ export default function Home() {
       resetTimerRef.current = null;
     }
     setRoot((r) => ({ ...r, exam: next }));
-    setView("journey");
+    setView("dashboard");
+    setAreaIdx(0);
     setActiveTopic(null);
     setActiveBite(null);
     setDailyQs(null);
@@ -568,12 +600,12 @@ export default function Home() {
   const bestTimed = bestMock("timed");
   const bestMixed = bestMock("mixed");
   const bestFull = bestMock("full");
+  const bestExternal = bestMock("external");
   // A mixed set is a practice set, not a mock exam: it never counts
   // toward the mock tally or the readiness Mock component. Only timed
   // mocks and the full simulation do.
-  const bestAnyMock = Math.max(bestTimed, bestFull);
-  const mockExamsTaken = state.mockResults.filter((m) => m.kind === "timed" || m.kind === "full").length;
-  const firstRealMock = state.mockResults.find((m) => m.kind === "timed" || m.kind === "full");
+  const bestAnyMock = Math.max(bestTimed, bestFull, bestExternal);
+  const mockExamsTaken = state.mockResults.filter((m) => m.kind === "timed" || m.kind === "full" || m.kind === "external").length;
 
   const readiness = Math.round(
     coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
@@ -624,6 +656,172 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.topicsDone, state.practice, exam]);
 
+  // ---- coverage & area carousel (dashboard) ----
+  // Areas the candidate actually takes (CPA: 3 Core + chosen Discipline).
+  const areaList = takenSectionIds
+    .map((id) => cfg.sections.find((s) => s.id === id))
+    .filter((s): s is Topic => !!s);
+
+  const questionsByTopic = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const q of cfg.questions) out[q.topic] = (out[q.topic] ?? 0) + 1;
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam]);
+
+  const answeredByTopic = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const q of cfg.questions) {
+      if (state.practice[String(q.id)] !== undefined) out[q.topic] = (out[q.topic] ?? 0) + 1;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.practice, exam]);
+
+  const bitesByTopic = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const b of cfg.bites) out[b.sectionId] = (out[b.sectionId] ?? 0) + 1;
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam]);
+
+  const bitesDoneByTopic = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const b of cfg.bites) {
+      if (state.bitesDone[b.id]) out[b.sectionId] = (out[b.sectionId] ?? 0) + 1;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.bitesDone, exam]);
+
+  // Completion per area: 50 points for the guide, 50 for the practice
+  // questions answered in that area (completion, not accuracy — that is
+  // what the readiness score already measures).
+  function areaCompletion(tid: string): number {
+    const guide = state.topicsDone[tid] ? 50 : 0;
+    const total = questionsByTopic[tid] ?? 0;
+    const answered = answeredByTopic[tid] ?? 0;
+    const qPts = total > 0 ? Math.round((answered / total) * 50) : 0;
+    return guide + qPts;
+  }
+
+  const coveragePct =
+    areaList.length > 0
+      ? Math.round(areaList.reduce((sum, t) => sum + areaCompletion(t.id), 0) / areaList.length)
+      : 0;
+
+  // Carousel controls: buttons, dots, touch swipe, arrow keys.
+  const touchXRef = useRef<number | null>(null);
+  const nextArea = () => setAreaIdx((i) => Math.min(i + 1, Math.max(areaList.length - 1, 0)));
+  const prevArea = () => setAreaIdx((i) => Math.max(i - 1, 0));
+  function onAreaTouchStart(e: React.TouchEvent) {
+    touchXRef.current = e.touches[0].clientX;
+  }
+  function onAreaTouchEnd(e: React.TouchEvent) {
+    if (touchXRef.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchXRef.current;
+    touchXRef.current = null;
+    if (Math.abs(dx) < 50) return;
+    if (dx < 0) nextArea();
+    else prevArea();
+  }
+  function onAreaKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      nextArea();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prevArea();
+    }
+  }
+
+  // One area card: completion + readiness, what remains, what to do next.
+  function renderAreaCard(t: Topic) {
+    const comp = areaCompletion(t.id);
+    const r = topicReadiness(t.id);
+    const totalQ = questionsByTopic[t.id] ?? 0;
+    const answeredQ = answeredByTopic[t.id] ?? 0;
+    const totalB = bitesByTopic[t.id] ?? 0;
+    const doneB = bitesDoneByTopic[t.id] ?? 0;
+    const guideDone = !!state.topicsDone[t.id];
+    const passed = exam === "cpa" && !!state.sectionsPassed[t.id];
+    const nextStep = passed
+      ? `Passed ${state.sectionsPassed[t.id]} — move on to the next ${cfg.sectionLabel.toLowerCase()}.`
+      : !guideDone
+        ? "Read the guide first — it is half the readiness for this area."
+        : answeredQ < totalQ
+          ? `Answer the remaining ${totalQ - answeredQ} practice question${totalQ - answeredQ === 1 ? "" : "s"}.`
+          : r < 80
+            ? "Drill the weak spots, then take a timed mock."
+            : "Strong area — keep it warm with a mixed set.";
+    return (
+      <div>
+        <div className="d-flex flex-wrap gap-2 align-items-center">
+          <h3 className="h4 mb-0">{t.name}</h3>
+          <span className="badge text-bg-primary">{t.weight}</span>
+          <span className="badge badge-soft">{t.questions}</span>
+          <span className="badge badge-soft">{t.hours}</span>
+          {passed && <span className="badge text-bg-success">Passed {state.sectionsPassed[t.id]} 🎉</span>}
+        </div>
+        <p className="small text-muted mt-2 mb-3">{t.weightNote}</p>
+        <div className="row g-3">
+          <div className="col-md-6">
+            <div className="d-flex justify-content-between small">
+              <span>Completion</span>
+              <strong>{comp}%</strong>
+            </div>
+            <div className="progress progress-tall" role="progressbar" aria-valuenow={comp} aria-valuemin={0} aria-valuemax={100}>
+              <div
+                className={`progress-bar ${comp >= 80 ? "bg-success" : comp >= 50 ? "bg-primary" : comp > 0 ? "bg-warning" : "bg-secondary"}`}
+                style={{ width: `${comp}%` }}
+              />
+            </div>
+            <small className="text-muted">
+              Guide {guideDone ? "complete ✓" : "not read yet"} · {answeredQ} of {totalQ} practice questions answered · {doneB} of {totalB} bite-size lessons done
+            </small>
+          </div>
+          <div className="col-md-6">
+            <div className="d-flex justify-content-between small">
+              <span>Readiness</span>
+              <strong>{r}%</strong>
+            </div>
+            <div className="progress progress-tall" role="progressbar" aria-valuenow={r} aria-valuemin={0} aria-valuemax={100}>
+              <div
+                className={`progress-bar ${r >= 80 ? "bg-success" : r >= 50 ? "bg-primary" : r > 0 ? "bg-warning" : "bg-secondary"}`}
+                style={{ width: `${r}%` }}
+              />
+            </div>
+            <small className="text-muted">
+              50 points for the guide, 50 for practice accuracy on this {cfg.sectionLabel.toLowerCase()}.
+            </small>
+          </div>
+        </div>
+        <div className="alert alert-info mt-3 mb-3 py-2">
+          <strong>Next:</strong> {nextStep}
+        </div>
+        <div className="d-flex flex-wrap gap-2 no-print">
+          <button className="btn btn-primary btn-sm" onClick={() => { setActiveTopic(t.id); setView("guides"); }}>
+            Open guide →
+          </button>
+          <button className="btn btn-outline-primary btn-sm" onClick={() => { setPracticeTopic(t.id); setView("practice"); }}>
+            Practise {t.short} questions →
+          </button>
+          <button className="btn btn-outline-primary btn-sm" onClick={() => setView("bites")}>
+            Bite-size lessons →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Official syllabus topic for a question: the exam's own topic list
+  // (CFA Institute curriculum topics, AICPA Blueprint areas, ISACA/ISC2
+  // domains). Audit Nov 29, 2026: every bank question maps to one —
+  // 0 unmapped (CFA 50, CPA 30, CISM 20, CISSP 40).
+  function syllabusTopicName(q: Question): string {
+    return cfg.sections.find((s) => s.id === q.topic)?.name ?? q.topicName;
+  }
+
   // ---- ladder ----
   const drillPassedCount = Object.values(state.drill).filter((d) => d.passed).length;
   // Drills passed on the sections the candidate actually takes (for CPA:
@@ -640,74 +838,6 @@ export default function Home() {
     full: timedPassed,
   };
 
-  // ---- journey milestones ----
-  interface Milestone {
-    label: string;
-    sub: string;
-    done: boolean;
-    date?: string;
-    locked: boolean;
-  }
-  const milestones: Milestone[] = useMemo(() => {
-    if (exam === "cpa") {
-      const order = [...state.sectionOrder];
-      if (state.discipline) order.push(state.discipline);
-      const board = getStateBoard(state.stateBoardId);
-      const pathway = board.pathways.find((p) => p.id === state.pathway);
-      const list: Milestone[] = [
-        { label: "Applied to my state board", sub: `Application + education evaluation with the ${board.boardName}`, done: state.enrolled, locked: false },
-        { label: "Eligibility confirmed — NTS received", sub: "NASBA issues the Notice to Schedule; book at Prometric", done: state.nts, locked: false },
-        { label: "Study plan set", sub: "Section order picked and weekly hours chosen", done: state.planSet, locked: false },
-      ];
-      if (!state.discipline) {
-        list.push({ label: "Choose a Discipline", sub: "BAR, ISC or TCP — compare them in the Section guides", done: false, locked: false });
-      }
-      for (const sid of order) {
-        const s = cfg.sections.find((x) => x.id === sid);
-        if (!s) continue;
-        list.push({
-          label: `Pass ${s.short}`,
-          sub: `${s.name} · ${s.hours}`,
-          done: !!state.sectionsPassed[sid],
-          date: state.sectionsPassed[sid],
-          locked: false,
-        });
-      }
-      list.push(
-        { label: "Ethics exam done", sub: board.id === "wa" ? "8-hour AICPA ethics course, 90% or better — required in Washington before licensure" : "Required by many states before licensure", done: state.ethicsDone, locked: false },
-        { label: "Licensed CPA", sub: pathway ? `Experience: ${pathway.experience} · licence application filed` : board.pathways.length > 1 ? "Pick your licensure pathway below, then document your experience" : "Experience documented, licence application filed", done: false, locked: true }
-      );
-      return list;
-    }
-    const list: Milestone[] = [
-      { label: cfg.enrollLabel, sub: cfg.enrollSub, done: state.enrolled, locked: false },
-      { label: "Study plan set", sub: exam === "cfa" ? "Window picked and weekly hours chosen" : "12-week plan picked and weekly hours chosen", done: state.planSet, locked: false },
-    ];
-    for (const t of cfg.sections) {
-      list.push({
-        label: `Complete ${t.short}`,
-        sub: `${t.weight} of the exam · ${t.hours}`,
-        done: !!state.topicsDone[t.id],
-        date: state.topicsDone[t.id],
-        locked: false,
-      });
-    }
-    list.push(
-      { label: "First mock exam", sub: cfg.mockPaceLabel, done: !!firstRealMock, date: firstRealMock?.date, locked: false },
-      { label: "Weak-area drills", sub: "Answer at least 15 practice questions", done: state.attemptsAnswered >= 15, locked: false },
-      { label: "Final mock exam", sub: `A second timed mock, at or above the ${cfg.benchmarkName}`, done: state.mockResults.filter((m) => m.kind === "timed").length >= 2, date: state.mockResults.filter((m) => m.kind === "timed")[1]?.date, locked: false },
-      { label: "Exam day", sub: exam === "cfa" ? `${examWindow.label} · ${examWindow.dates} · Prometric centre` : cfg.examDaySub, done: false, locked: daysToExam > 0 }
-    );
-    if (cfg.endorsementLabel) {
-      list.push({ label: cfg.endorsementLabel, sub: cfg.endorsementSub, done: false, locked: true });
-    }
-    return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, exam, examWindow, daysToExam]);
-
-  const doneMilestones = milestones.filter((m) => m.done).length;
-  const journeyPct = Math.round((doneMilestones / milestones.length) * 100);
-  const youAreHere = milestones.findIndex((m) => !m.done);
 
   // CPA credit clock — length comes from the selected state board
   // (Washington: 36 months; most other states: 30).
@@ -1171,7 +1301,7 @@ export default function Home() {
 
   const nextActions: string[] = [];
   if (!state.enrolled) nextActions.push(cfg.registerAction);
-  if (exam === "cpa" && !state.nts) nextActions.push("Once your board approves you, NASBA issues your Notice to Schedule — mark it received on the journey roadmap.");
+  if (exam === "cpa" && !state.nts) nextActions.push("Once your board approves you, NASBA issues your Notice to Schedule — mark it received in your study plan.");
   if (exam === "cpa" && !state.discipline) nextActions.push("Choose your Discipline (BAR, ISC or TCP) — compare them in the Section guides and pick the one after its Core section.");
   if (!state.planSet) nextActions.push("Set your study plan: pick a window and weekly hours, then follow the week-by-week schedule.");
   if (weakestTopics.length && weakestTopics[0].r < 100)
@@ -1191,6 +1321,13 @@ export default function Home() {
   useEffect(() => {
     if (activeTopic) guideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeTopic]);
+
+  // Keep the dashboard carousel on a valid area when the track or the
+  // taken-section list changes (e.g. a Discipline is chosen).
+  useEffect(() => {
+    setAreaIdx((i) => Math.min(i, Math.max(areaList.length - 1, 0)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaList.length, exam]);
 
   // When a bite's Drill button starts a drill, bring the drill into view
   // on the Practice page instead of leaving the user at the top of it.
@@ -1227,7 +1364,10 @@ export default function Home() {
     return (
       <div key={q.id} className="card p-3 mb-3">
         <p className="mb-2">
-          <strong>Q{qi + 1}.</strong> <span className="badge badge-soft ms-1">{q.topicName}</span>
+          <strong>Q{qi + 1}.</strong>{" "}
+          <span className="badge badge-soft ms-1" title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
+            Syllabus: {syllabusTopicName(q)}
+          </span>
         </p>
         <p>{q.question}</p>
         <div className="d-grid gap-2">
@@ -1270,7 +1410,7 @@ export default function Home() {
     <div className="container-fluid p-0">
       <div className="row g-0">
         {/* Sidebar */}
-        <aside className="col-lg-3 col-xl-2 sidebar p-3 no-print">
+        <aside className="col-lg-3 col-xl-2 sidebar p-3 no-print order-2 order-lg-1">
           <div className="d-flex align-items-center gap-2 mb-1">
             <span className="fs-3" aria-hidden="true">🎓</span>
             <div>
@@ -1306,11 +1446,11 @@ export default function Home() {
           </nav>
           <div className="card mt-3 p-3">
             <div className="d-flex justify-content-between small">
-              <span>Journey</span>
-              <strong>{journeyPct}%</strong>
+              <span>Coverage</span>
+              <strong>{coveragePct}%</strong>
             </div>
-            <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={journeyPct} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-bar" style={{ width: `${journeyPct}%` }} />
+            <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={coveragePct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="progress-bar" style={{ width: `${coveragePct}%` }} />
             </div>
             <div className="d-flex justify-content-between small mt-2">
               <span>Readiness</span>
@@ -1352,7 +1492,7 @@ export default function Home() {
         </aside>
 
         {/* Main */}
-        <main className="col-lg-9 col-xl-10 p-3 p-md-4">
+        <main className="col-lg-9 col-xl-10 p-3 p-md-4 order-1 order-lg-2">
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 no-print">
             <div>
               <h1 className="h4 mb-0">{NAV.find((n) => n.id === view)?.id === "guides" ? cfg.guideLabel : NAV.find((n) => n.id === view)?.id === "formulas" ? cfg.formulaLabel : NAV.find((n) => n.id === view)?.label}</h1>
@@ -1402,273 +1542,90 @@ export default function Home() {
             </div>
           </div>
 
-          {/* ============ JOURNEY ============ */}
-          {view === "journey" && (
+          {/* ============ DASHBOARD ============ */}
+          {view === "dashboard" && (
             <div>
-              <div className="hero p-4 mb-3">
-                <h2 className="h3">Your journey to {cfg.journeyDestination}</h2>
-                <p className="mb-3">
-                  {exam === "cfa"
-                    ? state.enrolled
-                      ? `You are registered for ${examWindow.label} (${examWindow.dates}) — ${daysToExam >= 0 ? `${daysToExam} days to go` : "the window has passed"}. One steady step at a time.`
-                      : "You have not enrolled yet — and that is fine. Pick a window, set your plan, and take the first step this week."
-                    : exam === "cpa"
-                      ? state.enrolled
-                        ? `You have applied to the ${stateBoard?.boardName ?? "state board"}${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
-                        : `You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week.`
-                      : state.enrolled
-                        ? "You are registered — now work the plan, one domain at a time. Year-round scheduling means you book when you are ready, not when a window opens."
-                        : "You have not registered yet — and that is fine. Set your 12-week plan, and take the first step this week."}
-                </p>
-                <div className="row g-3">
-                  <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{journeyPct}%</div>
-                    <small>journey complete</small>
+              <div className="row g-3 mb-3">
+                <div className="col-md-5">
+                  <div className="card p-4 text-center h-100">
+                    <h2 className="h5">Coverage — {cfg.name}</h2>
+                    {donut(coveragePct, 170)}
+                    <p className="small text-muted mb-0 mt-2">
+                      {takenDoneCount} of {takenSectionIds.length} {cfg.sectionsLabel} guides complete · {practiceTotal} practice questions answered
+                    </p>
                   </div>
-                  <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{Math.round(state.hoursLogged)} / {cfg.targetHoursLabel}</div>
-                    <small>study hours logged</small>
-                  </div>
-                  <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{takenDoneCount} / {takenSectionIds.length}</div>
-                    <small>{cfg.sectionsLabel} complete</small>
-                  </div>
-                  <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{mockExamsTaken}</div>
-                    <small>mock exams taken</small>
+                </div>
+                <div className="col-md-7">
+                  <div className="card p-4 h-100">
+                    <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                      <h2 className="h5 mb-0">Overall readiness</h2>
+                      <span className={`badge text-bg-${verdict.cls} fs-6`}>{readiness}/100 · {verdict.label}</span>
+                    </div>
+                    <p className="mt-2 mb-3">{verdict.text}</p>
+                    <div className="row g-2 text-center">
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">{Math.round(state.hoursLogged)} / {cfg.targetHoursLabel}</div>
+                        <small className="text-muted">study hours</small>
+                      </div>
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">{mockExamsTaken}</div>
+                        <small className="text-muted">mock exams taken</small>
+                      </div>
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">{bestAnyMock > 0 ? `${bestAnyMock}%` : "—"}</div>
+                        <small className="text-muted">best mock{bestExternal > 0 ? " (incl. external)" : ""}</small>
+                      </div>
+                    </div>
+                    <p className="small text-muted mt-3 mb-0">
+                      {exam === "cfa"
+                        ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
+                        : exam === "cpa"
+                          ? creditDaysLeft
+                            ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
+                            : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`
+                          : "Year-round scheduling — book when your readiness is 80+."}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="row g-3">
-                <div className="col-md-7">
-                  <div className="card p-3 mb-3">
-                    <h3 className="h5">Your roadmap</h3>
-                    <p className="small text-muted">
-                      {youAreHere >= 0
-                        ? `You are here: ${milestones[youAreHere].label}. ${milestones.length - doneMilestones} milestone${milestones.length - doneMilestones === 1 ? "" : "s"} to go.`
-                        : "Every milestone is done — exam day is yours."}
-                    </p>
-                    <div>
-                      {milestones.map((m, i) => (
-                        <div key={i} className="d-flex gap-2">
-                          <div className="d-flex flex-column align-items-center">
-                            <span className={`milestone-dot ${m.done ? "done" : i === youAreHere ? "now" : ""}`}>
-                              {m.done ? "✓" : i === youAreHere ? "▶" : i + 1}
-                            </span>
-                            {i < milestones.length - 1 && <span className={`milestone-line ${m.done ? "done" : ""}`} />}
-                          </div>
-                          <div className="pb-3">
-                            <div className="fw-semibold">
-                              {m.label}
-                              {i === youAreHere && <span className="badge text-bg-warning ms-2">You are here</span>}
-                              {m.locked && <span className="badge badge-soft ms-2">Locked until exam day</span>}
-                            </div>
-                            <div className="small text-muted">
-                              {m.sub}
-                              {m.date ? ` · reached ${m.date}` : ""}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Test ladder on the roadmap */}
-                  <div className="card p-3 mb-3">
-                    <h3 className="h5">Progressive test ladder</h3>
-                    <p className="small text-muted">Climb one rung at a time — each rung unlocks when the one below it is passed.</p>
-                    {[
-                      { n: 1, name: "Topic drill", detail: `5 questions per ${cfg.sectionLabel.toLowerCase()} · pass at ${DRILL_PASS}%`, done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} ${cfg.sectionsLabel} passed`, unlocked: ladderUnlocked.drill },
-                      { n: 2, name: "Mixed set", detail: `20 questions across all ${cfg.sectionsLabel} · pass at the ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
-                      { n: 3, name: "Timed mock", detail: `20 questions, 90 seconds each · pass at the ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
-                      { n: 4, name: cfg.fullMockJourneyName, detail: cfg.fullMockJourneyDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
-                    ].map((r) => (
-                      <div key={r.n} className="d-flex gap-2 align-items-start mb-2">
-                        <span className={`milestone-dot ${r.done ? "done" : ""}`}>{r.done ? "✓" : r.n}</span>
-                        <div className="flex-grow-1">
-                          <div className="fw-semibold">
-                            Rung {r.n} — {r.name}
-                            {!r.unlocked && <span className="badge badge-soft ms-2">Locked — pass the rung below first</span>}
-                          </div>
-                          <div className="small text-muted">{r.detail} · {r.status}</div>
-                        </div>
-                      </div>
-                    ))}
-                    <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("practice")}>
-                      Open the practice ladder →
-                    </button>
-                  </div>
-
-                  {exam === "cpa" && (
-                    <div className="card p-3 mb-3">
-                      <h3 className="h5">Choose your Discipline</h3>
-                      <p className="small text-muted">Pick one — it builds on the Core section listed, so take that Core section first.</p>
-                      {DISCIPLINES.map((d) => (
-                        <div key={d.id} className={`border rounded p-3 mb-2 ${state.discipline === d.id ? "border-primary" : ""}`}>
-                          <div className="d-flex justify-content-between align-items-start gap-2">
-                            <div>
-                              <strong>{d.short} — {d.name}</strong>
-                              <div className="small text-muted">{d.buildsOn} · Pass rate {d.passRate}</div>
-                              <div className="small mt-1"><strong>Suits:</strong> {d.suits}</div>
-                              <div className="small"><strong>Watch out:</strong> {d.watchOut}</div>
-                            </div>
-                            <button
-                              className={`btn btn-sm ${state.discipline === d.id ? "btn-primary" : "btn-outline-primary"}`}
-                              onClick={() => { update({ discipline: d.id }); toast(`${d.short} chosen — ${d.buildsOn.split("—")[1]?.trim() ?? d.buildsOn}.`); }}
-                            >
-                              {state.discipline === d.id ? "Chosen ✓" : "Choose"}
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {exam === "cpa" && stateBoard && (
-                    <div className="card p-3 mb-3">
-                      <h3 className="h5">My state board — {stateBoard.name}</h3>
-                      <p className="small text-muted">CPA licensure rules are set by your state board, not by the AICPA. Pick your board and the journey, the credit clock and the exam guide follow its rules. Facts verified Nov 28, 2026 — confirm with the board before you apply.</p>
-                      <label className="form-label" htmlFor="state-board">State board</label>
-                      <select
-                        id="state-board"
-                        className="form-select mb-3"
-                        value={state.stateBoardId}
-                        onChange={(e) => update({ stateBoardId: e.target.value, pathway: "" })}
-                      >
-                        {STATE_BOARDS.map((b) => (
-                          <option key={b.id} value={b.id}>{b.name}</option>
-                        ))}
-                      </select>
-                      <p className="small mb-1"><strong>{stateBoard.boardName}</strong></p>
-                      <h4 className="h6 mt-3">To sit for the exam — {stateBoard.sitHours}</h4>
-                      <ul className="small mb-2">
-                        {stateBoard.sitPoints.map((p, i) => (
-                          <li key={i}>{p}</li>
-                        ))}
-                      </ul>
-                      <p className="small text-muted">{stateBoard.sitNote}</p>
-                      {stateBoard.pathways.length > 1 ? (
-                        <>
-                          <h4 className="h6 mt-3">Licensure pathways — pick yours</h4>
-                          <p className="small text-muted">{stateBoard.id === "wa" ? "Washington offers three routes to a licence (since Nov 20, 2025). " : ""}Your choice sets the experience shown on your journey.</p>
-                          {stateBoard.pathways.map((p) => (
-                            <div key={p.id} className={`border rounded p-3 mb-2 ${state.pathway === p.id ? "border-primary" : ""}`}>
-                              <div className="d-flex justify-content-between align-items-start gap-2">
-                                <div>
-                                  <strong>{p.label}</strong>
-                                  <div className="small text-muted">{p.education}</div>
-                                  <div className="small mt-1"><strong>Experience:</strong> {p.experience}</div>
-                                  {p.note && <div className="small text-muted">{p.note}</div>}
-                                </div>
-                                <button
-                                  className={`btn btn-sm ${state.pathway === p.id ? "btn-primary" : "btn-outline-primary"}`}
-                                  onClick={() => { update({ pathway: p.id }); toast(`${p.label} chosen — experience requirement: ${p.experience}.`); }}
-                                >
-                                  {state.pathway === p.id ? "Chosen ✓" : "Choose"}
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </>
-                      ) : (
-                        <p className="small text-muted mt-3">{stateBoard.pathwayNote}</p>
-                      )}
-                      <h4 className="h6 mt-3">Credit window — {stateBoard.creditMonths} months</h4>
-                      <p className="small mb-2">{stateBoard.creditNote}</p>
-                      <h4 className="h6">Ethics</h4>
-                      <p className="small mb-2">{stateBoard.ethics}</p>
-                      <h4 className="h6">Experience</h4>
-                      <p className="small mb-2">{stateBoard.experienceNote}</p>
-                      <h4 className="h6">Keeping the licence</h4>
-                      <p className="small mb-2">{stateBoard.cpe}</p>
-                      {stateBoard.quirks.length > 0 && (
-                        <>
-                          <h4 className="h6">Good to know</h4>
-                          <ul className="small mb-2">
-                            {stateBoard.quirks.map((q, i) => (
-                              <li key={i}>{q}</li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
-                      <p className="small text-muted mb-0">{stateBoard.feeNote}</p>
-                    </div>
-                  )}
+              {/* Area carousel — one area at a time, no long scroll */}
+              <div className="card p-3 p-md-4">
+                <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                  <h2 className="h5 mb-0">
+                    {areaList.length > 0 ? `${areaList[areaIdx]?.name ?? ""} — ${areaIdx + 1} of ${areaList.length}` : "No areas yet"}
+                  </h2>
+                  <span className="small text-muted">Swipe on mobile, or use Next →</span>
                 </div>
-                <div className="col-md-5">
-                  <div className="card p-3 mb-3">
-                    <h3 className="h5">What is left</h3>
-                    <ul className="mb-0">
-                      <li>{takenSectionIds.length - takenDoneCount} {cfg.sectionsLabel} remaining</li>
-                      <li>{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length)} timed mock{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length) === 1 ? "" : "s"} remaining (first + final)</li>
-                      <li>{Math.max(0, TARGET_HOURS - Math.round(state.hoursLogged))} study hours to the {cfg.targetHoursLabel}-hour target</li>
-                      {exam === "cfa" ? (
-                        <li>{daysToExam >= 0 ? `${daysToExam} days` : "0 days"} until {examWindow.label} ({examWindow.dates})</li>
-                      ) : exam === "cpa" ? (
-                        creditDaysLeft ? (
-                          <li>{creditDaysLeft.days} days left on your {creditMonths}-month credit clock (until {creditDaysLeft.end})</li>
-                        ) : (
-                          <li>{creditMonths}-month credit clock starts when you pass your first section</li>
-                        )
-                      ) : (
-                        <li>Year-round scheduling — book when your readiness is 80+</li>
-                      )}
-                      {dueBites.length > 0 && <li>{dueBites.length} bite-size lesson{dueBites.length === 1 ? "" : "s"} due for spaced review</li>}
-                    </ul>
-                  </div>
-                  {exam === "cpa" && creditDaysLeft && (
-                    <div className="card p-3 mb-3 border-warning">
-                      <h3 className="h5">⏳ {creditMonths}-month credit clock</h3>
-                      <p className="mb-1"><strong>{creditDaysLeft.days} days left</strong> — until {creditDaysLeft.end}.</p>
-                      <p className="small text-muted mb-0">
-                        The clock started when your first section's score was released. Pass the remaining sections before it runs out, or the earliest credit expires. Keep momentum between sections.
-                      </p>
-                    </div>
-                  )}
-                  <div className="card p-3 mb-3">
-                    <h3 className="h5">Log study hours</h3>
-                    <p className="small text-muted">{cfg.hoursBlurb} Log each session — small, steady sessions beat cramming.</p>
-                    <div className="input-group">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        className="form-control"
-                        placeholder="Hours, e.g. 2.5"
-                        value={hoursInput}
-                        onChange={(e) => setHoursInput(e.target.value)}
-                        aria-label="Hours studied"
+                <div
+                  className="area-carousel mt-3"
+                  onTouchStart={onAreaTouchStart}
+                  onTouchEnd={onAreaTouchEnd}
+                  tabIndex={0}
+                  onKeyDown={onAreaKeyDown}
+                  aria-roledescription="carousel"
+                  aria-label={`${cfg.sectionLabel} progress — area ${areaIdx + 1} of ${areaList.length}`}
+                >
+                  {areaList.length > 0 && areaList[areaIdx] && renderAreaCard(areaList[areaIdx])}
+                </div>
+                <div className="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+                  <button className="btn btn-outline-primary" onClick={prevArea} disabled={areaIdx === 0} aria-label="Previous area">
+                    ← Previous
+                  </button>
+                  <div className="d-flex gap-2 align-items-center" role="tablist" aria-label="Choose area">
+                    {areaList.map((t, i) => (
+                      <button
+                        key={t.id}
+                        className={`area-dot ${i === areaIdx ? "active" : ""}`}
+                        onClick={() => setAreaIdx(i)}
+                        aria-label={`${t.name} — ${i + 1} of ${areaList.length}`}
+                        aria-current={i === areaIdx ? "true" : undefined}
                       />
-                      <button className="btn btn-primary" onClick={logHours}>Log hours</button>
-                    </div>
-                    <div className="progress progress-tall mt-3" role="progressbar" aria-valuenow={Math.round(hoursFrac * 100)} aria-valuemin={0} aria-valuemax={100}>
-                      <div className="progress-bar" style={{ width: `${Math.round(hoursFrac * 100)}%` }} />
-                    </div>
-                    <small className="text-muted">{Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
-                    {state.streakCount > 0 && <div className="small mt-2">🔥 {state.streakCount}-day streak. A 5-minute quiz keeps it alive.</div>}
+                    ))}
                   </div>
-                  <div className="card p-3">
-                    <h3 className="h5">Get started</h3>
-                    <div className="d-grid gap-2">
-                      {!state.enrolled && (
-                        <button className="btn btn-primary" onClick={() => { update({ enrolled: true }); toast(`${cfg.enrollLabel} — milestone reached. Now set your study plan.`); }}>
-                          {cfg.enrollAction}
-                        </button>
-                      )}
-                      {exam === "cpa" && state.enrolled && !state.nts && (
-                        <button className="btn btn-primary" onClick={() => { update({ nts: true }); toast("NTS received — milestone reached. Book your first section at Prometric."); }}>
-                          Mark NTS received
-                        </button>
-                      )}
-                      <button className="btn btn-outline-primary" onClick={() => setView("plan")}>Set up my study plan →</button>
-                      <button className="btn btn-outline-primary" onClick={() => setView("bites")}>Start a 5-minute bite →</button>
-                      <button className="btn btn-outline-primary" onClick={() => setView("guides")}>Start the first {cfg.sectionLabel.toLowerCase()} →</button>
-                      <button className="btn btn-outline-primary" onClick={() => setView("practice")}>Try practice questions →</button>
-                    </div>
-                    <p className="small text-muted mt-3 mb-0">
-                      {cfg.notProductNote}
-                    </p>
-                  </div>
+                  <button className="btn btn-primary" onClick={nextArea} disabled={areaIdx >= areaList.length - 1} aria-label="Next area">
+                    Next →
+                  </button>
                 </div>
               </div>
             </div>
@@ -1757,6 +1714,144 @@ export default function Home() {
                       : `${plan.weeks} weeks across ${cfg.sections.length} domains · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (prep providers estimate ${cfg.targetHoursLabel} hours in total). The plan ends with a full-bank timed simulation in the last week. Review weeks are built in every fifth week.`}
                 </p>
               </div>
+              {/* Registration + hours — moved here from the old journey view */}
+              <div className="card p-3 mb-3">
+                <h3 className="h5">Registration</h3>
+                {!state.enrolled ? (
+                  <div className="d-flex flex-wrap gap-2 align-items-center">
+                    <span className="small text-muted flex-grow-1">{cfg.registerAction}</span>
+                    <button className="btn btn-primary btn-sm" onClick={() => { update({ enrolled: true }); toast(`${cfg.enrollLabel} — done. Now set your study plan.`); }}>
+                      {cfg.enrollAction}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mb-1">✓ {cfg.enrollLabel}</p>
+                )}
+                {exam === "cpa" && state.enrolled && !state.nts && (
+                  <button className="btn btn-primary btn-sm mt-2" onClick={() => { update({ nts: true }); toast("NTS received — book your first section at Prometric."); }}>
+                    Mark NTS received
+                  </button>
+                )}
+                {exam === "cpa" && state.enrolled && state.nts && (
+                  <p className="small text-muted mb-0 mt-2">✓ Notice to Schedule received — book at Prometric.</p>
+                )}
+              </div>
+              <div className="card p-3 mb-3">
+                <h3 className="h5">Log study hours</h3>
+                <p className="small text-muted">{cfg.hoursBlurb} Log each session — small, steady sessions beat cramming.</p>
+                <div className="input-group">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    className="form-control"
+                    placeholder="Hours, e.g. 2.5"
+                    value={hoursInput}
+                    onChange={(e) => setHoursInput(e.target.value)}
+                    aria-label="Hours studied"
+                  />
+                  <button className="btn btn-primary" onClick={logHours}>Log hours</button>
+                </div>
+                <div className="progress progress-tall mt-3" role="progressbar" aria-valuenow={Math.round(hoursFrac * 100)} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="progress-bar" style={{ width: `${Math.round(hoursFrac * 100)}%` }} />
+                </div>
+                <small className="text-muted">{Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
+                {state.streakCount > 0 && <div className="small mt-2">🔥 {state.streakCount}-day streak. A 5-minute quiz keeps it alive.</div>}
+              </div>
+              {exam === "cpa" && (
+                <div className="card p-3 mb-3">
+                  <h3 className="h5">Choose your Discipline</h3>
+                  <p className="small text-muted">Pick one — it builds on the Core section listed, so take that Core section first.</p>
+                  {DISCIPLINES.map((d) => (
+                    <div key={d.id} className={`border rounded p-3 mb-2 ${state.discipline === d.id ? "border-primary" : ""}`}>
+                      <div className="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                          <strong>{d.short} — {d.name}</strong>
+                          <div className="small text-muted">{d.buildsOn} · Pass rate {d.passRate}</div>
+                          <div className="small mt-1"><strong>Suits:</strong> {d.suits}</div>
+                          <div className="small"><strong>Watch out:</strong> {d.watchOut}</div>
+                        </div>
+                        <button
+                          className={`btn btn-sm ${state.discipline === d.id ? "btn-primary" : "btn-outline-primary"}`}
+                          onClick={() => { update({ discipline: d.id }); toast(`${d.short} chosen — ${d.buildsOn.split("—")[1]?.trim() ?? d.buildsOn}.`); }}
+                        >
+                          {state.discipline === d.id ? "Chosen ✓" : "Choose"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {exam === "cpa" && stateBoard && (
+                <div className="card p-3 mb-3">
+                  <h3 className="h5">My state board — {stateBoard.name}</h3>
+                  <p className="small text-muted">CPA licensure rules are set by your state board, not by the AICPA. Pick your board and the credit clock and the exam guide follow its rules. Facts verified Nov 28, 2026 — confirm with the board before you apply.</p>
+                  <label className="form-label" htmlFor="state-board">State board</label>
+                  <select
+                    id="state-board"
+                    className="form-select mb-3"
+                    value={state.stateBoardId}
+                    onChange={(e) => update({ stateBoardId: e.target.value, pathway: "" })}
+                  >
+                    {STATE_BOARDS.map((b) => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                  <p className="small mb-1"><strong>{stateBoard.boardName}</strong></p>
+                  <h4 className="h6 mt-3">To sit for the exam — {stateBoard.sitHours}</h4>
+                  <ul className="small mb-2">
+                    {stateBoard.sitPoints.map((p, i) => (
+                      <li key={i}>{p}</li>
+                    ))}
+                  </ul>
+                  <p className="small text-muted">{stateBoard.sitNote}</p>
+                  {stateBoard.pathways.length > 1 ? (
+                    <>
+                      <h4 className="h6 mt-3">Licensure pathways — pick yours</h4>
+                      <p className="small text-muted">{stateBoard.id === "wa" ? "Washington offers three routes to a licence (since Nov 20, 2025). " : ""}Your choice sets the experience requirement shown in your plan.</p>
+                      {stateBoard.pathways.map((p) => (
+                        <div key={p.id} className={`border rounded p-3 mb-2 ${state.pathway === p.id ? "border-primary" : ""}`}>
+                          <div className="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                              <strong>{p.label}</strong>
+                              <div className="small text-muted">{p.education}</div>
+                              <div className="small mt-1"><strong>Experience:</strong> {p.experience}</div>
+                              {p.note && <div className="small text-muted">{p.note}</div>}
+                            </div>
+                            <button
+                              className={`btn btn-sm ${state.pathway === p.id ? "btn-primary" : "btn-outline-primary"}`}
+                              onClick={() => { update({ pathway: p.id }); toast(`${p.label} chosen — experience requirement: ${p.experience}.`); }}
+                            >
+                              {state.pathway === p.id ? "Chosen ✓" : "Choose"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <p className="small text-muted mt-3">{stateBoard.pathwayNote}</p>
+                  )}
+                  <h4 className="h6 mt-3">Credit window — {stateBoard.creditMonths} months</h4>
+                  <p className="small mb-2">{stateBoard.creditNote}</p>
+                  <h4 className="h6">Ethics</h4>
+                  <p className="small mb-2">{stateBoard.ethics}</p>
+                  <h4 className="h6">Experience</h4>
+                  <p className="small mb-2">{stateBoard.experienceNote}</p>
+                  <h4 className="h6">Keeping the licence</h4>
+                  <p className="small mb-2">{stateBoard.cpe}</p>
+                  {stateBoard.quirks.length > 0 && (
+                    <>
+                      <h4 className="h6">Good to know</h4>
+                      <ul className="small mb-2">
+                        {stateBoard.quirks.map((q, i) => (
+                          <li key={i}>{q}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <p className="small text-muted mb-0">{stateBoard.feeNote}</p>
+                </div>
+              )}
               <div className="card p-3">
                 <h3 className="h5">Week-by-week plan — {exam === "cfa" ? examWindow.label : exam === "cpa" ? "your sections in order" : "your domains in weight order"}</h3>
                 <div className="table-responsive">
@@ -2127,6 +2222,16 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
+                <div className="border rounded p-3 mt-2">
+                  <div className="fw-bold">Rung 5 — External mock {bestExternal > 0 ? "✓" : ""}</div>
+                  <div className="small text-muted">
+                    Mock tests taken on a provider's site count too — log the score below and it feeds your readiness like an in-app mock.{" "}
+                    {bestExternal > 0 ? `Best external mock: ${bestExternal}%.` : "No external mock logged yet."}
+                  </div>
+                  <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("training")}>
+                    Compare training providers →
+                  </button>
+                </div>
               </div>
 
               {/* Rung 1 — drill */}
@@ -2299,7 +2404,7 @@ export default function Home() {
                           .filter((q) => mockAnswers[q.id] !== q.answer)
                           .map((q) => (
                             <div key={q.id} className="border rounded p-3 mb-2">
-                              <p className="mb-1"><strong>{q.topicName}:</strong> {q.question}</p>
+                              <p className="mb-1"><strong>Syllabus: {syllabusTopicName(q)}:</strong> {q.question}</p>
                               <p className="mb-1 text-danger">Your answer: {mockAnswers[q.id] !== undefined ? q.options[mockAnswers[q.id]] : "No answer"}</p>
                               <p className="mb-1 text-success">Correct answer: {q.options[q.answer]}</p>
                               <p className="mb-0 small">{q.explanation}</p>
@@ -2311,7 +2416,7 @@ export default function Home() {
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
-                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
+                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
                     </p>
                   </div>
                 )}
@@ -2412,6 +2517,54 @@ export default function Home() {
                 )}
               </div>
 
+              {/* External mocks — scores from a provider's own site */}
+              <div className="card p-3 mb-3">
+                <h3 className="h5 mb-1">External mocks — taken on a provider's site</h3>
+                <p className="small text-muted mb-3">
+                  Mock tests from Kaplan Schweser, UWorld, AnalystPrep and the other providers on the Training sites page count here too. Log the score you got on their site — external mocks feed your readiness the same way in-app mocks do, and they are always labelled External.
+                </p>
+                <div className="row g-2 align-items-end">
+                  <div className="col-md-4">
+                    <label className="form-label" htmlFor="ext-provider">Provider / site</label>
+                    <select id="ext-provider" className="form-select" value={extProvider || cfg.providers[0]?.name || "Other"} onChange={(e) => setExtProvider(e.target.value)}>
+                      {cfg.providers.map((pr) => (
+                        <option key={pr.name} value={pr.name}>{pr.name}</option>
+                      ))}
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label" htmlFor="ext-score">Score (%)</label>
+                    <input id="ext-score" type="number" min="0" max="100" className="form-control" value={extScore} onChange={(e) => setExtScore(e.target.value)} placeholder="e.g. 72" />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label" htmlFor="ext-date">Date</label>
+                    <input id="ext-date" type="date" className="form-control" value={extDate} onChange={(e) => setExtDate(e.target.value)} />
+                  </div>
+                  <div className="col-md-2">
+                    <button className="btn btn-primary w-100" onClick={logExternalMock}>Log mock</button>
+                  </div>
+                </div>
+                {externalMocks.length > 0 && (
+                  <div className="mt-3">
+                    {externalMocks.map((m, i) => (
+                      <div key={`${m.date}-${i}`} className="d-flex justify-content-between align-items-center border rounded p-2 mb-1 gap-2">
+                        <span className="small">
+                          <span className="badge text-bg-warning me-2">External</span>
+                          {m.provider ?? "Other"} · {m.date} · <strong>{m.pct}%</strong>
+                        </span>
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => removeExternalMock(i)} aria-label={`Remove external mock ${m.provider} ${m.date}`}>
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("training")}>
+                  Compare training providers →
+                </button>
+              </div>
+
               {/* TBS practice — CPA only */}
               {exam === "cpa" && (
                 <div className="card p-3 mb-3">
@@ -2502,7 +2655,7 @@ export default function Home() {
                   <div className="col-md-6">
                     <h3 className="h5 mb-1">Practice questions</h3>
                     <p className="small text-muted mb-0">
-                      {cfg.questions.length} original questions written for this app — not {cfg.practiceSourceName} questions.
+                      {cfg.questions.length} original questions written for this app — not {cfg.practiceSourceName} questions. Each question is labelled with the official syllabus topic it tests ({cfg.syllabusLabel}).
                       Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
                     </p>
                   </div>
@@ -2639,7 +2792,7 @@ export default function Home() {
                       <li>{cfg.sectionLabel} coverage: {takenDoneCount}/{takenSectionIds.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
                       <li>Hours studied: {Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
                       <li>Practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
-                      <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
+                      <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{bestExternal > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
                     <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
                   </div>
@@ -2941,7 +3094,7 @@ export default function Home() {
                         </ul>
                       )}
                       <p className="small text-muted mb-0">{stateBoard.feeNote}</p>
-                      <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("journey")}>Change my state board on the journey →</button>
+                      <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("plan")}>Change my state board in the study plan →</button>
                     </div>
                   )}
                   <div className="card p-3 mb-3">
@@ -2997,13 +3150,6 @@ export default function Home() {
                         <h3 className="h5">The {creditMonths}-month credit clock</h3>
                         <p>{stateBoard && stateBoard.id !== "general" ? stateBoard.creditNote : CPA_FACTS.credit}</p>
                         <p className="mb-0 small text-muted">{stateBoard && stateBoard.id === "wa" ? "Washington allows no exceptions to this window — track it carefully." : "Check your state's exact rule — a few states differ."}</p>
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="card p-3 h-100">
-                        <h3 className="h5">Eligibility — how to start</h3>
-                        <p>{CPA_FACTS.eligibility}</p>
-                        <p className="mb-0">Exam day is at Prometric, as with the CFA exam — bring the ID that matches your NTS exactly.</p>
                       </div>
                     </div>
                     <div className="col-md-6">
