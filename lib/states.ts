@@ -228,7 +228,10 @@ export function freeTextScorePct(covered: number, total: number): number | null 
 // presentation order is then shuffled so the two types interleave and
 // repeat draws differ. If one type is short, the other fills the gap —
 // a set never comes up short while questions of the other type remain
-// unseen. allSeen is true only when the whole pool (both types) has
+// unseen — unless allowFill is false, in which case the set comes up
+// short honestly instead of substituting the other type (used for
+// MCQ-only mocks, where a free-text substitute would break the format).
+// allSeen is true only when the whole pool (both types) has
 // been answered at least once.
 export function pickMixed<T extends { id: number | string }>(
   pool: T[],
@@ -236,7 +239,8 @@ export function pickMixed<T extends { id: number | string }>(
   nFree: number,
   seen: SeenMap,
   practice: Record<string, boolean> = {},
-  isFree: (q: T) => boolean = () => false
+  isFree: (q: T) => boolean = () => false,
+  allowFill = true
 ): { picked: T[]; allSeen: boolean } {
   const mcqPool = pool.filter((q) => !isFree(q));
   const freePool = pool.filter(isFree);
@@ -245,7 +249,7 @@ export function pickMixed<T extends { id: number | string }>(
   const picked: T[] = [...mcqPick, ...freePick];
   const pickedIds = new Set(picked.map((q) => String(q.id)));
   const total = Math.max(0, nMcq + nFree);
-  if (picked.length < total) {
+  if (allowFill && picked.length < total) {
     // One type ran short: top up from the other type's leftovers,
     // freshest first, so the set still reaches its size.
     const rest = pickFresh(
