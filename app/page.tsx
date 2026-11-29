@@ -7,6 +7,8 @@ import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recor
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
+import Genie from "@/components/Genie";
+import type { GenieArea, GenieContext } from "@/lib/genie";
 
 type View =
   | "dashboard"
@@ -1715,6 +1717,94 @@ export default function Home() {
       </div>
     );
   }
+
+  // ---- Genie helper context: the app's own live data, rebuilt on every
+  // render so Genie's answers always use the current numbers. Nothing
+  // here is invented — every figure comes from the state above.
+  const genieCtx: GenieContext = {
+    exam,
+    examName: cfg.name,
+    readiness,
+    verdictLabel: verdict.label,
+    readinessParts: {
+      coverage: Math.round(coverage * 40),
+      hours: Math.round(hoursFrac * 25),
+      accuracy: Math.round(accPts),
+      mock: Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15),
+    },
+    coveragePct,
+    topicsDone: takenDoneCount,
+    topicsTotal: takenSectionIds.length,
+    hoursLogged: state.hoursLogged,
+    targetHours: TARGET_HOURS,
+    targetHoursLabel: cfg.targetHoursLabel,
+    practiceAnswered: practiceTotal,
+    practiceAccuracy: Math.round(practiceAcc * 100),
+    attemptsAnswered: state.attemptsAnswered,
+    bestTimed,
+    bestMixed,
+    bestFull,
+    bestExternal,
+    mockExamsTaken,
+    benchmark: MOCK_BENCHMARK,
+    benchmarkName: cfg.benchmarkName,
+    weakest: weakestTopics.map((w) => ({ name: w.t.name, readiness: w.r })),
+    areas: areaList.map((t): GenieArea => {
+      const acc = perTopicAcc[t.id];
+      return {
+        id: t.id,
+        name: t.name,
+        short: t.short,
+        weight: t.weight,
+        readiness: topicReadiness(t.id),
+        completion: areaCompletion(t.id),
+        guideDone: !!state.topicsDone[t.id],
+        questionsTotal: questionsByTopic[t.id] ?? 0,
+        questionsAnswered: answeredByTopic[t.id] ?? 0,
+        accuracy: acc && acc.total > 0 ? Math.round((acc.correct / acc.total) * 100) : null,
+        bitesTotal: bitesByTopic[t.id] ?? 0,
+        bitesDone: bitesDoneByTopic[t.id] ?? 0,
+        // Curated syllabus content, exactly as the app states it.
+        weightNote: t.weightNote,
+        questionsLabel: t.questions,
+        hoursLabel: t.hours,
+        summary: t.summary ?? [],
+        rememberThis: t.rememberThis ?? "",
+      };
+    }),
+    syllabusLabel: cfg.syllabusLabel,
+    ladderUnlocked,
+    drillPassed: drillPassedCount,
+    examWindowLabel: examWindow.label,
+    examWindowDates: examWindow.dates,
+    examWindowRegistration: examWindow.registration,
+    examWindowScheduling: examWindow.scheduling,
+    examWindowReschedule: examWindow.reschedule,
+    examWindowStatus: examWindow.status,
+    daysToExam: exam === "cfa" ? daysToExam : null,
+    questionBank: cfg.questions.length,
+    flashcardCount: cfg.flashcards.length,
+    flashcardsReviewed: Object.values(state.flash).filter((f) => f.reviews > 0).length,
+    flashcardsDue: cfg.flashcards.filter((c) => {
+      const s = state.flash[String(c.id)];
+      return !s || s.due <= Date.now();
+    }).length,
+    biteCount: cfg.bites.length,
+    bitesDone: Object.keys(state.bitesDone).length,
+    sectionLabel: cfg.sectionLabel,
+    sections: cfg.sections.map((s) => ({ name: s.name, weight: s.weight })),
+    cfaFacts:
+      exam === "cfa"
+        ? {
+            format: FACTS.format,
+            fees: FACTS.fees,
+            calculators: FACTS.calculators,
+            passRates: FACTS.passRates,
+            mps: FACTS.mps,
+            results: FACTS.results,
+          }
+        : null,
+  };
 
   return (
     <div className="container-fluid p-0">
@@ -3542,6 +3632,8 @@ export default function Home() {
           </div>
         ))}
       </div>
+
+      <Genie ctx={genieCtx} />
     </div>
   );
 }
