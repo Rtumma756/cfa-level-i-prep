@@ -1,4 +1,4 @@
-// 30 ORIGINAL practice questions written for this app.
+// 100 ORIGINAL practice questions written for this app.
 // They are not CFA Institute questions and are not copied from any source.
 
 export interface Question {
@@ -747,6 +747,717 @@ export const QUESTIONS: Question[] = [
     answer: 0,
     explanation:
       "Jensen's alpha = Rp − [Rf + βp × (Rm − Rf)] = 14% − [3% + 1.2 × (10% − 3%)] = 14% − [3% + 8.4%] = 14% − 11.4% = 2.6%. Positive alpha means the portfolio beat what CAPM predicted for its risk — skill, or luck.",
+  },
+  // ---- Expansion (51–100): five more per topic, so every topic has 10 ----
+  {
+    id: 51,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "A portfolio manager receives a favourable research report before it is published and shares the new recommendation with her largest client first, planning to tell her other clients later in the week. This is most likely a violation of:",
+    options: [
+      "Standard III(B) Fair Dealing — recommendations must be disseminated fairly and objectively to all clients.",
+      "Standard I(B) Independence and Objectivity — the manager's judgement was compromised.",
+      "Standard V(A) Diligence and Reasonable Basis — the research was not yet complete.",
+      "No Standard — large clients may always receive information first.",
+    ],
+    answer: 0,
+    explanation:
+      "Standard III(B) Fair Dealing requires members to deal fairly and objectively with all clients when disseminating investment recommendations. Sharing a recommendation with one client before the others gives that client an unfair advantage — the information must go out to all clients at the same time, or at least on a fair, pre-disclosed basis.",
+  },
+  {
+    id: 52,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "An analyst publishes a buy recommendation based on a detailed model, then deletes all the working papers and data files behind it to save disk space. This is most likely a violation of:",
+    options: [
+      "Standard I(A) Knowledge of the Law — deleting files is illegal.",
+      "Standard V(C) Record Retention — records supporting an analysis or recommendation must be kept.",
+      "Standard III(E) Preservation of Confidentiality — the records were client property.",
+      "No Standard — record keeping is a firm policy matter, not an ethical one.",
+    ],
+    answer: 1,
+    explanation:
+      "Standard V(C) Record Retention requires members to develop and maintain appropriate records to support their investment analyses, recommendations, and actions. Deleting the working papers behind a published recommendation destroys the evidence that the recommendation had a reasonable basis — the records must be kept.",
+  },
+  {
+    id: 53,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "An analyst is offered a paid consulting role by a company she covers, advising it on investor communications. Before accepting, she must:",
+    options: [
+      "Accept quietly — outside work is her private business.",
+      "Disclose the arrangement to her employer and obtain written consent before accepting.",
+      "Accept, but only if the pay is less than her salary.",
+      "Decline all outside work, since any outside role is a violation.",
+    ],
+    answer: 1,
+    explanation:
+      "Standard IV(B) Additional Compensation Arrangements: a member must not accept compensation that competes with, or might reasonably be expected to create a conflict of interest with, the employer's interests unless the member obtains written consent from all parties involved. Disclosure to the employer and written consent must come before accepting.",
+  },
+  {
+    id: 54,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "An adviser recommends a leveraged, highly volatile sector fund to a 72-year-old retiree whose stated objective is capital preservation and steady income, without discussing the fund's risks or alternatives. This is most likely a violation of:",
+    options: [
+      "Standard III(C) Suitability — a recommendation must fit the client's objectives, constraints, and risk tolerance.",
+      "Standard I(B) Independence and Objectivity — the adviser was influenced by the fund.",
+      "Standard V(B) Communication with Clients — the fund's prospectus was not attached.",
+      "No Standard — the client is free to accept or reject any recommendation.",
+    ],
+    answer: 0,
+    explanation:
+      "Standard III(C) Suitability requires members to judge the suitability of an investment in the context of the client's total portfolio, objectives, and constraints. A leveraged volatile fund does not fit a retiree seeking capital preservation — and suitability must be assessed before recommending, not after the client complains.",
+  },
+  {
+    id: 55,
+    topic: "ethics",
+    topicName: "Ethics",
+    question:
+      "An analyst learns her firm will issue a buy recommendation on a small stock tomorrow. This afternoon she buys shares of the stock for her own account, planning to sell after the recommendation lifts the price. This is most likely a violation of:",
+    options: [
+      "Standard VI(B) Priority of Transactions — client transactions must take precedence over personal ones, and front-running is prohibited.",
+      "Standard III(A) Loyalty, Prudence, and Care — but only if the trade loses money.",
+      "Standard I(C) Misrepresentation — the analyst misled the firm.",
+      "No Standard — employees may trade ahead of a recommendation if they use their own money.",
+    ],
+    answer: 0,
+    explanation:
+      "Standard VI(B) Priority of Transactions: investment transactions for clients and employers must have priority over transactions in which a member is the beneficial owner. Buying for yourself ahead of a recommendation you know is coming is front-running — it exploits client information for personal gain and is prohibited.",
+  },
+  {
+    id: 56,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "You invest $500 at the end of each year for 4 years at 5% per year. What is the value of the investments at the end of year 4?",
+    options: ["$2,000.00", "$2,155.06", "$2,200.00", "$2,431.01"],
+    answer: 1,
+    explanation:
+      "Future value of an ordinary annuity = PMT × [(1 + r)ⁿ − 1] ÷ r = $500 × [(1.05⁴ − 1) ÷ 0.05] = $500 × 4.310125 = $2,155.06. The $2,000 figure ignores interest entirely, and the timing matters — payments at the end of each year earn less than payments at the start.",
+  },
+  {
+    id: 57,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "A portfolio has an expected return of 10% and a standard deviation of 20%. Its coefficient of variation is:",
+    options: ["0.5", "1.0", "2.0", "5.0"],
+    answer: 2,
+    explanation:
+      "Coefficient of variation = standard deviation ÷ mean = 20% ÷ 10% = 2.0. It measures risk per unit of return, which lets you compare the riskiness of investments with very different expected returns — a higher CV means more risk for each unit of expected return.",
+  },
+  {
+    id: 58,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "For a normally distributed variable with a mean of 100 and a standard deviation of 15, approximately what percentage of observations fall between 85 and 115?",
+    options: ["50%", "68%", "95%", "99%"],
+    answer: 1,
+    explanation:
+      "85 to 115 is one standard deviation either side of the mean (100 ± 15). For a normal distribution, about 68% of observations fall within one standard deviation of the mean, about 95% within two, and about 99% within three — the 68–95–99.7 rule.",
+  },
+  {
+    id: 59,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "A researcher tests whether a fund manager has skill. The manager actually has no skill, but the test concludes that she does. This is:",
+    options: [
+      "A Type I error — rejecting a true null hypothesis.",
+      "A Type II error — failing to reject a false null hypothesis.",
+      "A correct decision, because the test is never wrong.",
+      "A sampling error, which cannot be avoided by any test.",
+    ],
+    answer: 0,
+    explanation:
+      "A Type I error is rejecting the null hypothesis when it is true — a false positive. Here the null (no skill) is true, and the test wrongly rejected it. A Type II error is the opposite: failing to reject a false null, a false negative. The probability of a Type I error is the significance level, alpha.",
+  },
+  {
+    id: 60,
+    topic: "quant",
+    topicName: "Quantitative Methods",
+    question:
+      "A fund's time-weighted return over a period is 8%, but its money-weighted return is only 5%. The most likely explanation is:",
+    options: [
+      "The fund manager traded too frequently.",
+      "Large cash inflows arrived just before a period of poor performance.",
+      "The fund's fees were unusually high.",
+      "The time-weighted return was calculated incorrectly.",
+    ],
+    answer: 1,
+    explanation:
+      "Time-weighted return strips out the timing of cash flows, so it measures the manager's skill. Money-weighted return is the IRR — it is dragged down when large inflows arrive just before poor returns, because more money was invested during the bad period. A gap between the two usually tells you about the timing of flows, not about the manager.",
+  },
+  {
+    id: 61,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "Nominal GDP is $1,200 billion and real GDP is $1,000 billion. The GDP deflator is:",
+    options: ["80", "100", "120", "200"],
+    answer: 2,
+    explanation:
+      "GDP deflator = (nominal GDP ÷ real GDP) × 100 = ($1,200 ÷ $1,000) × 100 = 120. A deflator of 120 means the overall price level is 20% higher than in the base year — it is a broad measure of inflation across the whole economy, not just consumer goods.",
+  },
+  {
+    id: 62,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "A bank receives a new deposit of $1,000 and the required reserve ratio is 10%. Assuming banks lend out all excess reserves and no cash leaks out of the banking system, the maximum total increase in the money supply is:",
+    options: ["$1,000", "$9,000", "$10,000", "$100,000"],
+    answer: 2,
+    explanation:
+      "The money multiplier is 1 ÷ reserve ratio = 1 ÷ 0.10 = 10. The $1,000 deposit can ultimately support $1,000 × 10 = $10,000 of total deposits — the original $1,000 plus $9,000 created through repeated lending. The multiplier is a maximum: if banks hold excess reserves or people hold cash, the actual increase is smaller.",
+  },
+  {
+    id: 63,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "The US dollar appreciates against the euro. The most likely effect on the US economy is:",
+    options: [
+      "US exports become cheaper for Europeans, so exports rise.",
+      "US imports become cheaper and US exports become more expensive for foreign buyers.",
+      "Both imports and exports become cheaper.",
+      "No effect on trade, because exchange rates only affect financial markets.",
+    ],
+    answer: 1,
+    explanation:
+      "When the dollar appreciates, each dollar buys more euros, so imported European goods cost fewer dollars — imports get cheaper. But US goods cost more euros for European buyers, so exports get more expensive and tend to fall. A stronger currency helps consumers and importers, and hurts exporters.",
+  },
+  {
+    id: 64,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "An industry has many firms selling differentiated products, with low barriers to entry and each firm having some power over its own price. This market structure is:",
+    options: [
+      "Perfect competition.",
+      "Monopolistic competition.",
+      "Oligopoly.",
+      "Monopoly.",
+    ],
+    answer: 1,
+    explanation:
+      "Monopolistic competition combines many firms and easy entry (like perfect competition) with differentiated products that give each firm some pricing power (like monopoly). Restaurants and clothing brands are classic examples. In the long run, easy entry drives economic profit to zero — but firms keep a little pricing power because their products are not identical.",
+  },
+  {
+    id: 65,
+    topic: "economics",
+    topicName: "Economics",
+    question:
+      "Which of the following is an automatic stabiliser?",
+    options: [
+      "A new government infrastructure bill passed during a recession.",
+      "Unemployment benefits, which automatically rise in a recession and fall in a boom.",
+      "A central bank cutting interest rates after a recession begins.",
+      "A one-off tax rebate announced by the government.",
+    ],
+    answer: 1,
+    explanation:
+      "Automatic stabilisers are built into the fiscal system and work without any new decision: unemployment benefits rise automatically when people lose jobs, and tax revenues fall automatically as incomes drop, cushioning the downturn. Infrastructure bills, rate cuts, and one-off rebates are discretionary policy — they need someone to act.",
+  },
+  {
+    id: 66,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A company has annual sales of $365,000, all on credit, and accounts receivable of $36,500. Its days sales outstanding (DSO) is:",
+    options: ["10 days", "36.5 days", "100 days", "365 days"],
+    answer: 1,
+    explanation:
+      "Receivables turnover = sales ÷ receivables = $365,000 ÷ $36,500 = 10 times a year. DSO = 365 ÷ turnover = 365 ÷ 10 = 36.5 days. That is how long, on average, the company waits to collect cash after a sale — a rising DSO is a warning that customers are paying more slowly.",
+  },
+  {
+    id: 67,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A company has cost of goods sold of $400,000 and average inventory of $50,000. Its inventory turnover is:",
+    options: ["4 times", "6 times", "8 times", "12 times"],
+    answer: 2,
+    explanation:
+      "Inventory turnover = COGS ÷ average inventory = $400,000 ÷ $50,000 = 8 times a year. That means the company sells through its entire inventory about every 45 days (365 ÷ 8). Higher turnover usually means inventory is managed efficiently — but too high can mean stock-outs.",
+  },
+  {
+    id: 68,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "Under US GAAP, interest paid on borrowings is classified in the statement of cash flows as:",
+    options: [
+      "A financing activity.",
+      "An operating activity.",
+      "An investing activity.",
+      "It is not shown in the statement of cash flows.",
+    ],
+    answer: 1,
+    explanation:
+      "Under US GAAP, interest paid is always an operating cash outflow, because interest is an expense on the income statement. Under IFRS a company has a choice: interest paid may be classified as operating or financing. Dividends paid are financing under US GAAP, and dividends received are operating under US GAAP but may be operating or investing under IFRS.",
+  },
+  {
+    id: 69,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A machine costs $100,000, has an estimated salvage value of $10,000, and a useful life of 9 years. Annual depreciation under the straight-line method is:",
+    options: ["$9,000", "$10,000", "$11,111", "$10,909"],
+    answer: 1,
+    explanation:
+      "Straight-line depreciation = (cost − salvage value) ÷ useful life = ($100,000 − $10,000) ÷ 9 = $90,000 ÷ 9 = $10,000 a year. The $11,111 figure comes from forgetting to subtract salvage value — a common error. Depreciation is an allocation of cost, not a measure of the asset's market value.",
+  },
+  {
+    id: 70,
+    topic: "fsa",
+    topicName: "Financial Statement Analysis",
+    question:
+      "A company delivers goods to a customer in December and receives payment in January. Under accrual accounting, the revenue is recognised in:",
+    options: [
+      "January, when the cash is received.",
+      "December, when the goods are delivered and the revenue is earned.",
+      "Whichever month the customer prefers.",
+      "Both months, split equally.",
+    ],
+    answer: 1,
+    explanation:
+      "Under accrual accounting, revenue is recognised when it is earned — when goods are delivered or services performed — not when cash changes hands. The December sale creates December revenue and an accounts receivable; January's cash collection just converts the receivable into cash and is not revenue.",
+  },
+  {
+    id: 71,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A project costs $10,000 today and returns $4,000 at the end of each of the next three years. The cost of capital is 10%. What is the NPV, and should the project be accepted?",
+    options: [
+      "NPV approximately −$53 — reject.",
+      "NPV approximately +$2,000 — accept.",
+      "NPV $0 — indifferent.",
+      "NPV approximately −$2,000 — reject.",
+    ],
+    answer: 0,
+    explanation:
+      "PV of the inflows = $4,000 × [1 ÷ 1.10 + 1 ÷ 1.10² + 1 ÷ 1.10³] = $4,000 × 2.4869 = $9,947. NPV = $9,947 − $10,000 = −$53. The project destroys a small amount of value, so it should be rejected — even though the undiscounted cash flows ($12,000) exceed the cost, discounting at 10% makes the project worth slightly less than its cost.",
+  },
+  {
+    id: 72,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A company's next dividend is $3.00, its share price is $50, and dividends are expected to grow at 5% a year forever. Its cost of equity under the dividend discount model is:",
+    options: ["6%", "11%", "16%", "5%"],
+    answer: 1,
+    explanation:
+      "Cost of equity = (D₁ ÷ P₀) + g = ($3.00 ÷ $50) + 5% = 6% + 5% = 11%. The dividend yield plus the growth rate is the return shareholders require — the same Gordon growth model rearranged to solve for the required return instead of the price.",
+  },
+  {
+    id: 73,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "Under the Modigliani–Miller theory with corporate taxes, a firm's value:",
+    options: [
+      "Is unaffected by how much debt it uses.",
+      "Increases as it uses more debt, because interest is tax-deductible.",
+      "Decreases as it uses more debt, because debt is riskier than equity.",
+      "Is maximised by using no debt at all.",
+    ],
+    answer: 1,
+    explanation:
+      "Without taxes, Modigliani–Miller says capital structure does not matter. With taxes, interest is tax-deductible while dividends are not, so each dollar of debt creates a tax shield worth the tax rate times the interest — and firm value rises with leverage. In reality the gain is limited by bankruptcy costs and financial distress, which is why firms do not borrow without limit.",
+  },
+  {
+    id: 74,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A company announces a 2-for-1 stock split. Its share price is $80 before the split. After the split, the most likely outcome is:",
+    options: [
+      "The share price is about $40, shares outstanding double, and total market value is unchanged.",
+      "The share price stays at $80 and total market value doubles.",
+      "The share price is about $160 and shares outstanding halve.",
+      "The share price is about $40 and total market value halves.",
+    ],
+    answer: 0,
+    explanation:
+      "A stock split divides the same company into more, smaller pieces: each old share becomes two shares worth about $40 each, so the total market value is unchanged. A split is cosmetic — it changes the price and the share count, not the value of the firm or any shareholder's proportionate stake.",
+  },
+  {
+    id: 75,
+    topic: "corporate",
+    topicName: "Corporate Finance",
+    question:
+      "A company has current assets of $200,000 and current liabilities of $100,000. It uses $50,000 of cash to pay off accounts payable. Its current ratio:",
+    options: [
+      "Falls from 2.0 to 1.0.",
+      "Rises from 2.0 to 3.0.",
+      "Stays at 2.0.",
+      "Falls from 2.0 to 1.5.",
+    ],
+    answer: 1,
+    explanation:
+      "Before: current ratio = $200,000 ÷ $100,000 = 2.0. Paying $50,000 of payables reduces both cash (a current asset) and payables (a current liability) by $50,000: new ratio = $150,000 ÷ $50,000 = 3.0. When the current ratio is above 1, paying down current liabilities with current assets raises the ratio — both sides fall by the same amount, but the denominator falls proportionally more.",
+  },
+  {
+    id: 76,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A share trades at $60 and the company's earnings per share are $4.00. Its price-to-earnings (P/E) ratio is:",
+    options: ["10", "12", "15", "20"],
+    answer: 2,
+    explanation:
+      "P/E = price ÷ EPS = $60 ÷ $4.00 = 15. The P/E tells you how many dollars investors pay for each dollar of annual earnings — 15 means they pay $15 for $1 of earnings. Compare it with peers and with the company's growth rate: a high P/E is only justified if earnings are expected to grow quickly.",
+  },
+  {
+    id: 77,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A company earns $5.00 per share and pays a dividend of $2.00 per share. Its retention rate is:",
+    options: ["40%", "60%", "250%", "150%"],
+    answer: 1,
+    explanation:
+      "Retention rate = 1 − payout ratio = 1 − ($2.00 ÷ $5.00) = 1 − 0.40 = 0.60 = 60%. The firm pays out 40% of earnings as dividends and keeps 60% to reinvest. Retention times ROE is the sustainable growth rate — here, with a 15% ROE, the firm could grow at 9% without new equity.",
+  },
+  {
+    id: 78,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A company has total shareholders' equity of $2,000,000 and 100,000 shares outstanding. Its book value per share is:",
+    options: ["$10", "$20", "$50", "$200"],
+    answer: 1,
+    explanation:
+      "Book value per share = total equity ÷ shares outstanding = $2,000,000 ÷ 100,000 = $20. It is the accounting value of each share's claim on the firm's net assets. Comparing market price to book value (the P/B ratio) shows whether investors value the firm above or below its accounting net worth.",
+  },
+  {
+    id: 79,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A company issues cumulative preferred shares, then skips two years of preferred dividends because of poor earnings. When earnings recover, the company must:",
+    options: [
+      "Pay common dividends first, then preferred dividends if anything is left.",
+      "Pay the missed preferred dividends in full before paying any common dividend.",
+      "Never pay the missed dividends — skipped dividends are gone forever.",
+      "Convert the preferred shares into common shares automatically.",
+    ],
+    answer: 1,
+    explanation:
+      "Cumulative preferred shares accumulate unpaid dividends: the arrears must be paid in full before the company can pay any dividend to common shareholders. That is the protection cumulative preference gives — non-cumulative preferred shares would lose the missed dividends permanently. Preferred dividends are not a legal obligation like bond interest, but the arrears block common dividends until cleared.",
+  },
+  {
+    id: 80,
+    topic: "equities",
+    topicName: "Equities",
+    question:
+      "A share is trading at $48. An investor places a limit order to buy at $45. The order will:",
+    options: [
+      "Execute immediately at $48.",
+      "Execute immediately at $45.",
+      "Not execute unless the price falls to $45 or below.",
+      "Execute at the end of the trading day at the closing price.",
+    ],
+    answer: 2,
+    explanation:
+      "A limit buy order sets the maximum price the investor will pay — it only executes at $45 or lower. At a market price of $48 the order sits unfilled until the price drops. That is the trade-off of limit orders: price control, but no guarantee of execution, unlike a market order which executes immediately at the best available price.",
+  },
+  {
+    id: 81,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "A bond with a $1,000 par value and a 6% coupon trades at $950. Its current yield is closest to:",
+    options: ["6.00%", "6.32%", "5.70%", "6.67%"],
+    answer: 1,
+    explanation:
+      "Current yield = annual coupon ÷ price = $60 ÷ $950 = 6.32%. Because the bond trades below par, the current yield is above the coupon rate — the investor gets the same $60 coupon on a smaller investment. Current yield ignores the capital gain at maturity, so it understates the yield to maturity for a discount bond.",
+  },
+  {
+    id: 82,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "What is the Macaulay duration of a 5-year zero-coupon bond?",
+    options: ["0 years", "2.5 years", "5 years", "10 years"],
+    answer: 2,
+    explanation:
+      "Macaulay duration is the weighted-average time to receipt of the bond's cash flows. A zero-coupon bond has only one cash flow — the principal at maturity in 5 years — so its Macaulay duration equals its maturity, 5 years. For a coupon bond, duration is always less than maturity because some cash arrives earlier.",
+  },
+  {
+    id: 83,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "Yields fall sharply. A bond's actual price increase will be larger than the increase predicted by modified duration alone, because:",
+    options: [
+      "Duration always overestimates price changes.",
+      "Convexity adds a positive adjustment — the price–yield relationship is curved, not straight.",
+      "The coupon payments increase when yields fall.",
+      "The bond's maturity shortens when yields fall.",
+    ],
+    answer: 1,
+    explanation:
+      "Duration is a linear approximation to a curved relationship. Because the price–yield curve is convex, the actual price rise when yields fall is larger than duration predicts, and the actual price fall when yields rise is smaller than duration predicts. Convexity is always a benefit to the bondholder for a plain-vanilla bond — the adjustment is positive in both directions.",
+  },
+  {
+    id: 84,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "A corporate bond yields 8% and a Treasury bond of the same maturity yields 5%. The credit spread is:",
+    options: ["3 basis points", "30 basis points", "300 basis points", "3,000 basis points"],
+    answer: 2,
+    explanation:
+      "Credit spread = corporate yield − Treasury yield = 8% − 5% = 3% = 300 basis points (1% = 100 bps). The spread compensates investors for the corporate bond's default risk and lower liquidity. When the economy weakens, spreads typically widen as default risk rises.",
+  },
+  {
+    id: 85,
+    topic: "fixed-income",
+    topicName: "Fixed Income",
+    question:
+      "An investor holds a callable bond. Interest rates fall sharply. The most likely outcome is:",
+    options: [
+      "The bond's price rises as much as a comparable non-callable bond.",
+      "The issuer calls the bond to refinance at the lower rate, capping the investor's price gain.",
+      "The investor can demand a higher coupon.",
+      "The bond automatically converts into shares.",
+    ],
+    answer: 1,
+    explanation:
+      "A callable bond gives the issuer the right to redeem it early. When rates fall, the issuer can call the bond and reissue cheaper debt — so the investor gets the principal back just when reinvesting it would earn less, and the bond's price cannot rise much above the call price. That capped upside is why callable bonds yield more than otherwise identical non-callable bonds.",
+  },
+  {
+    id: 86,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "You buy a put option with a strike price of $30, paying a premium of $2. At expiry, the share price is $20. What is your profit per share, and what is the breakeven share price at expiry?",
+    options: [
+      "Profit $8, breakeven $28.",
+      "Profit $10, breakeven $30.",
+      "Profit $8, breakeven $32.",
+      "Loss $2, breakeven $28.",
+    ],
+    answer: 0,
+    explanation:
+      "Put payoff = max(0, X − S) = $30 − $20 = $10. Profit = $10 − $2 premium = $8. Breakeven is where payoff equals premium: X − S = $2, so S = $28. Below $28 the put buyer profits; above $30 the option expires worthless and the loss is limited to the $2 premium.",
+  },
+  {
+    id: 87,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "You buy a call option and pay a premium of $5. What is the maximum loss you can suffer on this position?",
+    options: ["$5 — the premium paid.", "Unlimited.", "The strike price.", "The share price at expiry."],
+    answer: 0,
+    explanation:
+      "An option buyer's maximum loss is the premium paid — here $5. If the option expires out of the money, it is worth zero and the buyer loses only the premium. The upside is unlimited for a call buyer, which is the mirror image of the seller, whose gain is capped at the premium and whose loss is unlimited.",
+  },
+  {
+    id: 88,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "A futures contract is marked to market daily. If the futures price rises by $500 in one day, what happens to the long position's margin account that day?",
+    options: [
+      "Nothing — gains and losses are settled only at expiry.",
+      "It is credited $500 that day, and the short position's account is debited $500.",
+      "It is debited $500 that day.",
+      "It is credited $500 only if the position is closed.",
+    ],
+    answer: 1,
+    explanation:
+      "Marking to market settles gains and losses in cash every day: the long's margin account is credited $500 and the short's is debited $500. That daily settlement is what keeps futures counterparty risk small — losses cannot build up unseen until expiry, unlike a forward, where the whole gain or loss settles at the end.",
+  },
+  {
+    id: 89,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "You enter a long forward contract to buy an asset at $100 in three months. At expiry the spot price is $110. Your gain or loss is:",
+    options: [
+      "A gain of $10.",
+      "A loss of $10.",
+      "A gain of $100.",
+      "No gain or loss — forwards always settle at the agreed price with no profit.",
+    ],
+    answer: 0,
+    explanation:
+      "A long forward must buy at the agreed $100 something worth $110 at expiry, so the gain is $110 − $100 = $10. Forwards are zero-sum: the long's $10 gain is the short's $10 loss. The forward price was set so the contract had zero value at inception — the gain comes from the price moving in the long's favour afterwards.",
+  },
+  {
+    id: 90,
+    topic: "derivatives",
+    topicName: "Derivatives",
+    question:
+      "An investor owns 100 shares trading at $50 and worries the price may fall before she can sell. She buys put options with a strike of $50. This strategy is best described as:",
+    options: [
+      "A naked call — it increases her risk.",
+      "A protective put — it limits her downside while keeping the upside.",
+      "A covered call — it generates income but caps the upside.",
+      "Speculation — it only makes money if the shares rise.",
+    ],
+    answer: 1,
+    explanation:
+      "A protective put is insurance for a long stock position: if the shares fall below $50, the put gains value and offsets the loss, so the downside is limited to the premium paid plus any fall to the strike. If the shares rise, the investor keeps the gain, minus the premium. It costs money up front — the price of the insurance.",
+  },
+  {
+    id: 91,
+    topic: "alternatives",
+    topicName: "Alternatives",
+    question:
+      "A commodity futures price is higher than the spot price. This market condition is called:",
+    options: [
+      "Backwardation.",
+      "Contango.",
+      "Arbitrage.",
+      "Hedging.",
+    ],
+    answer: 1,
+    explanation:
+      "Contango is when futures prices are above the spot price. An investor who rolls a long futures position in contango sells the expiring contract cheaper than the new one costs, so the roll yield is negative — a drag on returns. The opposite, futures below spot, is backwardation, which gives a positive roll yield to a long position.",
+  },
+  {
+    id: 92,
+    topic: "alternatives",
+    topicName: "Alternatives",
+    question:
+      "A private equity fund reports negative returns in its first two years, even though its portfolio companies are performing as expected. The most likely explanation is:",
+    options: [
+      "The fund's investments have all failed.",
+      "The J-curve effect — management fees and early costs are incurred before investments are exited at a gain.",
+      "The fund is using too little leverage.",
+      "Private equity returns are always negative at first because of taxes.",
+    ],
+    answer: 1,
+    explanation:
+      "The J-curve describes private equity's typical return pattern: early years show negative returns because management fees are charged on committed capital while investments are still being made and have not yet been sold. Returns turn positive later as portfolio companies are exited. A J-curve is normal — it is not evidence that the investments are failing.",
+  },
+  {
+    id: 93,
+    topic: "alternatives",
+    topicName: "Alternatives",
+    question:
+      "To keep its tax status, a real estate investment trust (REIT) in the United States is generally required to:",
+    options: [
+      "Distribute at least 90% of its taxable income to shareholders each year.",
+      "Invest only in residential property.",
+      "Hold every property for at least ten years.",
+      "Pay no dividends at all.",
+    ],
+    answer: 0,
+    explanation:
+      "A US REIT must distribute at least 90% of its taxable income as dividends to keep its pass-through tax status — the REIT itself pays little or no corporate tax, and the income is taxed in shareholders' hands. That is why REITs are popular with income investors: the structure forces most of the rental income out as dividends.",
+  },
+  {
+    id: 94,
+    topic: "alternatives",
+    topicName: "Alternatives",
+    question:
+      "A hedge fund has a one-year lock-up period. An investor who invested six months ago now wants her money back. The most likely outcome is:",
+    options: [
+      "She can redeem immediately, because lock-ups are only a guideline.",
+      "She cannot redeem until the lock-up expires — the fund needs stable capital to execute its strategy.",
+      "She can redeem, but only if she pays a 50% penalty.",
+      "She can redeem only the profits, not the principal.",
+    ],
+    answer: 1,
+    explanation:
+      "A lock-up period bars redemptions for a set time after investment — the investor cannot get her money back until it expires. Lock-ups let the manager invest in illiquid positions without fear of sudden withdrawals, but they are a real cost to the investor: her capital is tied up even if her own circumstances change.",
+  },
+  {
+    id: 95,
+    topic: "alternatives",
+    topicName: "Alternatives",
+    question:
+      "Which characteristic is most typical of infrastructure investments, such as toll roads and airports?",
+    options: [
+      "Short holding periods and highly liquid markets.",
+      "Long-lived assets generating stable, often inflation-linked cash flows.",
+      "Returns that are unrelated to inflation.",
+      "No regulatory or political risk.",
+    ],
+    answer: 1,
+    explanation:
+      "Infrastructure assets are long-lived, essential, and often have regulated or contracted revenues that rise with inflation — tolls and airport charges commonly adjust with price levels. That stable, inflation-linked income is the main attraction. The trade-off is illiquidity, long holding periods, and material regulatory and political risk.",
+  },
+  {
+    id: 96,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "A portfolio returned 14% with a beta of 1.25. The risk-free rate is 4%. What is its Treynor ratio?",
+    options: ["8.0", "10.0", "0.08", "12.5"],
+    answer: 0,
+    explanation:
+      "Treynor = (Rp − Rf) ÷ βp = (14% − 4%) ÷ 1.25 = 10% ÷ 1.25 = 8.0. Where the Sharpe ratio divides excess return by total risk (standard deviation), Treynor divides by systematic risk (beta) — so it is the right measure for a portfolio that is one part of a larger, diversified holding.",
+  },
+  {
+    id: 97,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "Under Roy's safety-first criterion, an investor wants to minimise the chance of falling below a 4% threshold return. Portfolio A has an expected return of 10% and a standard deviation of 8%. Its safety-first ratio is:",
+    options: ["0.75", "0.50", "1.25", "2.00"],
+    answer: 0,
+    explanation:
+      "Safety-first ratio = (E(R) − threshold) ÷ σ = (10% − 4%) ÷ 8% = 6% ÷ 8% = 0.75. A higher ratio means a smaller probability of falling below the threshold — the investor picks the portfolio with the highest ratio. It is a shortfall-risk measure, not a total-risk measure like the Sharpe ratio.",
+  },
+  {
+    id: 98,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "A client has a 30-year horizon and a stable, high income — so her ability to take risk is high — but she says she would panic and sell if her portfolio fell 10%. Her overall risk tolerance is best described as:",
+    options: [
+      "High, because her ability to take risk is high.",
+      "Low — willingness to take risk governs when it is lower than ability.",
+      "Moderate, because ability and willingness average out.",
+      "High, because a 30-year horizon makes short-term falls irrelevant.",
+    ],
+    answer: 1,
+    explanation:
+      "Risk tolerance has two parts: ability (financial capacity — horizon, income, wealth) and willingness (psychological comfort with volatility). When they conflict, the lower one governs — a portfolio the client cannot stomach will be sold at the worst moment, whatever the horizon says. The adviser's job is to reconcile the two, usually by starting at the willingness level and educating the client.",
+  },
+  {
+    id: 99,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "A pension fund's investment policy sets a long-term target of 60% equities and 40% bonds. For the next quarter the manager shifts to 65% equities because she expects equities to outperform. The 60/40 mix and the temporary shift are, respectively:",
+    options: [
+      "Tactical asset allocation, then strategic asset allocation.",
+      "Strategic asset allocation, then tactical asset allocation.",
+      "Both strategic asset allocation.",
+      "Both tactical asset allocation.",
+    ],
+    answer: 1,
+    explanation:
+      "Strategic asset allocation is the long-term target mix set by the investment policy statement — here 60/40. Tactical asset allocation is a short-term deviation from that target to exploit a perceived opportunity — here the move to 65% equities. Tactical shifts are expected to be reversed; the strategic mix is the anchor the portfolio returns to.",
+  },
+  {
+    id: 100,
+    topic: "portfolio",
+    topicName: "Portfolio Construction",
+    question:
+      "Two assets have a correlation of +1.0. Adding the second asset to a portfolio holding only the first asset will:",
+    options: [
+      "Eliminate the portfolio's unsystematic risk.",
+      "Provide no diversification benefit — the assets always move together.",
+      "Reduce portfolio risk to zero.",
+      "Double the portfolio's expected return.",
+    ],
+    answer: 1,
+    explanation:
+      "Diversification works because assets do not move in lockstep — when one falls, another may rise. With a correlation of +1.0 the two assets always move together in the same direction, so combining them changes nothing about risk: there is no diversification benefit at all. The benefit grows as correlation falls, and is greatest when correlation is negative.",
   },
 ];
 
