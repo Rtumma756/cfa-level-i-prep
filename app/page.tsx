@@ -686,6 +686,12 @@ export default function Home() {
     setDrillAllSeen(false);
     setDrillAnswers({});
     setDrillDone(null);
+    // The drill section selector is per-exam and section ids never overlap
+    // across exams, so a stale drillTopic from the previous exam matches
+    // no question in the new exam's bank and the first drill attempt
+    // fails with "Not enough questions". Reset it to the new exam's
+    // default section (EXAMS[next], not cfg — cfg is still the old exam).
+    setDrillTopic(EXAMS[next].sections[0]?.id ?? "");
     setMixedQs(null);
     setMixedAnswers({});
     setMixedDone(null);
