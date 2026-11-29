@@ -261,6 +261,7 @@ export default function Home() {
   const [topicFilter, setTopicFilter] = useState("");
   const [topicSort, setTopicSort] = useState<"weight" | "name" | "questions">("weight");
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const guideRef = useRef<HTMLDivElement | null>(null);
   const [formulaFilter, setFormulaFilter] = useState("");
 
   // Bites state
@@ -978,6 +979,12 @@ export default function Home() {
 
   const activeTopicObj = cfg.sections.find((t) => t.id === activeTopic) ?? null;
 
+  // When a guide opens, bring it into view: the panel renders below the
+  // table, so on a phone it otherwise opened off-screen and looked dead.
+  useEffect(() => {
+    if (activeTopic) guideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [activeTopic]);
+
   function donut(pct: number, size = 140) {
     const r = 58;
     const c = 2 * Math.PI * r;
@@ -1635,7 +1642,7 @@ export default function Home() {
               </p>
 
               {activeTopicObj && (
-                <div className="card p-4 mt-3" role="dialog" aria-label={`${activeTopicObj.name} guide`}>
+                <div ref={guideRef} className="card p-4 mt-3" role="dialog" aria-label={`${activeTopicObj.name} guide`}>
                   <div className="d-flex justify-content-between align-items-start gap-2">
                     <div>
                       <h3 className="h4">{activeTopicObj.name}</h3>
