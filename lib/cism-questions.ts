@@ -1,7 +1,9 @@
-// 20 ORIGINAL CISM practice questions and 12 flashcards written for this app.
+// 40 ORIGINAL CISM practice questions and 12 flashcards written for this app.
 // They are not ISACA questions and are not copied from any source.
 // Facts grounded Nov 28, 2026; pass-rate and score-equivalence figures are
 // prep-provider estimates, labelled as such in lib/cism.ts.
+// Expanded Nov 29, 2026 (ids 21–40): 10 questions per domain so every
+// domain clears the 5-question drill threshold with room to spare.
 
 import type { Question, Flashcard } from "./questions";
 
@@ -324,6 +326,325 @@ export const CISM_QUESTIONS: Question[] = [
     answer: 1,
     explanation:
       "Lessons learned is the final phase of the response, not an optional extra. Without a review, the root cause is not fixed, the programme is not improved, and the same incident will happen again. Restoration is recovery — the response is not complete until the lesson is captured.",
+  },
+  // ---- Information Security Governance (21–25) ----
+  {
+    id: 21,
+    topic: "governance",
+    topicName: "Governance",
+    question:
+      "The information security manager reports to the board each quarter. The most useful content for that report is:",
+    options: [
+      "The number of firewall rules changed and patches applied this quarter.",
+      "The organisation's risk posture against its risk appetite, the status of key risks, and progress on the security strategy.",
+      "A list of every security alert the monitoring tools generated.",
+      "The technical specifications of the security tools in use.",
+    ],
+    answer: 1,
+    explanation:
+      "The board governs, so it needs governance information: where risk stands against appetite, which key risks are open, and whether the strategy is on track. Operational detail — firewall rules, alert counts, tool specifications — belongs in management reporting, not the board pack.",
+  },
+  {
+    id: 22,
+    topic: "governance",
+    topicName: "Governance",
+    question:
+      "A new customer database is about to go live. Who should decide how sensitive its data is and who may access it?",
+    options: [
+      "The database administrator, who manages the system.",
+      "The business owner of the data, who understands its value and the harm if it is disclosed.",
+      "The information security manager, who writes all access rules.",
+      "The external auditor, who reviews access after the fact.",
+    ],
+    answer: 1,
+    explanation:
+      "Data classification and access decisions belong to the business owner of the data — only the business knows the data's value and the impact of disclosure. IT administers the access, and the security manager advises on the controls, but neither decides the classification.",
+  },
+  {
+    id: 23,
+    topic: "governance",
+    topicName: "Governance",
+    question:
+      "An organisation decides to adopt a recognised security governance framework, such as ISO 27001 or COBIT. What should happen first?",
+    options: [
+      "Buy the framework's certification audit.",
+      "Align the framework with the organisation's business objectives, legal obligations, and risk appetite.",
+      "Rewrite every existing policy to use the framework's wording.",
+      "Appoint a vendor to run the framework for the organisation.",
+    ],
+    answer: 1,
+    explanation:
+      "A framework is a means, not an end: it must be fitted to the organisation's objectives, obligations, and appetite first. Starting with certification, a rewrite, or outsourcing skips the decision that gives the framework its purpose — and produces controls that do not match the business.",
+  },
+  {
+    id: 24,
+    topic: "governance",
+    topicName: "Governance",
+    question:
+      "A business unit asks for an exception to the multi-factor authentication policy for a legacy system that cannot support it. The correct handling is:",
+    options: [
+      "The security team grants the exception permanently, since the system cannot comply.",
+      "The request is denied outright — policies admit no exceptions.",
+      "The risk owner documents the risk, senior management approves the exception for a fixed period with compensating controls, and it is reviewed before expiry.",
+      "The business unit decides for itself and informs security afterwards.",
+    ],
+    answer: 2,
+    explanation:
+      "Exceptions are a governance decision, not a technical one: the risk owner documents the risk, senior management approves it, the exception is time-limited, and compensating controls cover the gap. A permanent, unreviewed exception is silent acceptance; a blanket refusal ignores that some systems genuinely cannot comply.",
+  },
+  {
+    id: 25,
+    topic: "governance",
+    topicName: "Governance",
+    question:
+      "Senior management wants one key metric that shows whether information security governance is working. The best choice is:",
+    options: [
+      "The number of security tools installed this year.",
+      "The percentage of high risks that are within the agreed risk appetite, and the trend of overdue remediation of high risks.",
+      "The number of logins blocked by the firewall each month.",
+      "The total hours of security training delivered to staff.",
+    ],
+    answer: 1,
+    explanation:
+      "Governance is judged by whether risk is managed within appetite: the share of high risks inside appetite and whether high-risk fixes are overdue. Tool counts, blocked logins, and training hours are activity measures — they show effort, not whether the organisation's risk is under control.",
+  },
+  // ---- Information Security Risk Management (26–30) ----
+  {
+    id: 26,
+    topic: "risk",
+    topicName: "Risk",
+    question:
+      "A customer database is valued at US$500,000. If a single breach is expected to destroy 40% of that value, what is the single loss expectancy (SLE)?",
+    options: ["US$500,000", "US$200,000", "US$125,000", "US$40,000"],
+    answer: 1,
+    explanation:
+      "SLE = asset value × exposure factor = US$500,000 × 0.40 = US$200,000. The exposure factor is the share of the asset's value lost in one incident; the full asset value is the loss only if the factor is 100%.",
+  },
+  {
+    id: 27,
+    topic: "risk",
+    topicName: "Risk",
+    question:
+      "A control has reduced a risk, but some risk remains. Who accepts that residual risk, and how?",
+    options: [
+      "The information security manager, by noting it in the project plan.",
+      "Nobody — residual risk disappears once a control is in place.",
+      "The business risk owner, through a documented acceptance decision.",
+      "The external auditor, at the next annual audit.",
+    ],
+    answer: 2,
+    explanation:
+      "No control removes all risk, so residual risk always remains — and it is accepted by the business risk owner in a documented decision, exactly like any other acceptance. The security manager can recommend, but cannot accept a business risk on the business's behalf.",
+  },
+  {
+    id: 28,
+    topic: "risk",
+    topicName: "Risk",
+    question:
+      "What is the first step of a risk assessment?",
+    options: [
+      "Choose the controls that will reduce the risk.",
+      "Buy cyber-insurance to transfer the risk.",
+      "Establish the context — the scope, objectives, assets, and criteria against which risk will be judged.",
+      "Calculate the annualised loss expectancy for every asset.",
+    ],
+    answer: 2,
+    explanation:
+      "Assessment starts by establishing context: what is in scope, which assets matter, and what criteria (such as risk appetite) will judge the results. Controls, transfer, and calculations all come later — without context, the assessment has no boundaries and its ratings mean nothing.",
+  },
+  {
+    id: 29,
+    topic: "risk",
+    topicName: "Risk",
+    question:
+      "A legacy system holds sensitive data, cannot be patched, and the cost of protecting it exceeds the value of the business process it supports. The organisation shuts the system down. Which risk treatment is this?",
+    options: [
+      "Mitigation — the risk has been reduced.",
+      "Transfer — the risk has been passed to someone else.",
+      "Acceptance — the organisation is living with the risk.",
+      "Avoidance — the activity that created the risk has been stopped.",
+    ],
+    answer: 3,
+    explanation:
+      "Avoidance removes the risk by stopping the activity that creates it — here, shutting down the system. Mitigation would reduce the risk while keeping the system; transfer would move the exposure elsewhere; acceptance would keep the system running and live with the risk.",
+  },
+  {
+    id: 30,
+    topic: "risk",
+    topicName: "Risk",
+    question:
+      "A company completes a merger and inherits a second data centre, new suppliers, and unfamiliar systems. What should happen to its risk assessment?",
+    options: [
+      "Nothing — the assessment is reviewed once a year and the merger does not change that.",
+      "It should be repeated, because a significant change in the environment invalidates the previous assessment's assumptions.",
+      "Only the new data centre needs assessing; the rest of the assessment still stands.",
+      "It should be replaced by a penetration test of the new systems.",
+    ],
+    answer: 1,
+    explanation:
+      "A risk assessment rests on assumptions about assets, threats, and the environment. A merger changes all three, so the assessment must be repeated — waiting for the annual cycle leaves the new risks unassessed for months, and a penetration test is a single control test, not an assessment.",
+  },
+  // ---- Information Security Program (31–35) ----
+  {
+    id: 31,
+    topic: "program",
+    topicName: "Program",
+    question:
+      "A company is migrating its core systems to the cloud. When should the security architecture be involved?",
+    options: [
+      "After migration, to check what was built.",
+      "At the design stage, so security controls are built into the architecture rather than bolted on afterwards.",
+      "Only if a security incident occurs during migration.",
+      "At the next annual security review.",
+    ],
+    answer: 1,
+    explanation:
+      "Security architecture belongs in design: controls fitted into the enterprise architecture from the start are cheaper and more effective than controls retrofitted after deployment. The November 3, 2026 outline makes this explicit — the programme must align with the organisation's architecture, not sit beside it.",
+  },
+  {
+    id: 32,
+    topic: "program",
+    topicName: "Program",
+    question:
+      "Two controls address the same risk. Control A is the strongest available but costs three times the expected annual loss; Control B is weaker but costs a tenth of the loss and reduces it by 80%. Which should the programme choose?",
+    options: [
+      "Control A — the strongest control is always the right choice.",
+      "Control B — a control is chosen on risk reduction against cost, not on maximum strength.",
+      "Neither — a risk should be eliminated entirely or left alone.",
+      "Both — layering controls is always worth the cost.",
+    ],
+    answer: 1,
+    explanation:
+      "Controls are chosen on value: risk reduced against cost. Control A spends more than the loss it prevents, so it destroys value even though it is stronger. The programme's job is cost-effective risk reduction, not collecting the strongest controls.",
+  },
+  {
+    id: 33,
+    topic: "program",
+    topicName: "Program",
+    question:
+      "After a ransomware attack encrypts a file server, the team restores the data from a clean backup and returns the server to service. What type of control is the restore?",
+    options: [
+      "Preventive — it stops the attack happening again.",
+      "Detective — it finds the attack after it happened.",
+      "Corrective — it repairs the damage and recovers the service.",
+      "Compensating — it replaces a missing preventive control.",
+    ],
+    answer: 2,
+    explanation:
+      "A corrective control fixes the damage and recovers after an incident — restoring from backup is the textbook case. It did not prevent the attack (preventive) or find it (detective); it put the organisation back to a working state, which is what corrective controls do.",
+  },
+  {
+    id: 34,
+    topic: "program",
+    topicName: "Program",
+    question:
+      "A supplier contract ends and the supplier has held customer data for three years. What is the most important step the programme must take?",
+    options: [
+      "Wait for the supplier to confirm it has deleted the data when it is convenient.",
+      "Immediately revoke the supplier's access and require the return or certified destruction of the organisation's data, as the contract requires.",
+      "Delete the supplier from the vendor register and close the file.",
+      "Ask the supplier to keep a copy in case the data is needed later.",
+    ],
+    answer: 1,
+    explanation:
+      "Third-party risk does not end when the contract does: access must be revoked at once, and the contract's return-or-destroy clause must be enforced with evidence, such as a certificate of destruction. Leaving access open or data in a former supplier's hands keeps the organisation's risk alive after the relationship is over.",
+  },
+  {
+    id: 35,
+    topic: "program",
+    topicName: "Program",
+    question:
+      "Developers in a software team keep introducing the same injection flaw into new code, despite completing the company's annual generic security video. The most effective next step is:",
+    options: [
+      "Make the same video longer and require it twice a year.",
+      "Give the developers role-based secure-coding training with hands-on practice in their own language and framework, and check the flaw rate afterwards.",
+      "Ban the developers from writing database code.",
+      "Add more slides about injection flaws to the company intranet.",
+    ],
+    answer: 1,
+    explanation:
+      "Awareness training works when it is role-based and practical: developers need secure-coding practice in the tools they actually use, with the flaw rate measured afterwards to show behaviour changed. Repeating a generic video that already failed, or banning the work, does not fix the skill gap.",
+  },
+  // ---- Incident Management (36–40) ----
+  {
+    id: 36,
+    topic: "incident",
+    topicName: "Incident",
+    question:
+      "Two incidents are reported at the same time: a phishing email that one employee deleted without clicking, and ransomware encrypting the finance system. How should their severity be classified?",
+    options: [
+      "Both are the same severity — both involve malware.",
+      "Severity is set by the number of systems involved, so they are equal until more systems are affected.",
+      "By business impact and scope: the ransomware is high severity, the deleted phishing email is low or not an incident at all.",
+      "By who reported them first — the first report is the higher severity.",
+    ],
+    answer: 2,
+    explanation:
+      "Incident severity is classified by business impact and scope, not by the technology involved or the order of reporting. Ransomware encrypting a business system has a major impact; a phishing email deleted without a click caused no harm and may not even qualify as an incident.",
+  },
+  {
+    id: 37,
+    topic: "incident",
+    topicName: "Incident",
+    question:
+      "During a breach involving customer data, several employees post their own updates about the incident on social media. What has gone wrong?",
+    options: [
+      "Nothing — fast public updates build trust.",
+      "Communications were not controlled: incident updates must go through the designated spokesperson, coordinated with legal and senior management, and follow notification obligations.",
+      "The employees should have posted sooner, before the response team was ready.",
+      "Social media is the correct channel, but the posts should have included technical details.",
+    ],
+    answer: 1,
+    explanation:
+      "Incident communications are a controlled activity: one designated spokesperson, messages agreed with legal and senior management, and notifications made as regulations require. Uncoordinated posts can misstate facts, create legal exposure, and contradict the official notification.",
+  },
+  {
+    id: 38,
+    topic: "incident",
+    topicName: "Incident",
+    question:
+      "Before analysing a compromised server, the response team makes a forensic image — a bit-for-bit copy — and works from the copy. The main reason is:",
+    options: [
+      "To make the server run faster during the investigation.",
+      "To preserve the original evidence unchanged, so the investigation and any legal use of the evidence are not undermined.",
+      "To save disk space on the server.",
+      "To avoid paying for a second server.",
+    ],
+    answer: 1,
+    explanation:
+      "Working from a forensic image preserves the original in its exact state: the analysis cannot alter the evidence, and the chain of custody stays intact. Analysing the live system would change timestamps and files, and could destroy the evidence's value for investigation or legal proceedings.",
+  },
+  {
+    id: 39,
+    topic: "incident",
+    topicName: "Incident",
+    question:
+      "A post-incident review finds that a phishing attack succeeded because multi-factor authentication was never enforced on the remote-access gateway, even though the policy required it. The review's most valuable output is:",
+    options: [
+      "A note that the gateway was at fault, filed with the incident ticket.",
+      "A corrective action — enforce multi-factor authentication on the gateway, with an owner and a deadline — fed back into the security programme.",
+      "A decision to stop using remote access altogether.",
+      "A press statement saying the incident is closed.",
+    ],
+    answer: 1,
+    explanation:
+      "A post-incident review earns its keep when it produces a tracked corrective action: fix the root cause, assign an owner, set a deadline, and feed it into the programme so the same gap does not cause the next incident. Filing a note, or abandoning remote access, leaves the gap open.",
+  },
+  {
+    id: 40,
+    topic: "incident",
+    topicName: "Incident",
+    question:
+      "A critical ordering system must be back within 4 hours of a disruption, and at most 1 hour of transaction data may be lost. Which statement is correct?",
+    options: [
+      "The recovery time objective (RTO) is 1 hour and the recovery point objective (RPO) is 4 hours.",
+      "The recovery time objective (RTO) is 4 hours and the recovery point objective (RPO) is 1 hour.",
+      "RTO and RPO are the same thing, so both are 4 hours.",
+      "Neither applies — RTO and RPO only cover cyber incidents, not outages.",
+    ],
+    answer: 1,
+    explanation:
+      "RTO is how quickly the system must be restored — 4 hours here. RPO is how much data loss is tolerable — 1 hour of transactions here. They measure different things: time to recover versus data to recover, and the exam tests the distinction directly.",
   },
 ];
 
