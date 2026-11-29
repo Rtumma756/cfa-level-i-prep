@@ -1,9 +1,12 @@
-// 40 ORIGINAL CISM practice questions and 12 flashcards written for this app.
+// 40 ORIGINAL CISM multiple-choice questions + 20 free-text knowledge-test
+// questions (5 per domain, ids 41–60) and 12 flashcards written for this app.
 // They are not ISACA questions and are not copied from any source.
 // Facts grounded Nov 28, 2026; pass-rate and score-equivalence figures are
 // prep-provider estimates, labelled as such in lib/cism.ts.
 // Expanded Nov 29, 2026 (ids 21–40): 10 questions per domain so every
 // domain clears the 5-question drill threshold with room to spare.
+// Free-text set added Nov 29, 2026 (ids 41–60): knowledge checks for drills
+// and the daily set, labelled as such — the real CISM exam is MCQ-only.
 
 import type { Question, Flashcard } from "./questions";
 
@@ -645,6 +648,414 @@ export const CISM_QUESTIONS: Question[] = [
     answer: 1,
     explanation:
       "RTO is how quickly the system must be restored — 4 hours here. RPO is how much data loss is tolerable — 1 hour of transactions here. They measure different things: time to recover versus data to recover, and the exam tests the distinction directly.",
+  },
+  // ---- Free-text knowledge-test questions (41–60) ----
+  // Practice format only: the real CISM exam is MCQ-only. These are
+  // short-answer knowledge checks for drills and the daily set — answer in
+  // your own words, then self-score against the key points (60% counts as
+  // correct). options is [] and answer is -1 by the shared-type convention
+  // (see lib/questions.ts); explanation points at the model answer.
+  // ---- Information Security Governance (41–45) ----
+  {
+    id: 41,
+    topic: "governance",
+    topicName: "Governance",
+    type: "free",
+    question:
+      "A security strategy has been written by the security team alone and never approved by senior management. Explain why that is a governance failure, giving two reasons.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "A strategy approved only by the security team has no authority behind it, so business units can ignore it and it cannot command budget or force trade-offs. It also risks being built from threats and tools rather than business objectives, because only senior management can say what the business needs security to achieve and how much risk it is willing to accept.",
+    keyPoints: [
+      "No authority: business units can ignore it; no budget or power to enforce trade-offs",
+      "Strategy must flow from business objectives, which only senior management can set",
+      "Risk appetite is a senior-management decision, not a security-team one",
+    ],
+  },
+  {
+    id: 42,
+    topic: "governance",
+    topicName: "Governance",
+    type: "free",
+    question:
+      "A chief financial officer asks why your security budget request talks about 'expected loss avoided' instead of listing the tools you want to buy. Explain the business-case rule in two or three sentences.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "A business case must be argued in business terms — risk reduced, losses avoided, obligations met — because the chief financial officer is deciding whether the spending creates value for the business, not whether the technology is impressive. Tool features such as throughput or a modern dashboard are not business outcomes, so they cannot justify the spend; the comparison that matters is expected loss avoided against the cost of the control.",
+    keyPoints: [
+      "A business case is argued in business terms, not technical features",
+      "Expected loss avoided versus cost is the comparison that justifies the spend",
+      "Throughput, vendor reputation, or a modern dashboard are features, not outcomes",
+    ],
+  },
+  {
+    id: 43,
+    topic: "governance",
+    topicName: "Governance",
+    type: "free",
+    question:
+      "Using remote access as your example, give one example each of a policy, a standard, and a procedure — and in one sentence say what each level does.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "A policy states what must be done in business terms, for example 'remote access to company systems must be authenticated and limited to authorised users.' A standard sets the specific rule that implements it, for example 'remote access requires multi-factor authentication.' A procedure gives the step-by-step instructions, for example 'open the VPN client, enter your credentials, then approve the push notification.' The levels run from what, to how strictly, to how, step by step.",
+    keyPoints: [
+      "Policy: high-level 'what' in business terms (remote access must be authenticated)",
+      "Standard: the specific rule (multi-factor authentication required)",
+      "Procedure: step-by-step instructions (VPN client steps)",
+      "Order runs policy → standard → procedure",
+    ],
+  },
+  {
+    id: 44,
+    topic: "governance",
+    topicName: "Governance",
+    type: "free",
+    question:
+      "Explain the difference between governance and management in information security, giving one example of each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Governance decides direction and accountability — the board and senior management set objectives, approve the strategy, and define risk appetite. Management executes within that direction — the information security manager builds the programme, implements controls, and reports on performance. For example, senior management deciding the organisation will accept no high risks outside its appetite is governance; the security manager choosing and running the controls that keep risks inside appetite is management.",
+    keyPoints: [
+      "Governance = direction and accountability (board and senior management)",
+      "Management = execution within that direction (security manager)",
+      "Governance example: setting risk appetite or approving the strategy",
+      "Management example: building the programme and running the controls",
+    ],
+  },
+  {
+    id: 45,
+    topic: "governance",
+    topicName: "Governance",
+    type: "free",
+    question:
+      "Explain why the information security manager should report to senior management rather than inside the IT department, and what goes wrong when security reports to IT.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Security must be able to challenge IT decisions — for example, refusing to launch a system that fails a security review — and it cannot do that credibly if the IT manager is its boss. Reporting to senior management gives security the authority and independence to govern risk across the whole business, and keeps security decisions tied to business risk rather than to IT delivery deadlines.",
+    keyPoints: [
+      "Security needs independence to challenge IT decisions",
+      "Reporting inside IT creates a conflict of interest",
+      "Reporting to senior management ties security to business risk",
+      "Example: authority to delay or refuse an insecure launch",
+    ],
+  },
+  // ---- Information Security Risk Management (46–50) ----
+  {
+    id: 46,
+    topic: "risk",
+    topicName: "Risk",
+    type: "free",
+    question:
+      "A laptop fleet is worth $400,000. A single theft incident would destroy 25% of that value, and such an incident is expected once every 4 years. Calculate the single loss expectancy (SLE) and the annualised loss expectancy (ALE), showing your working, and explain in one sentence what the ALE means.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "SLE = asset value × exposure factor = $400,000 × 0.25 = $100,000. ARO = one incident every 4 years = 0.25 per year, so ALE = SLE × ARO = $100,000 × 0.25 = $25,000 per year. The ALE is the average loss expected each year — the budget figure for this risk, not the cost of any single incident.",
+    keyPoints: [
+      "SLE = $400,000 × 0.25 = $100,000",
+      "ARO = 0.25 per year (once every 4 years)",
+      "ALE = $100,000 × 0.25 = $25,000 per year",
+      "ALE is an annual average, not the cost of one incident",
+    ],
+  },
+  {
+    id: 47,
+    topic: "risk",
+    topicName: "Risk",
+    type: "free",
+    question:
+      "A risk has an annualised loss expectancy (ALE) of $90,000. A control costs $15,000 a year to run and would cut the ALE to $60,000. Calculate the control's net benefit and say whether the organisation should buy it, explaining the rule.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Value of a control = ALE before − ALE after − cost = $90,000 − $60,000 − $15,000 = $15,000 a year. The control is worth buying because it saves $30,000 of expected loss for $15,000 of cost, a net benefit of $15,000 a year. The rule is value, not strength: a control is justified when the loss it prevents exceeds what it costs, even though it does not eliminate the risk.",
+    keyPoints: [
+      "Saving = $90,000 − $60,000 = $30,000 a year",
+      "Net benefit = $30,000 − $15,000 = $15,000 a year",
+      "Worth buying: the saving exceeds the cost",
+      "A control need not eliminate the risk to be worth buying",
+    ],
+  },
+  {
+    id: 48,
+    topic: "risk",
+    topicName: "Risk",
+    type: "free",
+    question:
+      "A hospital's patient-record system has no automatic logout on shared ward terminals, and a visitor could sit down and read patient records. Identify the threat, the vulnerability, and the risk in this scenario, in one sentence each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "The vulnerability is the missing automatic logout — a weakness in the system that leaves sessions open on shared terminals. The threat is the unauthorised person, here a visitor, who could exploit that weakness to view patient records. The risk is the combination: the likelihood a visitor exploits the open session multiplied by the impact of patient records being disclosed.",
+    keyPoints: [
+      "Vulnerability = the missing automatic logout (the weakness)",
+      "Threat = the visitor, the unauthorised person who could exploit it",
+      "Risk = likelihood × impact of the disclosure",
+      "Threat, vulnerability, and risk are three different things",
+    ],
+  },
+  {
+    id: 49,
+    topic: "risk",
+    topicName: "Risk",
+    type: "free",
+    question:
+      "A small company cannot afford to replace a system that holds low-value public marketing material, and protecting it would cost more than any loss from its disclosure. Name the two risk treatments that could apply here, explain the difference, and say which fits best and why.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "The two candidates are acceptance — a documented decision to live with the risk — and avoidance — removing the system and the activity that creates the risk. Acceptance fits here: the material is public and low-value, so the expected loss is small, and spending more on protection than the loss is worth destroys value. Avoidance would mean taking the marketing material offline, which removes the risk but also removes the business value for no good reason.",
+    keyPoints: [
+      "Acceptance = a documented decision to live with the risk",
+      "Avoidance = stopping the activity that creates the risk",
+      "Acceptance fits: the material is public and low-value, so the expected loss is small",
+      "Protection costing more than the loss destroys value",
+    ],
+  },
+  {
+    id: 50,
+    topic: "risk",
+    topicName: "Risk",
+    type: "free",
+    question:
+      "Explain why a risk assessment must establish its context — scope, assets, and criteria — before any risk is rated, and give one example of what goes wrong if it does not.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Context sets the boundaries and the yardstick: without an agreed scope you do not know what is being assessed, without the asset list you cannot say what is at stake, and without criteria such as risk appetite you have no way to judge whether a risk is high or low. If context is skipped, teams rate risks against different assumptions, so the same risk can be called high by one team and low by another, and the results cannot be compared or acted on.",
+    keyPoints: [
+      "Context = scope, assets, and criteria such as risk appetite",
+      "Without scope, the assessment has no boundaries",
+      "Without criteria, 'high' and 'low' mean different things to different teams",
+      "Ratings become inconsistent and cannot be compared",
+    ],
+  },
+  // ---- Information Security Program (51–55) ----
+  {
+    id: 51,
+    topic: "program",
+    topicName: "Program",
+    type: "free",
+    question:
+      "Your awareness programme reports that '2,000 staff completed training'. Explain in two or three sentences why that number does not show the programme is working, and name two outcome measures that would.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Staff trained is an activity measure — it counts effort, not effect, so it cannot show whether anyone's behaviour changed. What matters is outcomes: for example, the percentage of staff who report phishing emails, and the number of successful phishing incidents. If reporting rises and successful phishing falls, the programme is working; if only the training count rises, you have evidence of delivery, not of security.",
+    keyPoints: [
+      "'Staff trained' measures activity and effort, not effect",
+      "Outcome measure 1: the phishing reporting rate",
+      "Outcome measure 2: the fall in successful phishing incidents",
+      "Behaviour change is the test, not delivery",
+    ],
+  },
+  {
+    id: 52,
+    topic: "program",
+    topicName: "Program",
+    type: "free",
+    question:
+      "A company installs a system that blocks USB drives, one that alerts when a blocked USB attempt happens, and a procedure to rebuild any machine that was infected. Name the type of each control and state the rule that decides the type.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Blocking USB drives is preventive — it stops the incident before it happens. Alerting on a blocked attempt is detective — it finds and reports the event. Rebuilding an infected machine is corrective — it repairs the damage and restores service. The type is decided by when the control acts: before the incident, at detection, or after the damage.",
+    keyPoints: [
+      "USB block = preventive (stops it)",
+      "Alert = detective (finds and reports it)",
+      "Rebuild = corrective (repairs and restores)",
+      "The type is decided by when the control acts",
+    ],
+  },
+  {
+    id: 53,
+    topic: "program",
+    topicName: "Program",
+    type: "free",
+    question:
+      "A payroll provider suffers a breach affecting your employees' data. Explain who is accountable for the breach, and name two things the contract with the provider should have required before the breach.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Your organisation remains accountable: outsourcing the processing does not transfer accountability for the risk, only some of the work. Before the breach the contract should have required the provider to meet defined security requirements, and given you the right to assess the provider and audit its controls — reputation alone is not evidence that a supplier is secure.",
+    keyPoints: [
+      "Your organisation stays accountable — outsourcing moves work, not accountability",
+      "The contract must set security requirements for the provider",
+      "You need the right to assess and audit the provider",
+      "A supplier's reputation is not evidence of security",
+    ],
+  },
+  {
+    id: 54,
+    topic: "program",
+    topicName: "Program",
+    type: "free",
+    question:
+      "Explain what 'security architecture' means in the CISM programme and why it belongs at the design stage of a project, using a new cloud system as your example.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Security architecture is the design of how security controls fit together within the organisation's overall enterprise architecture — which controls exist, where they sit, and how they work as a system rather than as isolated tools. It belongs at design because controls fitted into the architecture from the start are cheaper and more effective than ones bolted on after deployment: for a new cloud system, deciding identity, encryption, and network segmentation during design is straightforward, while adding them after the system is live means rework, downtime, and gaps.",
+    keyPoints: [
+      "Security architecture = how controls fit together within enterprise architecture",
+      "Design stage: controls built in, not bolted on",
+      "Example: identity, encryption, and segmentation decided during cloud design",
+      "Retrofitting later means rework, downtime, and gaps",
+    ],
+  },
+  {
+    id: 55,
+    topic: "program",
+    topicName: "Program",
+    type: "free",
+    question:
+      "Explain the difference between a security programme and a security project, and why CISM treats security as a programme.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "A project has a fixed end — it delivers something and closes — while a programme is ongoing: it plans, implements, operates, measures, and improves in a loop, because threats, business needs, and technology keep changing. Security is a programme because the work is never finished: new risks appear, controls age, and the organisation must keep measuring and improving rather than declaring the job done after one project.",
+    keyPoints: [
+      "Project = fixed end, delivers and closes",
+      "Programme = ongoing loop: plan, implement, operate, measure, improve",
+      "Security never finishes: threats and business needs keep changing",
+      "Measurement and improvement are what keep the programme alive",
+    ],
+  },
+  // ---- Incident Management (56–60) ----
+  {
+    id: 56,
+    topic: "incident",
+    topicName: "Incident",
+    type: "free",
+    question:
+      "Explain the difference between containment, eradication, and recovery in incident response, giving one example action for each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Containment stops the incident spreading — for example, isolating an affected server from the network. Eradication removes the cause — for example, deleting the malware and closing the vulnerability it used. Recovery restores normal service — for example, rebuilding the server from a clean image and returning it to production. They happen in that order: stop the spread, remove the cause, then restore service.",
+    keyPoints: [
+      "Containment = stop the spread (isolate the server)",
+      "Eradication = remove the cause (delete malware, close the hole)",
+      "Recovery = restore service (rebuild from a clean image)",
+      "Order: contain, then eradicate, then recover",
+    ],
+  },
+  {
+    id: 57,
+    topic: "incident",
+    topicName: "Incident",
+    type: "free",
+    question:
+      "A critical system must be recovered within 4 hours of a disruption (RTO) and lose at most 1 hour of transaction data (RPO). Backups run every 2 hours. Explain whether the backup schedule meets the RPO, and how often backups must run at minimum to meet it.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Backups every 2 hours do not meet a 1-hour RPO: if the system fails just before a backup, up to 2 hours of data are lost, which is more than the 1 hour the business can tolerate. To meet the RPO, backups must run at least every hour — the backup interval must be no longer than the RPO. The RTO is a separate question: recovery within 4 hours depends on how fast the system can be rebuilt, not on the backup interval.",
+    keyPoints: [
+      "2-hour backups can lose up to 2 hours of data",
+      "That exceeds the 1-hour RPO, so the schedule fails",
+      "Backups must run at least every hour (interval no longer than the RPO)",
+      "RTO (4 hours to restore) is separate from RPO (data loss)",
+    ],
+  },
+  {
+    id: 58,
+    topic: "incident",
+    topicName: "Incident",
+    type: "free",
+    question:
+      "Explain what 'chain of custody' means, why a gap in it matters, and name two things the response team must do to preserve evidence on a compromised server.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "Chain of custody is the documented record of who handled evidence, when, and what was done to it — it proves the evidence is the same evidence that was collected and has not been altered. A gap in the chain can make the evidence unusable for investigation or legal proceedings, because its integrity can no longer be proved. To preserve evidence the team must work from a forensic (bit-for-bit) image rather than the live system, and must record every action taken on the original.",
+    keyPoints: [
+      "Chain of custody = documented record of who handled evidence and when",
+      "A gap means integrity cannot be proved, so evidence may be unusable",
+      "Work from a forensic image, not the live system",
+      "Record every action taken on the original",
+    ],
+  },
+  {
+    id: 59,
+    topic: "incident",
+    topicName: "Incident",
+    type: "free",
+    question:
+      "Classify each as an event, an incident, or a breach, and explain the difference in one sentence each: a firewall log shows a blocked connection attempt from an unknown address; a week later, an employee's laptop is found to have sent customer data to an unknown server.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "The blocked connection is an event — something observed that had no negative security consequence, since the firewall stopped it. The laptop sending customer data is a breach — an incident in which data was actually accessed or disclosed. The difference is consequence: an event is anything observed, an incident is an event with a negative security consequence, and a breach is the subset of incidents where data was actually exposed.",
+    keyPoints: [
+      "Blocked attempt = event (observed, no harm)",
+      "Data sent out = breach (data actually disclosed)",
+      "Incident = event with a negative security consequence",
+      "A breach is the subset of incidents where data was exposed",
+    ],
+  },
+  {
+    id: 60,
+    topic: "incident",
+    topicName: "Incident",
+    type: "free",
+    question:
+      "Your team has written an incident response plan but never tested it. Explain why an untested plan is a risk, and name two ways to test it.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text knowledge check — answer in your own words, then self-score against the model answer's key points.",
+    modelAnswer:
+      "An untested plan is a guess: roles, contact details, and procedures that look right on paper often fail under pressure — people are unavailable, phone numbers are out of date, or steps are missing. Testing finds those gaps before a real incident does. Two ways to test are a tabletop exercise, where the team walks through a scenario and talks through its decisions, and a full simulation, where the team responds to a live scenario as if it were real.",
+    keyPoints: [
+      "An untested plan is unproven: roles, contacts, and steps may fail under pressure",
+      "Testing finds gaps before a real incident does",
+      "Tabletop exercise: walk through a scenario and discuss decisions",
+      "Simulation: respond to a live scenario as if it were real",
+    ],
   },
 ];
 

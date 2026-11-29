@@ -7,8 +7,14 @@ export interface Question {
   topicName: string;
   question: string;
   options: string[];
-  answer: number; // index of correct option
+  answer: number; // index of correct option; -1 for free-text items (no options)
   explanation: string;
+  // Optional: mixed banks. 'mcq' is the default when omitted.
+  // Free-text items carry type: 'free' plus a modelAnswer and
+  // checkable keyPoints for self-scoring; options is [] and answer -1.
+  type?: "mcq" | "free";
+  modelAnswer?: string;
+  keyPoints?: string[];
 }
 
 export const QUESTIONS: Question[] = [
