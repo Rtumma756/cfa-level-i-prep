@@ -1,4 +1,5 @@
-// 60 ORIGINAL CPA practice questions + 6 task-based simulation tasks,
+// 60 ORIGINAL CPA multiple-choice questions + 30 ORIGINAL simulation-style
+// constructed-response (free-text) items + 6 task-based simulation tasks,
 // written for this app. They are not AICPA questions and are not copied
 // from any source. Tax figures are conceptual — dollar thresholds change
 // with inflation and with H.R. 1; the exam tests the rule, not the number.
@@ -977,6 +978,614 @@ export const CPA_QUESTIONS: Question[] = [
     answer: 3,
     explanation:
       "A credit reduces the tax liability itself, dollar for dollar — a $1,000 credit saves $1,000. A deduction reduces taxable income, so it is worth only the taxpayer's marginal rate times the deduction: 22% × $1,000 = $220. That is why a credit is generally worth more than an equal-sized deduction, and why the exam asks you to compare them in dollars, not in labels.",
+  },
+  // ---- Free-text (161–190): simulation-style constructed-response items ----
+  // Free items carry type: "free", options: [] and answer: -1 (per the shared
+  // Question type in lib/questions.ts). The UI branches on type === "free".
+  // ---- AUD free-text (161–165) ----
+  {
+    id: 161,
+    topic: "aud",
+    topicName: "AUD",
+    type: "free",
+    question:
+      "Your client discloses in the notes that it is the defendant in a lawsuit claiming $5 million; the outcome is uncertain and the amount, if lost, would be material. The financial statements are otherwise fairly presented and the disclosure is adequate. Draft the substance of what the auditor's report should say about this matter, and state where it appears in the report.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A properly disclosed matter that is fundamental to users' understanding calls for an emphasis-of-matter paragraph — not a modified opinion.",
+    modelAnswer:
+      "Issue an unmodified (clean) opinion. Add a separate emphasis-of-matter paragraph to the report, placed after the Opinion and Basis for Opinion paragraphs, that draws attention to the note disclosing the litigation and states that the auditor's opinion is not modified in respect of this matter. An emphasis-of-matter paragraph is used when a matter is appropriately presented and disclosed but is of such importance that it is fundamental to users' understanding of the statements — it highlights the matter without changing the opinion.",
+    keyPoints: [
+      "Opinion stays unmodified (clean) — the disclosure is adequate.",
+      "A separate emphasis-of-matter paragraph is added to the report.",
+      "The paragraph refers the reader to the note disclosing the litigation.",
+      "It states the opinion is not modified in respect of this matter.",
+    ],
+  },
+  {
+    id: 162,
+    topic: "aud",
+    topicName: "AUD",
+    type: "free",
+    question:
+      "You test a sample of 100 receivables from a population of 1,000 accounts. The book value of the sample is $50,000 and its audited value is $48,000. The book value of the whole population is $500,000. Tolerable misstatement for receivables is $15,000. Work the projection and state your conclusion.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Project the sample misstatement to the population and compare it with tolerable misstatement — not with the errors found in the sample alone.",
+    modelAnswer:
+      "Misstatement in the sample = $50,000 − $48,000 = $2,000, which is $2,000 ÷ $50,000 = 4% of the sample's book value. Projected misstatement = 4% × $500,000 = $20,000. The projected misstatement of $20,000 exceeds tolerable misstatement of $15,000, so the auditor cannot accept the receivables balance as fairly stated — investigate further, ask management to adjust, or extend procedures before concluding.",
+    keyPoints: [
+      "Sample misstatement is $2,000 (4% of the $50,000 sample).",
+      "Projected misstatement is $20,000 (4% of the $500,000 population).",
+      "Compare the projection with tolerable misstatement ($15,000), not with the $2,000 found.",
+      "Conclusion: $20,000 exceeds tolerable — further work or an adjustment is needed.",
+    ],
+  },
+  {
+    id: 163,
+    topic: "aud",
+    topicName: "AUD",
+    type: "free",
+    question:
+      "A senior manager on your audit engagement discovers that her spouse has just inherited 2,000 shares of the audit client, worth about $80,000. The senior manager is not the engagement partner. Identify the threat, the rule, and the required action.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A direct financial interest held by a covered member's immediate family is attributed to the member and impairs independence.",
+    modelAnswer:
+      "This is a self-interest threat to independence: a direct financial interest in an attest client held by a covered member — or by the member's immediate family, whose interests are attributed to the member — impairs independence under the AICPA Code of Professional Conduct. The required action is to dispose of the shares promptly, or to remove the senior manager from the engagement team; if she stays on the team, the interest must be disposed of. Document the threat identified, the safeguard applied, and the conclusion.",
+    keyPoints: [
+      "The spouse's shares are attributed to the senior manager (immediate family).",
+      "A direct financial interest in an attest client impairs independence.",
+      "Required action: dispose of the shares, or remove her from the engagement.",
+      "Document the threat, the safeguard, and the conclusion.",
+    ],
+  },
+  {
+    id: 164,
+    topic: "aud",
+    topicName: "AUD",
+    type: "free",
+    question:
+      "During planning you notice revenue is up 40% year over year while the industry grew 3% and accounts receivable is up 60%, with days sales outstanding rising from 45 to 78 days. Draft the auditor's response: what risk does this point to, and what should the auditor do?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Revenue growing far faster than the industry and far faster than cash collections is a classic revenue-recognition red flag — existence and occurrence are at risk.",
+    modelAnswer:
+      "The pattern points to a heightened risk of material misstatement in revenue — specifically existence and occurrence: revenue may be overstated or recorded early, because sales are growing far faster than the industry and far faster than cash is being collected. Raise the assessed risk for revenue and design further procedures: confirm receivables directly with customers, trace a sample of recorded sales to shipping records and contracts, test sales cutoff around year-end, investigate unusual journal entries, and follow up subsequent cash receipts against the year-end receivable balances.",
+    keyPoints: [
+      "Names the risk: revenue existence/occurrence — possible overstatement or early recognition.",
+      "Notes the mismatch: revenue up 40% vs industry up 3% and receivables up 60%.",
+      "Raises the assessed risk and increases substantive procedures for revenue.",
+      "Lists concrete procedures: confirmations, shipping/contract tracing, cutoff, journal-entry review, subsequent receipts.",
+    ],
+  },
+  {
+    id: 165,
+    topic: "aud",
+    topicName: "AUD",
+    type: "free",
+    question:
+      "On January 20, after the December 31 year-end but before the auditor's report is issued, a fire destroys one of the client's two warehouses. The warehouse and its inventory were undamaged at year-end. The loss is material and uninsured. State the treatment and draft the substance of what goes in the financial statements.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A condition that arose after year-end is a Type II subsequent event: disclose it, do not adjust for it.",
+    modelAnswer:
+      "This is a Type II subsequent event — a condition that did not exist at the balance-sheet date — so the financial statements are NOT adjusted for the loss. Instead the event is disclosed in the notes: the nature of the fire, the assets destroyed, and an estimate of the financial effect (or a statement that an estimate cannot be made). The auditor must check that the disclosure is adequate; if management refuses to disclose a material Type II event, the auditor's opinion is modified.",
+    keyPoints: [
+      "Identifies it as a Type II subsequent event (condition arose after year-end).",
+      "States the statements are not adjusted for the loss.",
+      "Requires note disclosure: nature of the event and an estimate of the effect.",
+      "Notes the auditor verifies the disclosure and modifies the opinion if it is omitted.",
+    ],
+  },
+  // ---- FAR free-text (166–170) ----
+  {
+    id: 166,
+    topic: "far",
+    topicName: "FAR",
+    type: "free",
+    question:
+      "On January 1, a lessee signs a 5-year lease for equipment with annual payments of $48,000, payable at each year-end. The equipment's fair value is $220,000 and its economic life is 6 years. The present value of the lease payments is $202,000. There is no transfer of ownership and no purchase option. Classify the lease, justify it, and give the initial journal entry.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Under ASC 842, meeting any one of the five finance-lease criteria makes the lease a finance lease — here two are met.",
+    modelAnswer:
+      "Finance lease. Two of the five ASC 842 criteria are met: the lease term of 5 years is a major part of the 6-year economic life (5 ÷ 6 = 83%, above the 75% guideline), and the present value of the lease payments, $202,000, is substantially all of the $220,000 fair value ($202,000 ÷ $220,000 = 92%, above the 90% guideline). Either criterion alone is enough. Initial entry: debit Right-of-use asset $202,000 and credit Lease liability $202,000.",
+    keyPoints: [
+      "Classifies the lease as a finance lease.",
+      "Lease term is 83% of economic life — a major part (75% guideline).",
+      "Present value is 92% of fair value — substantially all (90% guideline).",
+      "Initial entry: right-of-use asset $202,000 and lease liability $202,000.",
+    ],
+  },
+  {
+    id: 167,
+    topic: "far",
+    topicName: "FAR",
+    type: "free",
+    question:
+      "A parent sells inventory to its wholly-owned subsidiary for $100,000; the inventory cost the parent $70,000. At year-end the subsidiary still holds half of the goods. Work the consolidation elimination: give the entry and the consolidated inventory amount for these goods.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A group cannot profit from selling to itself — the unrealised profit in the inventory still held must be eliminated.",
+    modelAnswer:
+      "Unrealised profit = ($100,000 − $70,000) × 50% still held = $15,000. Elimination entry: debit Sales $100,000, credit Cost of goods sold $70,000, credit Inventory $15,000. The subsidiary's inventory of $50,000 (half of the $100,000 transfer price) is reduced by $15,000, so the consolidated inventory for these goods is $35,000 — half of the parent's original $70,000 cost.",
+    keyPoints: [
+      "Unrealised profit is $15,000 (half of the $30,000 markup).",
+      "Elimination entry: Dr Sales $100,000; Cr COGS $70,000; Cr Inventory $15,000.",
+      "Consolidated inventory is $35,000 — the original cost, not the transfer price.",
+    ],
+  },
+  {
+    id: 168,
+    topic: "far",
+    topicName: "FAR",
+    type: "free",
+    question:
+      "A company acquires 100% of a business for $900,000 cash. The fair value of the identifiable net assets acquired is $950,000, and there is no noncontrolling interest. Work the accounting: is there goodwill, and if not, what is recognised and where?",
+    options: [],
+    answer: -1,
+    explanation:
+      "When consideration is less than the fair value of net assets acquired, the result is a bargain purchase gain — not negative goodwill.",
+    modelAnswer:
+      "There is no goodwill: goodwill arises only when the consideration transferred exceeds the fair value of the identifiable net assets acquired, and here $900,000 is less than $950,000. This is a bargain purchase. After reassessing whether all assets and liabilities have been identified and measured correctly, the acquirer recognises a gain on bargain purchase of $950,000 − $900,000 = $50,000 in current earnings, in the income statement.",
+    keyPoints: [
+      "No goodwill — consideration is below the fair value of net assets.",
+      "Identifies the result as a bargain purchase.",
+      "Gain is $50,000 ($950,000 − $900,000).",
+      "Gain is recognised in current earnings, after reassessing the measurements.",
+    ],
+  },
+  {
+    id: 169,
+    topic: "far",
+    topicName: "FAR",
+    type: "free",
+    question:
+      "A city receives a $500,000 state grant restricted to building a new road. State which fund reports it, which basis of accounting that fund uses, and where the road project also appears in the city's reporting.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Restricted capital grants go to a capital projects fund on modified accrual — and the same project appears on full accrual in the government-wide statements.",
+    modelAnswer:
+      "The grant is reported in a capital projects fund, the governmental fund used for resources restricted to acquiring or constructing major capital facilities. Governmental funds use modified accrual: revenue is recognised when it is measurable and available, and the road construction is recorded as an expenditure when the liability is incurred. The project also appears in the government-wide statements (governmental activities column) on full accrual, where the completed road is capitalised as an asset and depreciated over its useful life.",
+    keyPoints: [
+      "Capital projects fund — for resources restricted to major capital facilities.",
+      "Modified accrual: revenue when measurable and available; outlay recorded as expenditure.",
+      "Also reported in the government-wide statements on full accrual.",
+      "The completed road is capitalised and depreciated in the government-wide statements.",
+    ],
+  },
+  {
+    id: 170,
+    topic: "far",
+    topicName: "FAR",
+    type: "free",
+    question:
+      "A company is the defendant in a lawsuit. Its lawyers say an unfavourable outcome is probable and the loss will be between $200,000 and $300,000, with no amount in the range more likely than any other. State the accounting treatment and the amounts.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Under ASC 450, a probable and reasonably estimable loss is accrued — and with no best estimate in a range, the low end is accrued.",
+    modelAnswer:
+      "Under ASC 450, a loss contingency is accrued when the loss is probable and the amount is reasonably estimable — both conditions are met here. When the estimate is a range with no amount more likely than any other, accrue the low end: a $200,000 liability and a $200,000 loss in the income statement. Disclose the nature of the contingency and the additional exposure up to $300,000 (a further $100,000). If the loss were only reasonably possible, the company would disclose it without accruing.",
+    keyPoints: [
+      "Accrue — the loss is probable and reasonably estimable (ASC 450).",
+      "Accrue the low end of the range: $200,000.",
+      "Disclose the contingency and the additional exposure up to $300,000.",
+      "States the contrast: reasonably possible means disclose only, no accrual.",
+    ],
+  },
+  // ---- REG free-text (171–175) ----
+  {
+    id: 171,
+    topic: "reg",
+    topicName: "REG",
+    type: "free",
+    question:
+      "A sole proprietor has qualified business income of $100,000. Her taxable income before the QBI deduction is $150,000 and she has no capital gains. Her business is not a specified service trade or business. Work the Section 199A deduction.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The QBI deduction is 20% of qualified business income, capped at 20% of taxable income before the deduction (less net capital gain).",
+    modelAnswer:
+      "Tentative deduction = 20% × qualified business income = 20% × $100,000 = $20,000. Overall limit = 20% × (taxable income before the QBI deduction − net capital gain) = 20% × $150,000 = $30,000. The deduction is the lesser of the two, so $20,000. The W-2 wage and property limits do not bind here because taxable income is below the threshold. The deduction is taken from AGI — it reduces taxable income but is not a business expense.",
+    keyPoints: [
+      "Tentative deduction is 20% × $100,000 = $20,000.",
+      "Overall limit is 20% × $150,000 = $30,000.",
+      "Deduction is the lesser amount: $20,000.",
+      "It is a deduction from AGI, not a business expense.",
+    ],
+  },
+  {
+    id: 172,
+    topic: "reg",
+    topicName: "REG",
+    type: "free",
+    question:
+      "A partner has an outside basis of $60,000. The partnership distributes $80,000 cash to her, and she has no share of partnership liabilities. Work the tax consequences of the distribution.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A cash distribution is a tax-free return of basis up to basis; only the excess is gain.",
+    modelAnswer:
+      "The distribution is first a tax-free return of basis up to the partner's outside basis: $60,000 comes out tax-free and reduces her outside basis to $0. The remaining $20,000 exceeds her basis and is recognised as capital gain. After the distribution her outside basis is $0, and the $20,000 gain is reported on her return.",
+    keyPoints: [
+      "$60,000 is a tax-free return of basis (up to outside basis).",
+      "The remaining $20,000 is recognised as capital gain.",
+      "Outside basis after the distribution is $0.",
+    ],
+  },
+  {
+    id: 173,
+    topic: "reg",
+    topicName: "REG",
+    type: "free",
+    question:
+      "A taxpayer sells land for $300,000. Her adjusted basis is $210,000. She collects $100,000 in year 1 and the remaining $200,000 over the next two years. Work the gain recognised in year 1 under the installment method.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Under the installment method, gain is recognised in proportion to the cash collected, using the gross profit ratio.",
+    modelAnswer:
+      "Total gain = $300,000 − $210,000 = $90,000. Gross profit ratio = $90,000 ÷ $300,000 = 30%. Gain recognised in year 1 = 30% × $100,000 collected = $30,000. The remaining $60,000 of gain is deferred and recognised as the later payments are collected — $30,000 in each year that $100,000 is collected.",
+    keyPoints: [
+      "Total gain is $90,000 ($300,000 − $210,000).",
+      "Gross profit ratio is 30% ($90,000 ÷ $300,000).",
+      "Year-1 gain is $30,000 (30% × $100,000 collected).",
+      "The remaining $60,000 is recognised as later payments are collected.",
+    ],
+  },
+  {
+    id: 174,
+    topic: "reg",
+    topicName: "REG",
+    type: "free",
+    question:
+      "A buyer and seller orally agree to the sale of a parcel of land for $500,000. The buyer pays a $50,000 deposit, and the seller then refuses to complete the sale. The buyer sues to enforce the agreement. State the likely outcome and why.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Contracts for the sale of land fall under the Statute of Frauds and must be in writing to be enforceable.",
+    modelAnswer:
+      "The buyer is unlikely to succeed in enforcing the sale. Contracts for the sale of an interest in land fall under the Statute of Frauds and must be in writing, signed by the party to be charged, to be enforceable — an oral agreement is generally unenforceable. The buyer can, however, recover the $50,000 deposit on restitution or unjust-enrichment grounds, since the seller kept money for a sale that will not happen. Part performance or promissory estoppel is argued in some states but is a narrow exception, not the general rule.",
+    keyPoints: [
+      "A land-sale contract must be in writing under the Statute of Frauds.",
+      "The oral agreement is unenforceable — the buyer cannot force the sale.",
+      "The $50,000 deposit is recoverable (restitution).",
+      "Part performance is a narrow exception, not the rule.",
+    ],
+  },
+  {
+    id: 175,
+    topic: "reg",
+    topicName: "REG",
+    type: "free",
+    question:
+      "While preparing this year's return, a CPA discovers the client omitted $15,000 of income from last year's filed return. The client says to leave it — 'the IRS will never notice.' State the CPA's duty and the recommended course of action.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Circular 230 §10.21 requires a practitioner who discovers an error on a client's return to advise the client promptly and recommend correction.",
+    modelAnswer:
+      "Under Circular 230 §10.21, a practitioner who discovers an error or omission on a client's return must promptly advise the client of the error and of its consequences — additional tax, interest, and possible penalties — and recommend correcting it by filing an amended return. The CPA must not disclose the error to the IRS without the client's consent, and must not prepare this year's return in a way that repeats or conceals the error. If the client refuses to correct it, the CPA should consider withdrawing from the engagement.",
+    keyPoints: [
+      "Promptly advise the client of the error and its consequences (tax, interest, penalties).",
+      "Recommend filing an amended return to correct it.",
+      "Do not disclose the error to the IRS without the client's consent.",
+      "Consider withdrawing if the client refuses to correct it.",
+    ],
+  },
+  // ---- BAR free-text (176–180) ----
+  {
+    id: 176,
+    topic: "bar",
+    topicName: "BAR",
+    type: "free",
+    question:
+      "A factory's standard is 2 direct-labour hours per unit at $20 per hour. Actual production was 2,100 units using 4,400 hours at $21 per hour. Compute the labour rate and efficiency variances and state the total.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Labour variances follow the same price/quantity logic as materials: rate first, then efficiency, both against the standard allowed for actual output.",
+    modelAnswer:
+      "Labour rate variance = (actual rate − standard rate) × actual hours = ($21 − $20) × 4,400 = $4,400 unfavourable. Standard hours allowed = 2,100 units × 2 hours = 4,200. Labour efficiency variance = (actual hours − standard hours) × standard rate = (4,400 − 4,200) × $20 = $4,000 unfavourable. Total labour variance = $8,400 unfavourable. Check: actual cost 4,400 × $21 = $92,400 against standard cost 4,200 × $20 = $84,000 — a difference of $8,400. Both variances are unfavourable: the factory paid more per hour and used more hours than standard.",
+    keyPoints: [
+      "Rate variance is $4,400 unfavourable (($21 − $20) × 4,400).",
+      "Standard hours allowed are 4,200 (2,100 × 2).",
+      "Efficiency variance is $4,000 unfavourable ((4,400 − 4,200) × $20).",
+      "Total variance is $8,400 unfavourable, and both parts are unfavourable.",
+    ],
+  },
+  {
+    id: 177,
+    topic: "bar",
+    topicName: "BAR",
+    type: "free",
+    question:
+      "A city's general fund reports a fund balance of $2,000,000, but its government-wide statement of net position reports a different figure for governmental activities. Name three reconciling items and state the direction of each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Fund statements use modified accrual and current financial resources; government-wide statements use full accrual and economic resources — the reconciliation bridges that gap.",
+    modelAnswer:
+      "Three reconciling items: (1) Capital assets are added in the government-wide statements, net of accumulated depreciation, because the funds record capital outlay as an expenditure rather than an asset. (2) Long-term liabilities — bonds payable, compensated absences, pension liability — are subtracted, because the funds only record amounts due in the current period. (3) Revenues that are not yet available, such as property taxes collected after the availability period, are deferred inflows in the funds but recognised as revenue in the government-wide statements, so they are added.",
+    keyPoints: [
+      "Capital assets are added (net of depreciation) — funds expense them instead.",
+      "Long-term liabilities are subtracted — funds record only current amounts.",
+      "Unavailable revenues are added — recognised government-wide, deferred in funds.",
+      "The cause is the basis difference: modified accrual vs full accrual.",
+    ],
+  },
+  {
+    id: 178,
+    topic: "bar",
+    topicName: "BAR",
+    type: "free",
+    question:
+      "A regression of monthly sales on advertising spend gives: Sales = $50,000 + $120 × advertising spend, with R² = 0.85. Forecast sales for a month with $2,000 of advertising, and state what R² = 0.85 means.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A regression forecast is the intercept plus the slope times the input — and R² measures fit, not causation.",
+    modelAnswer:
+      "Forecast sales = $50,000 + $120 × 2,000 = $50,000 + $240,000 = $290,000. R² = 0.85 means 85% of the variation in monthly sales is explained by advertising spend in this model — a strong fit. It does not prove advertising causes the sales (correlation is not causation), and forecasts are unreliable if the $2,000 spend lies outside the range of advertising actually observed.",
+    keyPoints: [
+      "Forecast is $290,000 ($50,000 + $120 × $2,000).",
+      "R² = 0.85 means 85% of the variation in sales is explained by the model.",
+      "R² does not prove causation.",
+      "Forecasting outside the observed range of spend is unreliable.",
+    ],
+  },
+  {
+    id: 179,
+    topic: "bar",
+    topicName: "BAR",
+    type: "free",
+    question:
+      "Division A makes a component with a variable cost of $25 per unit and a market price of $40. Division A has idle capacity. Division B wants 1,000 units internally. State the minimum transfer price Division A should accept, the maximum Division B should pay, and the transfer price range for the negotiation.",
+    options: [],
+    answer: -1,
+    explanation:
+      "With idle capacity the seller's minimum is variable cost; the buyer's maximum is the market price — any price between them benefits both divisions.",
+    modelAnswer:
+      "With idle capacity, Division A's minimum transfer price is its variable cost, $25 — it gives up no outside sale, so there is no opportunity cost. Division B's maximum is the market price it would otherwise pay, $40. Any price between $25 and $40 benefits both divisions and the company as a whole; the exact price is a negotiation that splits the $15 per unit of contribution. If Division A were at full capacity, its minimum would be the market price of $40, because each internal unit would displace an outside sale.",
+    keyPoints: [
+      "Minimum for Division A is $25 (variable cost, idle capacity).",
+      "Maximum for Division B is $40 (market price).",
+      "Negotiation range is $25–$40; any price in it benefits both divisions.",
+      "At full capacity the minimum rises to $40 (opportunity cost of a lost outside sale).",
+    ],
+  },
+  {
+    id: 180,
+    topic: "bar",
+    topicName: "BAR",
+    type: "free",
+    question:
+      "A company has total revenue of $10,000,000 and combined profit of its profit-making segments of $1,000,000. One division has revenue of $800,000 and profit of $150,000. Is the division a reportable segment? Apply the 10% tests.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A segment is reportable if it meets any one of the 10% tests — revenue, profit or loss, or assets — not all of them.",
+    modelAnswer:
+      "Yes, it is reportable. Revenue test: $800,000 ÷ $10,000,000 = 8% — below 10%, so it fails the revenue test. Profit test: $150,000 ÷ $1,000,000 = 15% — above 10%, so it passes the profit test. A segment is reportable if it meets any one of the three 10% tests (revenue, profit or loss, or assets), so passing the profit test is enough. The asset test would compare the division's assets with 10% of the combined assets of all segments.",
+    keyPoints: [
+      "Revenue test is 8% — fails (below 10%).",
+      "Profit test is 15% — passes (above 10%).",
+      "Meeting any one of the three 10% tests is enough.",
+      "Conclusion: the division is a reportable segment.",
+    ],
+  },
+  // ---- ISC free-text (181–185) ----
+  {
+    id: 181,
+    topic: "isc",
+    topicName: "ISC",
+    type: "free",
+    question:
+      "At a small company, one employee can create new vendors in the system, approve payments to them, and reconcile the bank account. Identify the control weakness, the risk, and the fix — including a compensating control if the company cannot hire more staff.",
+    options: [],
+    answer: -1,
+    explanation:
+      "One person controlling a transaction end to end defeats segregation of duties — the classic fictitious-vendor fraud setup.",
+    modelAnswer:
+      "Segregation of duties is violated: the same person controls authorisation (approving payments), custody and record-keeping (creating vendors, reconciling the bank) across the whole disbursement cycle, so a fictitious vendor could be created and paid without detection. The risk is fraud and error going undetected. The fix is to split the duties — one person creates vendors, another approves payments, a third reconciles. If headcount prevents that, use compensating controls: independent review of vendor master-file changes and of the bank reconciliation by the owner or manager, plus mandatory vacations and periodic vendor audits.",
+    keyPoints: [
+      "Names the weakness: segregation of duties violated across the payment cycle.",
+      "Names the risk: a fictitious vendor could be created and paid undetected.",
+      "Fix: split vendor creation, payment approval, and reconciliation across people.",
+      "Compensating control: independent review of vendor changes and the reconciliation.",
+    ],
+  },
+  {
+    id: 182,
+    topic: "isc",
+    topicName: "ISC",
+    type: "free",
+    question:
+      "A critical payroll system fails on a Friday. The IT team fixes it by deploying a code change directly to production, with no ticket, no approval, and no test. On Monday the fix works, but nobody can say exactly what was changed. Identify the control failure and state the required procedure.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Program change management applies to every change to production — emergency changes get retrospective approval and testing, not a free pass.",
+    modelAnswer:
+      "Program change management controls were bypassed: every change to production must be authorised, documented, tested in a non-production environment, and approved before deployment. A genuine emergency still follows the procedure — the change is documented, retrospective (post-implementation) approval is obtained, it is tested after deployment, and exactly what was changed is recorded so the system can be reviewed and rolled back if needed. The Monday review should verify the change, test it, and update the change log.",
+    keyPoints: [
+      "Names the failure: program change management controls were bypassed.",
+      "Emergency changes still need documentation and retrospective approval.",
+      "The change must be tested after deployment.",
+      "The change log must record what was changed, for review and rollback.",
+    ],
+  },
+  {
+    id: 183,
+    topic: "isc",
+    topicName: "ISC",
+    type: "free",
+    question:
+      "A vendor's SOC 2 Type 2 report covers security and availability. The report lists an exception: one terminated employee's system access remained active for 30 days after departure. Explain what the exception means for a user auditor and what follow-up is needed.",
+    options: [],
+    answer: -1,
+    explanation:
+      "An exception means the control did not operate effectively in that instance — the user auditor must assess whether it matters and whether it is systemic.",
+    modelAnswer:
+      "An exception means the control over timely removal of access did not operate effectively during the period — the security criterion was not fully met for that instance. The user auditor must assess the impact: whether the account was used during those 30 days, whether any data was accessed, and whether the failure is isolated or systemic. Follow-up: ask the vendor for the root cause and remediation, check whether other terminations were handled late, and consider whether additional user-entity controls or monitoring are needed before relying on the report.",
+    keyPoints: [
+      "An exception means the control failed in that instance — security was not fully met.",
+      "Assess impact: was the account used, and was data accessed?",
+      "Check whether the failure is isolated or systemic (other terminations).",
+      "Ask for root cause and remediation, and decide whether reliance on the report still holds.",
+    ],
+  },
+  {
+    id: 184,
+    topic: "isc",
+    topicName: "ISC",
+    type: "free",
+    question:
+      "A company is building a payroll entry screen. Design three input controls for the hours-worked field and state what error each one catches.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Application controls are matched to the field: range, reasonableness, and completeness each catch a different kind of input error.",
+    modelAnswer:
+      "(1) A range check — hours per week must be between 0 and 80; it catches an impossible value such as 400 hours typed by mistake. (2) A reasonableness or limit check — hours above the standard 40 trigger a warning and require supervisor approval; it catches overtime entered in error. (3) A completeness check — the field cannot be left blank, and the batch must balance, with total hours entered matching the control total from the time sheets; it catches missing entries. The control must match the field: a check digit belongs on a coded field such as an employee ID, not on hours.",
+    keyPoints: [
+      "Range check (0–80 hours) catches impossible values such as 400 hours.",
+      "Limit check flags hours above 40 for supervisor approval.",
+      "Completeness/batch check catches missing entries against the control total.",
+      "Each control is matched to the field — a check digit would suit an employee ID, not hours.",
+    ],
+  },
+  {
+    id: 185,
+    topic: "isc",
+    topicName: "ISC",
+    type: "free",
+    question:
+      "Ransomware encrypts a company's accounting system on a Tuesday morning. The backups are intact and stored off-site. State the first four steps of the response and which trust services criteria are affected.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Incident response is isolate, invoke the plan, assess the scope, then restore from clean backups — paying the ransom is not a first step.",
+    modelAnswer:
+      "(1) Isolate the affected systems — disconnect them from the network to stop the spread. (2) Invoke the incident response plan and notify the response team and management. (3) Preserve evidence and assess the scope — which systems and data are affected, and whether data was exfiltrated. (4) Restore from the clean off-site backups and verify integrity before returning to service. Do not pay the ransom as a first step: it does not guarantee decryption and may be illegal. Criteria affected: security (unauthorised access) and availability (the system is down); confidentiality and privacy are also in scope if data was taken.",
+    keyPoints: [
+      "Isolate the affected systems first to stop the spread.",
+      "Invoke the incident response plan and notify the team and management.",
+      "Assess the scope and preserve evidence before restoring.",
+      "Restore from clean off-site backups and verify integrity; do not pay the ransom first.",
+      "Criteria affected: security and availability (plus confidentiality/privacy if data was taken).",
+    ],
+  },
+  // ---- TCP free-text (186–190) ----
+  {
+    id: 186,
+    topic: "tcp",
+    topicName: "TCP",
+    type: "free",
+    question:
+      "A new business expects $200,000 of annual profit, all of which it will distribute to its single owner. The owner is in the 37% individual bracket. Compare the tax if the business is a C-corporation (21% corporate rate; qualified dividends taxed at 20%) with an S-corporation, using these assumed rates, and state the planning point.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Entity choice turns on double tax versus single tax — and on whether the profits are distributed or retained.",
+    modelAnswer:
+      "C-corporation: corporate tax = 21% × $200,000 = $42,000, leaving $158,000; dividend tax = 20% × $158,000 = $31,600; total = $73,600. S-corporation: the $200,000 flows through and is taxed once at 37% = $74,000. On these assumed rates the two are almost identical ($73,600 vs $74,000) — the real planning point is that the answer turns on the rates and on retention: if profits are retained rather than distributed, the C-corporation's single 21% layer wins; if the owner needs the cash, the S-corporation avoids the second layer of tax.",
+    keyPoints: [
+      "C-corporation total is $73,600 ($42,000 corporate tax + $31,600 dividend tax).",
+      "S-corporation total is $74,000 (37% × $200,000, taxed once).",
+      "On these assumed rates the two are almost identical.",
+      "Retention changes the answer: a C-corporation wins if profits are retained.",
+    ],
+  },
+  {
+    id: 187,
+    topic: "tcp",
+    topicName: "TCP",
+    type: "free",
+    question:
+      "A client earns in the 32% marginal bracket this year and expects to be in the 12% bracket in retirement. She can contribute $7,000 to either a traditional IRA or a Roth IRA. Work the numbers and recommend.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Traditional vs Roth is a bracket comparison: pay tax now or later, at whichever rate is lower.",
+    modelAnswer:
+      "Traditional IRA: the $7,000 contribution is deductible now, saving 32% × $7,000 = $2,240 of tax this year; the distribution in retirement is taxed at 12%, so tax on a $7,000 distribution would be $840 — a net saving of $1,400, ignoring growth. Roth IRA: no deduction now (the $2,240 saving is given up), but qualified distributions are tax-free. Because her bracket will fall from 32% to 12%, the traditional IRA is better — pay the tax later at the lower rate. The rule: contribute to the traditional when today's bracket is higher than retirement's, and to the Roth when today's is lower.",
+    keyPoints: [
+      "Traditional saves $2,240 now (32% × $7,000).",
+      "Retirement tax on the distribution would be $840 (12% × $7,000).",
+      "Roth gives up the $2,240 deduction for tax-free distributions later.",
+      "Recommend the traditional IRA, because her bracket will fall from 32% to 12%.",
+    ],
+  },
+  {
+    id: 188,
+    topic: "tcp",
+    topicName: "TCP",
+    type: "free",
+    question:
+      "A client gives $100,000 cash to her adult son this year. Assume the annual exclusion is $19,000 per donee and her lifetime exemption is not yet used. Work the gift-tax consequence.",
+    options: [],
+    answer: -1,
+    explanation:
+      "A gift above the annual exclusion is a taxable gift that uses lifetime exemption — but no tax is due until the exemption is exhausted.",
+    modelAnswer:
+      "Taxable gift = $100,000 − $19,000 annual exclusion = $81,000. The $81,000 is a taxable gift that must be reported on Form 709, but no gift tax is due yet — it uses $81,000 of her lifetime exemption, reducing the exemption available for future gifts and for her estate. Only if the lifetime exemption were exhausted would tax be payable now.",
+    keyPoints: [
+      "Annual exclusion of $19,000 applies to the gift.",
+      "Taxable gift is $81,000 ($100,000 − $19,000).",
+      "Report the gift on Form 709.",
+      "No tax is due — the $81,000 uses lifetime exemption instead.",
+    ],
+  },
+  {
+    id: 189,
+    topic: "tcp",
+    topicName: "TCP",
+    type: "free",
+    question:
+      "A taxpayer sells business equipment for $100,000. Its original cost was $120,000 and its adjusted basis is $40,000 (so $80,000 of depreciation was taken). Work the gain and its character.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Under §1245, gain on depreciable personal property is recaptured as ordinary income up to the depreciation taken.",
+    modelAnswer:
+      "Amount realised $100,000 − adjusted basis $40,000 = $60,000 of gain. Under §1245, gain on the sale of depreciable personal property is recaptured as ordinary income up to the depreciation taken, which is $80,000 ($120,000 cost − $40,000 basis). Here the $60,000 gain is less than the $80,000 of depreciation, so the entire $60,000 is ordinary income and none of it is §1231 gain. If the sale price had exceeded the original cost of $120,000, the excess would be §1231 gain.",
+    keyPoints: [
+      "Total gain is $60,000 ($100,000 − $40,000).",
+      "Depreciation taken is $80,000 ($120,000 − $40,000).",
+      "§1245 recaptures gain as ordinary income up to the depreciation taken.",
+      "The entire $60,000 is ordinary income — no §1231 gain here.",
+    ],
+  },
+  {
+    id: 190,
+    topic: "tcp",
+    topicName: "TCP",
+    type: "free",
+    question:
+      "A taxpayer's prior-year total tax was $20,000 and this year's tax will be $30,000. So far this year she has paid $18,000 through withholding. Does a safe harbour protect her from the underpayment penalty? Work both safe harbours.",
+    options: [],
+    answer: -1,
+    explanation:
+      "The estimated-tax safe harbours are 100% of prior-year tax or 90% of current-year tax — she meets neither.",
+    modelAnswer:
+      "No safe harbour applies. Prior-year safe harbour: pay 100% of prior-year tax = $20,000 (110% if AGI exceeds $150,000). She has paid $18,000, which is less than $20,000, so it fails. Current-year safe harbour: pay 90% of current-year tax = 90% × $30,000 = $27,000. She has paid $18,000, which is less than $27,000, so it fails too. She should pay at least another $2,000 promptly to reach the prior-year safe harbour (or $9,000 to reach the current-year one), because the penalty accrues on the shortfall.",
+    keyPoints: [
+      "Prior-year safe harbour is $20,000 — not met ($18,000 paid).",
+      "Current-year safe harbour is $27,000 (90% × $30,000) — not met.",
+      "No safe harbour applies, so the underpayment penalty can apply.",
+      "Paying another $2,000 reaches the prior-year safe harbour.",
+    ],
   },
 ];
 
