@@ -51,7 +51,14 @@ interface ExamState {
   topicsDone: Record<string, string>;
   hoursLogged: number;
   practice: Record<string, boolean>;
+  // Selected option per bank question id (persisted so marks and
+  // explanations survive a refresh); practice only stores correctness.
+  practiceSelected: Record<string, number>;
   practiceAnswered: number;
+  // Every practice question answered anywhere: bank + daily quiz + drill
+  // + mixed set + timed mock + full mock + TBS parts. Used by the
+  // "Weak-area drills" milestone, which counts practice generally.
+  attemptsAnswered: number;
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
   planWeeksDone: Record<string, boolean>;
@@ -90,7 +97,9 @@ function defaultExamState(exam: ExamId): ExamState {
     topicsDone: {},
     hoursLogged: 0,
     practice: {},
+    practiceSelected: {},
     practiceAnswered: 0,
+    attemptsAnswered: 0,
     mockResults: [],
     flash: {},
     planWeeksDone: {},
@@ -324,18 +333,29 @@ export default function Home() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<RootState>;
+        // attemptsAnswered is new: existing installs keep their bank
+        // answers toward the milestone instead of restarting at 0.
+        const mergeExam = (id: ExamId): ExamState => {
+          const saved = (parsed as Record<string, Partial<ExamState> | undefined>)[id] ?? {};
+          const merged = { ...defaultExamState(id), ...saved };
+          if (saved.attemptsAnswered === undefined) merged.attemptsAnswered = saved.practiceAnswered ?? 0;
+          return merged;
+        };
         setRoot({
           exam: parsed.exam ?? "cfa",
-          cfa: { ...defaultExamState("cfa"), ...(parsed.cfa ?? {}) },
-          cpa: { ...defaultExamState("cpa"), ...(parsed.cpa ?? {}) },
-          cism: { ...defaultExamState("cism"), ...(parsed.cism ?? {}) },
-          cissp: { ...defaultExamState("cissp"), ...(parsed.cissp ?? {}) },
+          cfa: mergeExam("cfa"),
+          cpa: mergeExam("cpa"),
+          cism: mergeExam("cism"),
+          cissp: mergeExam("cissp"),
         });
       } else {
         const legacy = localStorage.getItem(LEGACY_KEY);
         if (legacy) {
           const old = JSON.parse(legacy) as Partial<ExamState>;
-          setRoot((r) => ({ ...r, cfa: { ...r.cfa, ...old } }));
+          setRoot((r) => ({
+            ...r,
+            cfa: { ...r.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 },
+          }));
         }
       }
       const t = localStorage.getItem("cfa-theme");
@@ -356,6 +376,30 @@ export default function Home() {
       /* storage full or unavailable */
     }
   }, [root, loaded]);
+
+  // Hydrate the bank's in-memory answer maps from the persisted per-track
+  // record, so marks, disabled state and explanations render after a
+  // refresh or a return to the Practice section — the maps themselves are
+  // session-only and start empty. Strictly per-track: only this exam's
+  // own answers are ever restored, so the cross-track leak cannot return.
+  useEffect(() => {
+    if (!loaded) return;
+    const sel: Record<string, number> = {};
+    const rev: Record<string, boolean> = {};
+    for (const [qid, opt] of Object.entries(state.practiceSelected ?? {})) {
+      sel[`${exam}:${qid}`] = opt;
+      rev[`${exam}:${qid}`] = true;
+    }
+    // Answers stored before the selected option was persisted: the exact
+    // option picked is unknown, but the question was answered — show the
+    // correct answer and explanation rather than a blank question.
+    for (const qid of Object.keys(state.practice ?? {})) {
+      rev[`${exam}:${qid}`] = true;
+    }
+    setSelected(sel);
+    setRevealed(rev);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, exam]);
 
   function update(patch: Partial<ExamState>) {
     setRoot((r) => {
@@ -449,7 +493,12 @@ export default function Home() {
   const bestTimed = bestMock("timed");
   const bestMixed = bestMock("mixed");
   const bestFull = bestMock("full");
-  const bestAnyMock = Math.max(bestTimed, bestMixed, bestFull);
+  // A mixed set is a practice set, not a mock exam: it never counts
+  // toward the mock tally or the readiness Mock component. Only timed
+  // mocks and the full simulation do.
+  const bestAnyMock = Math.max(bestTimed, bestFull);
+  const mockExamsTaken = state.mockResults.filter((m) => m.kind === "timed" || m.kind === "full").length;
+  const firstRealMock = state.mockResults.find((m) => m.kind === "timed" || m.kind === "full");
 
   const readiness = Math.round(
     coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
@@ -502,6 +551,10 @@ export default function Home() {
 
   // ---- ladder ----
   const drillPassedCount = Object.values(state.drill).filter((d) => d.passed).length;
+  // Drills passed on the sections the candidate actually takes (for CPA:
+  // 3 Core + the chosen Discipline, not all 6 guides) — the ladder and
+  // sidebar count taken sections everywhere, so this must match.
+  const drillPassedTakenCount = takenSectionIds.filter((id) => state.drill[id]?.passed).length;
   const mixedPassed = bestMixed >= MOCK_BENCHMARK;
   const timedPassed = bestTimed >= MOCK_BENCHMARK;
   const fullPassed = bestFull >= MOCK_BENCHMARK;
@@ -565,8 +618,8 @@ export default function Home() {
       });
     }
     list.push(
-      { label: "First mock exam", sub: cfg.mockPaceLabel, done: state.mockResults.length >= 1, date: state.mockResults[0]?.date, locked: false },
-      { label: "Weak-area drills", sub: "Answer at least 15 practice questions", done: state.practiceAnswered >= 15, locked: false },
+      { label: "First mock exam", sub: cfg.mockPaceLabel, done: !!firstRealMock, date: firstRealMock?.date, locked: false },
+      { label: "Weak-area drills", sub: "Answer at least 15 practice questions", done: state.attemptsAnswered >= 15, locked: false },
       { label: "Final mock exam", sub: `A second timed mock, at or above the ${cfg.benchmarkName}`, done: state.mockResults.filter((m) => m.kind === "timed").length >= 2, date: state.mockResults.filter((m) => m.kind === "timed")[1]?.date, locked: false },
       { label: "Exam day", sub: exam === "cfa" ? `${examWindow.label} · ${examWindow.dates} · Prometric centre` : cfg.examDaySub, done: false, locked: daysToExam > 0 }
     );
@@ -634,7 +687,7 @@ export default function Home() {
     for (const q of mockQs) if (mockAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / mockQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct, kind: "timed" };
-    update({ mockResults: [...state.mockResults, result] });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(mockAnswers).length });
     setMockDone(result);
     toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
   }
@@ -669,6 +722,7 @@ export default function Home() {
     const best = Math.max(prev?.best ?? 0, pct);
     update({
       drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } },
+      attemptsAnswered: state.attemptsAnswered + Object.keys(drillAnswers).length,
     });
     setDrillDone({ score, total: drillQs.length, pct });
     toast(pct >= DRILL_PASS ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.` : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`);
@@ -692,7 +746,7 @@ export default function Home() {
     for (const q of mixedQs) if (mixedAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / mixedQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mixedQs.length, pct, kind: "mixed" };
-    update({ mockResults: [...state.mockResults, result] });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(mixedAnswers).length });
     setMixedDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Mixed set: ${score}/${mixedQs.length} (${pct}%) — at or above the ${cfg.benchmarkName}. The timed mock is unlocked.` : `Mixed set: ${score}/${mixedQs.length} (${pct}%). Review the wrong answers, then try again.`);
   }
@@ -757,7 +811,7 @@ export default function Home() {
     }
     const pct = Math.round((score / total) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
-    update({ mockResults: [...state.mockResults, result] });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + Object.keys(fullAnswers).length });
     setFullDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
   }
@@ -1001,13 +1055,16 @@ export default function Home() {
     setSelected((s) => ({ ...s, [nsKey]: opt }));
     setRevealed((r) => ({ ...r, [nsKey]: true }));
     const key = String(qid);
+    const selectedPatch = { practiceSelected: { ...(state.practiceSelected ?? {}), [key]: opt } };
     if (state.practice[key] === undefined) {
       update({
         practice: { ...state.practice, [key]: correct },
+        ...selectedPatch,
         practiceAnswered: state.practiceAnswered + 1,
+        attemptsAnswered: state.attemptsAnswered + 1,
       });
     } else {
-      update({ practice: { ...state.practice, [key]: correct } });
+      update({ practice: { ...state.practice, [key]: correct }, ...selectedPatch });
     }
   }
 
@@ -1018,6 +1075,7 @@ export default function Home() {
     if (quizRevealed[nsKey]) return;
     setQuizSelected((s) => ({ ...s, [nsKey]: opt }));
     setQuizRevealed((r) => ({ ...r, [nsKey]: true }));
+    update({ attemptsAnswered: state.attemptsAnswered + 1 });
   }
 
   const filteredTopics = useMemo(() => {
@@ -1165,7 +1223,7 @@ export default function Home() {
                 )}
                 {n.id === "guides" && (
                   <span className="badge rounded-pill badge-soft ms-auto">
-                    {topicsDoneCount}/{cfg.sections.length}
+                    {takenDoneCount}/{takenSectionIds.length}
                   </span>
                 )}
               </button>
@@ -1295,7 +1353,7 @@ export default function Home() {
                     <small>{cfg.sectionsLabel} complete</small>
                   </div>
                   <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{state.mockResults.length}</div>
+                    <div className="fw-bold fs-4">{mockExamsTaken}</div>
                     <small>mock exams taken</small>
                   </div>
                 </div>
@@ -1340,7 +1398,7 @@ export default function Home() {
                     <h3 className="h5">Progressive test ladder</h3>
                     <p className="small text-muted">Climb one rung at a time — each rung unlocks when the one below it is passed.</p>
                     {[
-                      { n: 1, name: "Topic drill", detail: `5 questions per ${cfg.sectionLabel.toLowerCase()} · pass at ${DRILL_PASS}%`, done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} ${cfg.sectionsLabel} passed`, unlocked: ladderUnlocked.drill },
+                      { n: 1, name: "Topic drill", detail: `5 questions per ${cfg.sectionLabel.toLowerCase()} · pass at ${DRILL_PASS}%`, done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} ${cfg.sectionsLabel} passed`, unlocked: ladderUnlocked.drill },
                       { n: 2, name: "Mixed set", detail: `20 questions across all ${cfg.sectionsLabel} · pass at the ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
                       { n: 3, name: "Timed mock", detail: `20 questions, 90 seconds each · pass at the ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
                       { n: 4, name: cfg.fullMockJourneyName, detail: cfg.fullMockJourneyDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
@@ -1376,7 +1434,7 @@ export default function Home() {
                             </div>
                             <button
                               className={`btn btn-sm ${state.discipline === d.id ? "btn-primary" : "btn-outline-primary"}`}
-                              onClick={() => { update({ discipline: d.id }); toast(`${d.short} chosen — take ${d.buildsOn.split("—")[1]?.trim() ?? d.buildsOn} first.`); }}
+                              onClick={() => { update({ discipline: d.id }); toast(`${d.short} chosen — ${d.buildsOn.split("—")[1]?.trim() ?? d.buildsOn}.`); }}
                             >
                               {state.discipline === d.id ? "Chosen ✓" : "Choose"}
                             </button>
@@ -1684,7 +1742,7 @@ export default function Home() {
                     </select>
                   </div>
                   <div className="col-md-3">
-                    <div className="small text-muted">{filteredTopics.length} of {cfg.sections.length} {cfg.sectionsLabel} · {topicsDoneCount} complete</div>
+                    <div className="small text-muted">{filteredTopics.length} of {cfg.sections.length} {cfg.guideLabel.toLowerCase()} · {topicsDoneCount} complete</div>
                   </div>
                 </div>
               </div>
@@ -1973,7 +2031,7 @@ export default function Home() {
                 <p className="small text-muted mb-3">Climb one rung at a time. Each rung unlocks when the one below it is passed — the exam rewards mastery in order, not random effort.</p>
                 <div className="row g-2">
                   {[
-                    { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} passed`, unlocked: ladderUnlocked.drill },
+                    { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} passed`, unlocked: ladderUnlocked.drill },
                     { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
                     { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
                     { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
@@ -2339,7 +2397,7 @@ export default function Home() {
                             activeTbs.parts.forEach((p, i) => { if (tbsAnswers[i] === p.answer) score += 1; });
                             const pct = Math.round((score / activeTbs.parts.length) * 100);
                             const prev = state.tbs[String(activeTbs.id)];
-                            update({ tbs: { ...state.tbs, [String(activeTbs.id)]: Math.max(prev ?? 0, pct) } });
+                            update({ tbs: { ...state.tbs, [String(activeTbs.id)]: Math.max(prev ?? 0, pct) }, attemptsAnswered: state.attemptsAnswered + Object.keys(tbsAnswers).length });
                             setTbsDone({ score, total: activeTbs.parts.length, pct });
                             toast(pct === 100 ? "Perfect — all parts correct." : `TBS: ${score}/${activeTbs.parts.length} (${pct}%). Read the explanations below.`);
                           }}
