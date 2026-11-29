@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId } from "@/lib/exams";
+import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -71,6 +71,8 @@ interface RootState {
   exam: ExamId;
   cfa: ExamState;
   cpa: ExamState;
+  cism: ExamState;
+  cissp: ExamState;
 }
 
 const STORAGE_KEY = "exam-prep-v2";
@@ -83,7 +85,7 @@ function defaultExamState(exam: ExamId): ExamState {
     examWindowId: exam === "cfa" ? "may2027" : "far",
     discipline: "",
     sectionOrder: exam === "cpa" ? ["far", "aud", "reg"] : [],
-    hoursPerWeek: 12,
+    hoursPerWeek: exam === "cism" || exam === "cissp" ? 10 : 12,
     planSet: false,
     topicsDone: {},
     hoursLogged: 0,
@@ -109,6 +111,8 @@ const DEFAULT_ROOT: RootState = {
   exam: "cfa",
   cfa: defaultExamState("cfa"),
   cpa: defaultExamState("cpa"),
+  cism: defaultExamState("cism"),
+  cissp: defaultExamState("cissp"),
 };
 
 const NAV: { id: View; label: string; icon: string }[] = [
@@ -162,6 +166,82 @@ const CFA_MIDW: Record<string, number> = {
 };
 const BITE_REVIEW_DAYS = [1, 3, 7, 14];
 const DRILL_PASS = 60;
+
+// Exam guide for the security tracks (CISM / CISSP) — renders the grounded
+// facts object: domains table, then one card per facts field.
+function SecurityGuide({ facts, sections }: { facts: SecurityFacts | null; sections: Topic[] }) {
+  if (!facts) return null;
+  return (
+    <div>
+      <div className="card p-3 mb-3">
+        <h3 className="h5">The domains</h3>
+        <p className="small text-muted">{facts.structure}</p>
+        <div className="table-responsive">
+          <table className="table table-hover">
+            <thead>
+              <tr><th>Domain</th><th>Exam weight</th><th>Questions</th><th>Study hours</th></tr>
+            </thead>
+            <tbody>
+              {sections.map((s) => (
+                <tr key={s.id}>
+                  <td><strong>{s.short} — {s.name}</strong></td>
+                  <td><span className="badge text-bg-primary">{s.weight}</span></td>
+                  <td>{s.questions}</td>
+                  <td>{s.hours}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="small text-muted mb-0">{facts.format}</p>
+      </div>
+      <div className="row g-3">
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">Fees</h3>
+            <p className="mb-0">{facts.fees}</p>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">Scheduling</h3>
+            <p className="mb-0">{facts.scheduling}</p>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">Eligibility — how to start</h3>
+            <p className="mb-0">{facts.eligibility}</p>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">After you pass — endorsement</h3>
+            <p className="mb-0">{facts.endorsement}</p>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">Keeping the certification — CPE</h3>
+            <p className="mb-0">{facts.maintenance}</p>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card p-3 h-100">
+            <h3 className="h5">Pass rates</h3>
+            <p className="mb-0">{facts.passRates}</p>
+          </div>
+        </div>
+        <div className="col-md-12">
+          <div className="card p-3">
+            <h3 className="h5">Exam outline — what changed</h3>
+            <p className="mb-0">{facts.outlineNote}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const [root, setRoot] = useState<RootState>(DEFAULT_ROOT);
@@ -235,6 +315,8 @@ export default function Home() {
           exam: parsed.exam ?? "cfa",
           cfa: { ...defaultExamState("cfa"), ...(parsed.cfa ?? {}) },
           cpa: { ...defaultExamState("cpa"), ...(parsed.cpa ?? {}) },
+          cism: { ...defaultExamState("cism"), ...(parsed.cism ?? {}) },
+          cissp: { ...defaultExamState("cissp"), ...(parsed.cissp ?? {}) },
         });
       } else {
         const legacy = localStorage.getItem(LEGACY_KEY);
@@ -433,8 +515,8 @@ export default function Home() {
       return list;
     }
     const list: Milestone[] = [
-      { label: cfg.enrollLabel, sub: "Registered with CFA Institute for your window", done: state.enrolled, locked: false },
-      { label: "Study plan set", sub: "Window picked and weekly hours chosen", done: state.planSet, locked: false },
+      { label: cfg.enrollLabel, sub: cfg.enrollSub, done: state.enrolled, locked: false },
+      { label: "Study plan set", sub: exam === "cfa" ? "Window picked and weekly hours chosen" : "12-week plan picked and weekly hours chosen", done: state.planSet, locked: false },
     ];
     for (const t of cfg.sections) {
       list.push({
@@ -446,11 +528,14 @@ export default function Home() {
       });
     }
     list.push(
-      { label: "First mock exam", sub: "20 questions at the real 90-second pace", done: state.mockResults.length >= 1, date: state.mockResults[0]?.date, locked: false },
+      { label: "First mock exam", sub: cfg.mockPaceLabel, done: state.mockResults.length >= 1, date: state.mockResults[0]?.date, locked: false },
       { label: "Weak-area drills", sub: "Answer at least 15 practice questions", done: state.practiceAnswered >= 15, locked: false },
       { label: "Final mock exam", sub: `A second timed mock, at or above the ${cfg.benchmarkName}`, done: state.mockResults.filter((m) => m.kind === "timed").length >= 2, date: state.mockResults.filter((m) => m.kind === "timed")[1]?.date, locked: false },
-      { label: "Exam day", sub: `${examWindow.label} · ${examWindow.dates} · Prometric centre`, done: false, locked: daysToExam > 0 }
+      { label: "Exam day", sub: exam === "cfa" ? `${examWindow.label} · ${examWindow.dates} · Prometric centre` : cfg.examDaySub, done: false, locked: daysToExam > 0 }
     );
+    if (cfg.endorsementLabel) {
+      list.push({ label: cfg.endorsementLabel, sub: cfg.endorsementSub, done: false, locked: true });
+    }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, exam, examWindow, daysToExam]);
@@ -571,7 +656,7 @@ export default function Home() {
       setFullSeconds(25 * 90);
       setFullDone(null);
       toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
-    } else {
+    } else if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
       setFullQs(sectionQs);
       setFullAnswers({});
@@ -579,6 +664,15 @@ export default function Home() {
       setFullSeconds(4 * 3600);
       setFullDone(null);
       toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} MCQs plus the simulation task, 4 hours, as on exam day.`);
+    } else {
+      // CISM / CISSP: full-bank timed simulation, one sitting, whole question bank.
+      const qs = shuffle(cfg.questions);
+      setFullQs(qs);
+      setFullAnswers({});
+      setFullSession(1);
+      setFullSeconds(cfg.fullMockSeconds);
+      setFullDone(null);
+      toast(`Full simulation started — all ${qs.length} questions from this app's bank, ${Math.round(cfg.fullMockSeconds / 3600)} hours, as on exam day.`);
     }
   }
 
@@ -592,10 +686,7 @@ export default function Home() {
     }
     let score = 0;
     let total = 0;
-    if (exam === "cfa") {
-      total = fullQs.length;
-      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
-    } else {
+    if (exam === "cpa") {
       const tbs = cfg.tbs.find((t) => t.section === fullSection);
       total = fullQs.length + (tbs ? tbs.parts.length : 0);
       for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
@@ -604,6 +695,9 @@ export default function Home() {
           if (fullAnswers[`tbs-${tbs.id}-${i}`] === p.answer) score += 1;
         });
       }
+    } else {
+      total = fullQs.length;
+      for (const q of fullQs) if (fullAnswers[String(q.id)] === q.answer) score += 1;
     }
     const pct = Math.round((score / total) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
@@ -646,6 +740,56 @@ export default function Home() {
           rows.push({ n: week, from, to, focus, type });
         }
       }
+      const totalHours = rows.length * hpw;
+      return { weeks: rows.length, totalHours, rows, totalDays: rows.length * 7 };
+    }
+    if (exam === "cism" || exam === "cissp") {
+      // 12-week plan, weeks shared out by domain weight (largest remainder,
+      // so the weeks always add up to exactly 12).
+      const hpw = state.hoursPerWeek;
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const weights = cfg.sections.map((s) => parseFloat(s.weight) || 0);
+      const totalW = weights.reduce((a, b) => a + b, 0) || 100;
+      const raw = weights.map((w) => (12 * w) / totalW);
+      const base = raw.map((r) => Math.max(1, Math.floor(r)));
+      let remaining = 12 - base.reduce((a, b) => a + b, 0);
+      const order = raw.map((r, i) => ({ i, frac: r - Math.floor(r) })).sort((a, b) => b.frac - a.frac);
+      let oi = 0;
+      while (remaining > 0 && oi < order.length) { base[order[oi].i] += 1; remaining -= 1; oi += 1; }
+      while (remaining < 0) {
+        const last = base.map((b, i) => ({ i, b })).filter((x) => x.b > 1).sort((a, b) => b.b - a.b)[0];
+        if (!last) break;
+        base[last.i] -= 1;
+        remaining += 1;
+      }
+      const rows: { n: number; from: Date; to: Date; focus: string; type: "study" | "review" | "mock" }[] = [];
+      let week = 0;
+      let dayOffset = 0;
+      cfg.sections.forEach((s, si) => {
+        const sectionWeeks = base[si];
+        for (let w = 1; w <= sectionWeeks; w++) {
+          week += 1;
+          const from = new Date(start.getTime() + dayOffset * 86400000);
+          const to = new Date(start.getTime() + (dayOffset + 6) * 86400000);
+          dayOffset += 7;
+          let focus: string;
+          let type: "study" | "review" | "mock" = "study";
+          if (week === 12) {
+            type = "mock";
+            focus = `Full simulation (${cfg.fullMockDetail}) + review of wrong answers`;
+          } else if (w === sectionWeeks) {
+            type = "review";
+            focus = `${s.short} drill + review — 5-question drills until each passes ${DRILL_PASS}%`;
+          } else if (week % 5 === 0) {
+            type = "review";
+            focus = `Spaced review — revisit ${s.short} so far + flashcards`;
+          } else {
+            focus = `${s.short}: ${s.name} — guide, bites, and practice questions`;
+          }
+          rows.push({ n: week, from, to, focus, type });
+        }
+      });
       const totalHours = rows.length * hpw;
       return { weeks: rows.length, totalHours, rows, totalDays: rows.length * 7 };
     }
@@ -818,7 +962,7 @@ export default function Home() {
   const practiceList = cfg.questions.filter((q) => practiceTopic === "all" || q.topic === practiceTopic);
 
   const nextActions: string[] = [];
-  if (!state.enrolled) nextActions.push(exam === "cfa" ? "Register for your exam window with CFA Institute — check the deadlines in the Exam guide first." : "Apply to your state Board of Accountancy — check the eligibility rules in the Exam guide first.");
+  if (!state.enrolled) nextActions.push(cfg.registerAction);
   if (exam === "cpa" && !state.nts) nextActions.push("Once your board approves you, NASBA issues your Notice to Schedule — mark it received on the journey roadmap.");
   if (exam === "cpa" && !state.discipline) nextActions.push("Choose your Discipline (BAR, ISC or TCP) — compare them in the Section guides and pick the one after its Core section.");
   if (!state.planSet) nextActions.push("Set your study plan: pick a window and weekly hours, then follow the week-by-week schedule.");
@@ -827,7 +971,7 @@ export default function Home() {
   if (dueBites.length > 0) nextActions.push(`Review ${dueBites.length} bite-size lesson${dueBites.length === 1 ? "" : "s"} due for spaced review.`);
   if (state.hoursLogged < TARGET_HOURS)
     nextActions.push(`Log more study hours — you are at ${Math.round(state.hoursLogged)} of ${cfg.targetHoursLabel}. Even 30 focused minutes a day adds up.`);
-  if (state.mockResults.length === 0) nextActions.push("Take your first timed mock — 20 questions at the real 90-second pace — to find your real weak spots.");
+  if (state.mockResults.length === 0) nextActions.push("Take your first timed mock — 20 questions at exam pace — to find your real weak spots.");
   else if (bestAnyMock < MOCK_BENCHMARK) nextActions.push(`Your best mock is ${bestAnyMock}% against the ${cfg.benchmarkName} — review the wrong answers and drill those ${cfg.sectionsLabel}.`);
   if (dueCards.length > 0) nextActions.push(`Review ${dueCards.length} flashcard${dueCards.length === 1 ? "" : "s"} due now.`);
   if (nextActions.length === 0) nextActions.push("You are in great shape — keep the mocks going and do a final spaced review the week before the exam.");
@@ -910,9 +1054,7 @@ export default function Home() {
             </div>
           </div>
           <p className="small text-muted mt-2">
-            {exam === "cfa"
-              ? "2027 exam · 180 questions · ~300 study hours. Facts verified Nov 28, 2026 — confirm against CFA Institute before registering."
-              : "CPA Evolution · 4 sections · 16 hours · ~350–450 study hours. Facts verified Nov 28, 2026 — confirm with AICPA / NASBA and your state board before registering."}
+            {cfg.sidebarBlurb}
           </p>
           <nav className="d-grid gap-1" aria-label="Sections">
             {NAV.map((n) => (
@@ -955,9 +1097,11 @@ export default function Home() {
             <div className="small text-muted mt-2">
               {exam === "cfa"
                 ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
-                : creditDaysLeft
-                  ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
-                  : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`}
+                : exam === "cpa"
+                  ? creditDaysLeft
+                    ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
+                    : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`
+                  : "Year-round scheduling — book when your readiness is 80+."}
             </div>
             {state.streakCount > 0 && (
               <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
@@ -1001,6 +1145,22 @@ export default function Home() {
                 >
                   US CPA
                 </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${exam === "cism" ? "btn-primary" : "btn-outline-primary"}`}
+                  onClick={() => switchExam("cism")}
+                  aria-pressed={exam === "cism"}
+                >
+                  CISM
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${exam === "cissp" ? "btn-primary" : "btn-outline-primary"}`}
+                  onClick={() => switchExam("cissp")}
+                  aria-pressed={exam === "cissp"}
+                >
+                  CISSP
+                </button>
               </div>
               <button className="btn btn-outline-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle dark mode">
                 {theme === "dark" ? "☀ Light" : "◐ Dark"}
@@ -1015,15 +1175,19 @@ export default function Home() {
           {view === "journey" && (
             <div>
               <div className="hero p-4 mb-3">
-                <h2 className="h3">Your journey to {exam === "cfa" ? "exam day" : "licensure"}</h2>
+                <h2 className="h3">Your journey to {cfg.journeyDestination}</h2>
                 <p className="mb-3">
                   {exam === "cfa"
                     ? state.enrolled
                       ? `You are registered for ${examWindow.label} (${examWindow.dates}) — ${daysToExam >= 0 ? `${daysToExam} days to go` : "the window has passed"}. One steady step at a time.`
                       : "You have not enrolled yet — and that is fine. Pick a window, set your plan, and take the first step this week."
-                    : state.enrolled
-                      ? `You have applied to the ${stateBoard?.boardName ?? "state board"}${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
-                      : `You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week.`}
+                    : exam === "cpa"
+                      ? state.enrolled
+                        ? `You have applied to the ${stateBoard?.boardName ?? "state board"}${state.nts ? " and your Notice to Schedule has arrived" : " — the Notice to Schedule comes next"}. One section at a time.`
+                        : `You have not applied yet — and that is fine. Pick your section order, set your plan, and take the first step this week.`
+                      : state.enrolled
+                        ? "You are registered — now work the plan, one domain at a time. Year-round scheduling means you book when you are ready, not when a window opens."
+                        : "You have not registered yet — and that is fine. Set your 12-week plan, and take the first step this week."}
                 </p>
                 <div className="row g-3">
                   <div className="col-6 col-md-3">
@@ -1087,7 +1251,7 @@ export default function Home() {
                       { n: 1, name: "Topic drill", detail: `5 questions per ${cfg.sectionLabel.toLowerCase()} · pass at ${DRILL_PASS}%`, done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} ${cfg.sectionsLabel} passed`, unlocked: ladderUnlocked.drill },
                       { n: 2, name: "Mixed set", detail: `20 questions across all ${cfg.sectionsLabel} · pass at the ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
                       { n: 3, name: "Timed mock", detail: `20 questions, 90 seconds each · pass at the ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
-                      { n: 4, name: exam === "cfa" ? "Full mock — 180-question format" : "Full section simulation — 4 hours", detail: exam === "cfa" ? "Two 135-minute sessions, as on exam day (this app's question bank)" : "MCQs plus task-based simulations, as on exam day", done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
+                      { n: 4, name: cfg.fullMockJourneyName, detail: cfg.fullMockJourneyDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
                     ].map((r) => (
                       <div key={r.n} className="d-flex gap-2 align-items-start mb-2">
                         <span className={`milestone-dot ${r.done ? "done" : ""}`}>{r.done ? "✓" : r.n}</span>
@@ -1209,10 +1373,14 @@ export default function Home() {
                       <li>{Math.max(0, TARGET_HOURS - Math.round(state.hoursLogged))} study hours to the {cfg.targetHoursLabel}-hour target</li>
                       {exam === "cfa" ? (
                         <li>{daysToExam >= 0 ? `${daysToExam} days` : "0 days"} until {examWindow.label} ({examWindow.dates})</li>
-                      ) : creditDaysLeft ? (
-                        <li>{creditDaysLeft.days} days left on your {creditMonths}-month credit clock (until {creditDaysLeft.end})</li>
+                      ) : exam === "cpa" ? (
+                        creditDaysLeft ? (
+                          <li>{creditDaysLeft.days} days left on your {creditMonths}-month credit clock (until {creditDaysLeft.end})</li>
+                        ) : (
+                          <li>{creditMonths}-month credit clock starts when you pass your first section</li>
+                        )
                       ) : (
-                        <li>{creditMonths}-month credit clock starts when you pass your first section</li>
+                        <li>Year-round scheduling — book when your readiness is 80+</li>
                       )}
                       {dueBites.length > 0 && <li>{dueBites.length} bite-size lesson{dueBites.length === 1 ? "" : "s"} due for spaced review</li>}
                     </ul>
@@ -1228,7 +1396,7 @@ export default function Home() {
                   )}
                   <div className="card p-3 mb-3">
                     <h3 className="h5">Log study hours</h3>
-                    <p className="small text-muted">{exam === "cfa" ? "CFA Institute recommends about 300 hours of study." : "Prep providers estimate about 350–450 hours across the four sections."} Log each session — small, steady sessions beat cramming.</p>
+                    <p className="small text-muted">{cfg.hoursBlurb} Log each session — small, steady sessions beat cramming.</p>
                     <div className="input-group">
                       <input
                         type="number"
@@ -1267,9 +1435,7 @@ export default function Home() {
                       <button className="btn btn-outline-primary" onClick={() => setView("practice")}>Try practice questions →</button>
                     </div>
                     <p className="small text-muted mt-3 mb-0">
-                      {exam === "cfa"
-                        ? "Not a CFA Institute product. This app is an independent study aid — verify exam dates, fees, and rules at cfainstitute.org before registering."
-                        : "Not an AICPA or NASBA product. This app is an independent study aid — verify exam dates, fees, and rules with the AICPA / NASBA and your state board before registering."}
+                      {cfg.notProductNote}
                     </p>
                   </div>
                 </div>
@@ -1300,7 +1466,7 @@ export default function Home() {
                       </select>
                       <small className="text-muted d-block mt-1">{examWindow.registration}</small>
                     </div>
-                  ) : (
+                  ) : exam === "cpa" ? (
                     <div className="col-md-5">
                       <label className="form-label" htmlFor="first-section">First section</label>
                       <select
@@ -1321,6 +1487,13 @@ export default function Home() {
                       <small className="text-muted d-block mt-1">
                         FAR first is the common guidance — largest section, starts the {creditMonths}-month clock on your strongest footing. Order: {[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].map((s) => cfg.sections.find((x) => x.id === s)?.short).join(" → ")}
                       </small>
+                    </div>
+                  ) : (
+                    <div className="col-md-5">
+                      <label className="form-label">Domain order</label>
+                      <p className="small text-muted mb-0">
+                        12-week plan in exam-weight order: {cfg.sections.map((s) => `${s.short} ${s.weight}`).join(" · ")}. The biggest domains get the most weeks. Adjust the hours per week and the plan stretches or shrinks to match.
+                      </p>
                     </div>
                   )}
                   <div className="col-md-4">
@@ -1348,11 +1521,13 @@ export default function Home() {
                 <p className="small text-muted mt-3 mb-0">
                   {exam === "cfa"
                     ? `${plan.weeks} weeks until ${examWindow.label} · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (CFA Institute recommends ~${TARGET_HOURS} hours).${plan.totalHours < TARGET_HOURS ? ` That is below the ~${TARGET_HOURS}-hour target — consider raising your weekly hours or picking a later window.` : " That meets the ~300-hour target — well planned."} Review weeks are built in every fifth week, with a mock at about 70% of the way and a final mock in the last week.`
-                    : `${plan.weeks} weeks across ${[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].length} sections · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (prep providers estimate ${cfg.targetHoursLabel} hours in total). Each section ends with a full 4-hour simulation. Review weeks are built in every fifth week.`}
+                    : exam === "cpa"
+                      ? `${plan.weeks} weeks across ${[...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])].length} sections · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (prep providers estimate ${cfg.targetHoursLabel} hours in total). Each section ends with a full 4-hour simulation. Review weeks are built in every fifth week.`
+                      : `${plan.weeks} weeks across ${cfg.sections.length} domains · about ${plan.totalHours} planned study hours at ${state.hoursPerWeek} hours a week (prep providers estimate ${cfg.targetHoursLabel} hours in total). The plan ends with a full-bank timed simulation in the last week. Review weeks are built in every fifth week.`}
                 </p>
               </div>
               <div className="card p-3">
-                <h3 className="h5">Week-by-week plan — {exam === "cfa" ? examWindow.label : "your sections in order"}</h3>
+                <h3 className="h5">Week-by-week plan — {exam === "cfa" ? examWindow.label : exam === "cpa" ? "your sections in order" : "your domains in weight order"}</h3>
                 <div className="table-responsive">
                   <table className="table table-hover align-middle">
                     <thead>
@@ -1406,7 +1581,7 @@ export default function Home() {
                 <div className="row g-2 align-items-end">
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="topic-search">Search {cfg.sectionsLabel}</label>
-                    <input id="topic-search" className="form-control" placeholder={exam === "cfa" ? "e.g. bonds, ethics, DuPont…" : "e.g. audit, leases, SOC…"} value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
+                    <input id="topic-search" className="form-control" placeholder={cfg.guideSearchPlaceholder} value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
                   </div>
                   <div className="col-md-3">
                     <label className="form-label" htmlFor="topic-sort">Sort by</label>
@@ -1425,7 +1600,7 @@ export default function Home() {
                 <table className="table table-hover table-cfa">
                   <thead>
                     <tr>
-                      <th>{cfg.sectionLabel}</th><th>{exam === "cfa" ? "2027 weight" : "Format"}</th><th>{exam === "cfa" ? "Questions" : "MCQ + TBS"}</th><th>Study hours</th><th>Status</th><th></th>
+                      <th>{cfg.sectionLabel}</th><th>{exam === "cfa" ? "2027 weight" : exam === "cpa" ? "Format" : "Exam weight"}</th><th>{exam === "cfa" ? "Questions" : exam === "cpa" ? "MCQ + TBS" : "Questions"}</th><th>Study hours</th><th>Status</th><th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1456,9 +1631,7 @@ export default function Home() {
                 </table>
               </div>
               <p className="small text-muted">
-                {exam === "cfa"
-                  ? "Weights are the 2027 CFA Institute topic weights — they changed from 2026 (notably Ethics down from 15–20% and Quantitative Methods up from 6–9%). Question counts are the weight applied to 180 questions. Study hours are the weight applied to the ~300-hour recommendation."
-                  : "Formats and blueprint weights are from the 2026 Blueprints (effective Jan 1, 2026); the 2027 Blueprints keep the same weights. Study hours are prep-provider estimates, not official figures. Each section is 4 hours with 5 testlets."}
+                {cfg.guideFootnote}
               </p>
 
               {activeTopicObj && (
@@ -1710,7 +1883,7 @@ export default function Home() {
                     { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedCount}/${cfg.sections.length} passed`, unlocked: ladderUnlocked.drill },
                     { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
                     { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
-                    { n: 4, name: exam === "cfa" ? "Full mock" : "Full simulation", detail: exam === "cfa" ? "2 sessions × 25 questions" : "4 hours · MCQ + TBS", done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
+                    { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
                   ].map((r) => (
                     <div key={r.n} className="col-md-3">
                       <div className={`border rounded p-3 h-100 ${r.done ? "border-success" : ""}`}>
@@ -1910,11 +2083,9 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <div className="row g-3 align-items-end">
                   <div className="col-md-8">
-                    <h3 className="h5 mb-1">Rung 4 — {exam === "cfa" ? "Full mock (180-question format)" : "Full section simulation (4 hours)"}</h3>
+                    <h3 className="h5 mb-1">Rung 4 — {cfg.fullMockJourneyName}</h3>
                     <p className="small text-muted mb-0">
-                      {exam === "cfa"
-                        ? "Two sessions of 25 questions at the real 90-second pace — the full exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break."
-                        : "A full 4-hour section simulation: MCQs plus the task-based simulation task, as on exam day. Pick the section, then sit it in one go."}
+                      {cfg.fullMockNote}
                     </p>
                   </div>
                   <div className="col-md-4">
@@ -1933,14 +2104,14 @@ export default function Home() {
                 {fullQs && !fullDone && (
                   <div className="card p-3 mt-3 border-primary">
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <h3 className="h5 mb-0">{exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : `Full simulation — ${cfg.sections.find((s) => s.id === fullSection)?.short}`}</h3>
+                      <h3 className="h5 mb-0">{exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : exam === "cpa" ? `Full simulation — ${cfg.sections.find((s) => s.id === fullSection)?.short}` : `Full simulation — ${cfg.short}`}</h3>
                       <div className="d-flex align-items-center gap-3">
                         <span className={`fs-5 fw-bold ${fullSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(fullSeconds)}</span>
                         <button className="btn btn-success btn-sm" onClick={finishFullSession}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}</button>
                       </div>
                     </div>
-                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : 14400}>
-                      <div className="progress-bar" style={{ width: `${(fullSeconds / (exam === "cfa" ? 2250 : 14400)) * 100}%` }} />
+                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : cfg.fullMockSeconds}>
+                      <div className="progress-bar" style={{ width: `${(fullSeconds / (exam === "cfa" ? 2250 : cfg.fullMockSeconds)) * 100}%` }} />
                     </div>
                     {exam === "cfa" ? (
                       fullQs.slice((fullSession - 1) * 25, fullSession * 25).map((q, qi) =>
@@ -2093,7 +2264,7 @@ export default function Home() {
                   <div className="col-md-6">
                     <h3 className="h5 mb-1">Practice questions</h3>
                     <p className="small text-muted mb-0">
-                      {cfg.questions.length} original questions written for this app — not {exam === "cfa" ? "CFA Institute" : "AICPA"} questions.
+                      {cfg.questions.length} original questions written for this app — not {cfg.practiceSourceName} questions.
                       Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
                     </p>
                   </div>
@@ -2292,7 +2463,7 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <h3 className="h5">{cfg.name} — training providers compared</h3>
                 <p className="small text-muted">
-                  You do not need a paid course to pass — {exam === "cfa" ? "the CFA Institute curriculum and Learning Ecosystem come with registration" : "the AICPA publishes the Blueprints and sample tests for free"}. A course buys structure, a big question bank, and mocks. Pick the one that fits how you study.
+                  You do not need a paid course to pass — {cfg.trainingFreeNote}. A course buys structure, a big question bank, and mocks. Pick the one that fits how you study.
                 </p>
                 <div className="table-responsive">
                   <table className="table table-hover">
@@ -2320,7 +2491,7 @@ export default function Home() {
                 <ul className="mb-0">
                   <li><strong>Self-study and disciplined?</strong> The cheapest solid option plus this app's question bank and mocks is enough — spend the money you save on the exam fee itself.</li>
                   <li><strong>Need structure?</strong> Pick the course whose teaching style fits you — video-led (Mark Meldrum / Becker) or text-led (Kaplan / Gleim) — and use its adaptive engine to target weak areas.</li>
-                  <li><strong>Short on time?</strong> The question bank matters more than the videos. {exam === "cfa" ? "Aim for 1,500–3,000 practice questions in total." : "Aim for as many MCQs and TBSs as you can finish — simulations are half your score."}</li>
+                  <li><strong>Short on time?</strong> The question bank matters more than the videos. {cfg.trainingTimeNote}</li>
                   <li><strong>Already failed once?</strong> Pass protection (a free repeat) is worth more than a discount — check the conditions before you buy.</li>
                 </ul>
               </div>
@@ -2395,7 +2566,7 @@ export default function Home() {
             <div>
               <div className="alert alert-warning">
                 <strong>Check before you register.</strong> Dates, fees and rules below were verified
-                Nov 28, 2026. {exam === "cfa" ? "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel." : "The AICPA, NASBA and your state board can change them — confirm every date and fee with your state board before you pay or book travel."}
+                Nov 28, 2026. {cfg.guideAlertNote}
               </div>
               {exam === "cfa" ? (
                 <div>
@@ -2492,7 +2663,7 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-              ) : (
+              ) : exam === "cpa" ? (
                 <div>
                   {stateBoard && (
                     <div className="card p-3 mb-3">
@@ -2606,6 +2777,8 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
+              ) : (
+                <SecurityGuide facts={cfg.facts} sections={cfg.sections} />
               )}
             </div>
           )}
@@ -2617,7 +2790,7 @@ export default function Home() {
                 <div className="row g-2 align-items-end">
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="formula-search">Search the {cfg.formulaLabel.toLowerCase()}</label>
-                    <input id="formula-search" className="form-control" placeholder={exam === "cfa" ? "e.g. CAPM, duration, DuPont…" : "e.g. audit risk, WACC, variance…"} value={formulaFilter} onChange={(e) => setFormulaFilter(e.target.value)} />
+                    <input id="formula-search" className="form-control" placeholder={cfg.formulaPlaceholder} value={formulaFilter} onChange={(e) => setFormulaFilter(e.target.value)} />
                   </div>
                   <div className="col-md-6">
                     <p className="small text-muted mb-0">

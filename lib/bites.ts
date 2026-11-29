@@ -4,7 +4,7 @@
 
 export interface Bite {
   id: string;
-  exam: "cfa" | "cpa";
+  exam: "cfa" | "cpa" | "cism" | "cissp";
   sectionId: string;
   sectionName: string;
   title: string;

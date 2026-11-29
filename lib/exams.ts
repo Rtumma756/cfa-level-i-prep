@@ -1,11 +1,22 @@
-// Unified config so one app serves both exams.
+// Unified config so one app serves four exams.
 // CFA data lives in lib/data.ts + lib/questions.ts; CPA data in lib/cpa.ts +
-// lib/cpa-questions.ts; bites in lib/bites.ts; training in lib/training.ts.
+// lib/cpa-questions.ts; CISM data in lib/cism.ts + lib/cism-questions.ts +
+// lib/cism-bites.ts + lib/cism-training.ts; CISSP data in lib/cissp.ts +
+// lib/cissp-questions.ts + lib/cissp-bites.ts + lib/cissp-training.ts.
+// Bites for CFA/CPA live in lib/bites.ts; training in lib/training.ts.
 
 import { TOPICS, EXAM_WINDOWS, FACTS, type Topic, type ExamWindow } from "./data";
 import { QUESTIONS, FLASHCARDS, type Question, type Flashcard } from "./questions";
 import { CPA_SECTIONS, CPA_FACTS, DISCIPLINES, type CpaSection, type Discipline } from "./cpa";
 import { CPA_QUESTIONS, CPA_TBS, CPA_FLASHCARDS, type TbsTask } from "./cpa-questions";
+import { CISM_SECTIONS, CISM_FACTS, type SecurityFacts } from "./cism";
+import { CISM_QUESTIONS, CISM_FLASHCARDS } from "./cism-questions";
+import { CISM_BITES } from "./cism-bites";
+import { CISM_PROVIDERS, CISM_PROVIDER_NOTE, CISM_METHOD, CISM_METHOD_INTRO } from "./cism-training";
+import { CISSP_SECTIONS, CISSP_FACTS } from "./cissp";
+import { CISSP_QUESTIONS, CISSP_FLASHCARDS } from "./cissp-questions";
+import { CISSP_BITES } from "./cissp-bites";
+import { CISSP_PROVIDERS, CISSP_PROVIDER_NOTE, CISSP_METHOD, CISSP_METHOD_INTRO } from "./cissp-training";
 import { BITES, type Bite } from "./bites";
 import {
   CFA_PROVIDERS,
@@ -20,7 +31,7 @@ import {
   type MethodPhase,
 } from "./training";
 
-export type ExamId = "cfa" | "cpa";
+export type ExamId = "cfa" | "cpa" | "cism" | "cissp";
 
 export interface ExamConfig {
   id: ExamId;
@@ -49,6 +60,31 @@ export interface ExamConfig {
   enrollLabel: string;
   enrollAction: string;
   footerNote: string;
+  // Per-exam copy used by the shared UI (page.tsx).
+  sidebarBlurb: string;
+  journeyDestination: string;
+  enrollSub: string;
+  examDaySub: string;
+  mockPaceLabel: string;
+  endorsementLabel: string;
+  endorsementSub: string;
+  registerAction: string;
+  hoursBlurb: string;
+  notProductNote: string;
+  guideSearchPlaceholder: string;
+  guideFootnote: string;
+  practiceSourceName: string;
+  trainingFreeNote: string;
+  trainingTimeNote: string;
+  formulaPlaceholder: string;
+  guideAlertNote: string;
+  fullMockName: string;
+  fullMockDetail: string;
+  fullMockJourneyName: string;
+  fullMockJourneyDetail: string;
+  fullMockNote: string;
+  fullMockSeconds: number;
+  facts: SecurityFacts | null;
 }
 
 export const CFA_CONFIG: ExamConfig = {
@@ -80,6 +116,34 @@ export const CFA_CONFIG: ExamConfig = {
   enrollAction: "Mark myself enrolled",
   footerNote:
     "CFA Level I Prep — independent study aid, not affiliated with or endorsed by CFA Institute. CFA® and Chartered Financial Analyst® are trademarks of CFA Institute. Exam facts verified Nov 28, 2026 — confirm dates, fees, and rules at cfainstitute.org before registering. Your progress is stored only in this browser (localStorage); nothing is sent anywhere.",
+  sidebarBlurb:
+    "2027 exam · 180 questions · ~300 study hours. Facts verified Nov 28, 2026 — confirm against CFA Institute before registering.",
+  journeyDestination: "exam day",
+  enrollSub: "Registered with CFA Institute for your window",
+  examDaySub: "",
+  mockPaceLabel: "20 questions at the real 90-second pace",
+  endorsementLabel: "",
+  endorsementSub: "",
+  registerAction: "Register for your exam window with CFA Institute — check the deadlines in the Exam guide first.",
+  hoursBlurb: "CFA Institute recommends about 300 hours of study.",
+  notProductNote:
+    "Not a CFA Institute product. This app is an independent study aid — verify exam dates, fees, and rules at cfainstitute.org before registering.",
+  guideSearchPlaceholder: "e.g. bonds, ethics, DuPont…",
+  guideFootnote:
+    "Weights are the 2027 CFA Institute topic weights — they changed from 2026 (notably Ethics down from 15–20% and Quantitative Methods up from 6–9%). Question counts are the weight applied to 180 questions. Study hours are the weight applied to the ~300-hour recommendation.",
+  practiceSourceName: "CFA Institute",
+  trainingFreeNote: "the CFA Institute curriculum and Learning Ecosystem come with registration",
+  trainingTimeNote: "Aim for 1,500–3,000 practice questions in total.",
+  formulaPlaceholder: "e.g. CAPM, duration, DuPont…",
+  guideAlertNote: "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel.",
+  fullMockName: "Full mock",
+  fullMockDetail: "2 sessions × 25 questions",
+  fullMockJourneyName: "Full mock — 180-question format",
+  fullMockJourneyDetail: "Two 135-minute sessions, as on exam day (this app's question bank)",
+  fullMockNote:
+    "Two sessions of 25 questions at the real 90-second pace — the full exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break.",
+  fullMockSeconds: 2250,
+  facts: null,
 };
 
 export const CPA_CONFIG: ExamConfig = {
@@ -111,9 +175,160 @@ export const CPA_CONFIG: ExamConfig = {
   enrollAction: "Mark application submitted",
   footerNote:
     "US CPA Prep — independent study aid, not affiliated with or endorsed by the AICPA or NASBA. Exam facts verified Nov 28, 2026 — confirm dates, fees, and rules with the AICPA / NASBA and your own state board of accountancy before registering. Your progress is stored only in this browser (localStorage); nothing is sent anywhere.",
+  sidebarBlurb:
+    "CPA Evolution · 4 sections · 16 hours · ~350–450 study hours. Facts verified Nov 28, 2026 — confirm with AICPA / NASBA and your state board before registering.",
+  journeyDestination: "licensure",
+  enrollSub: "Applied to my state board",
+  examDaySub: "",
+  mockPaceLabel: "20 questions at the real 90-second pace",
+  endorsementLabel: "",
+  endorsementSub: "",
+  registerAction: "Apply to your state Board of Accountancy — check the eligibility rules in the Exam guide first.",
+  hoursBlurb: "Prep providers estimate about 350–450 hours across the four sections.",
+  notProductNote:
+    "Not an AICPA or NASBA product. This app is an independent study aid — verify exam dates, fees, and rules with the AICPA / NASBA and your state board before registering.",
+  guideSearchPlaceholder: "e.g. audit, leases, SOC…",
+  guideFootnote:
+    "Formats and blueprint weights are from the 2026 Blueprints (effective Jan 1, 2026); the 2027 Blueprints keep the same weights. Study hours are prep-provider estimates, not official figures. Each section is 4 hours with 5 testlets.",
+  practiceSourceName: "AICPA",
+  trainingFreeNote: "the AICPA publishes the Blueprints and sample tests for free",
+  trainingTimeNote: "Aim for as many MCQs and TBSs as you can finish — simulations are half your score.",
+  formulaPlaceholder: "e.g. audit risk, WACC, variance…",
+  guideAlertNote: "The AICPA, NASBA and your state board can change them — confirm every date and fee with your state board before you pay or book travel.",
+  fullMockName: "Full simulation",
+  fullMockDetail: "4 hours · MCQ + TBS",
+  fullMockJourneyName: "Full section simulation — 4 hours",
+  fullMockJourneyDetail: "MCQs plus task-based simulations, as on exam day",
+  fullMockNote:
+    "A full 4-hour section simulation: MCQs plus the task-based simulation task, as on exam day. Pick the section, then sit it in one go.",
+  fullMockSeconds: 14400,
+  facts: null,
 };
 
-export const EXAMS: Record<ExamId, ExamConfig> = { cfa: CFA_CONFIG, cpa: CPA_CONFIG };
+export const CISM_CONFIG: ExamConfig = {
+  id: "cism",
+  name: "CISM",
+  short: "CISM",
+  tagline: "Your road to certification",
+  storageKey: "cism-prep-v1",
+  targetHours: 120,
+  targetHoursLabel: "~120",
+  mockBenchmark: 65,
+  benchmarkName: "65% practice target",
+  benchmarkNote:
+    "The passing score is 450 on a 200–800 scaled score — a scaled score, not a percentage of correct answers. Prep providers estimate ~65–70% correct is needed; this app's 65% practice target is a study yardstick only, not the scaled passing score.",
+  sections: CISM_SECTIONS,
+  questions: CISM_QUESTIONS,
+  flashcards: CISM_FLASHCARDS,
+  bites: CISM_BITES,
+  tbs: [],
+  providers: CISM_PROVIDERS,
+  providerNote: CISM_PROVIDER_NOTE,
+  method: CISM_METHOD,
+  methodIntro: CISM_METHOD_INTRO,
+  sectionLabel: "Domain",
+  sectionsLabel: "domains",
+  guideLabel: "Domain guides",
+  formulaLabel: "Rules & formulas",
+  enrollLabel: "Registered for the exam",
+  enrollAction: "Mark myself registered",
+  footerNote:
+    "CISM Prep — independent study aid, not affiliated with or endorsed by ISACA. Exam facts verified Nov 28, 2026 — confirm dates, fees, and rules at isaca.org before registering. Your progress is stored only in this browser (localStorage); nothing is sent anywhere.",
+  sidebarBlurb:
+    "150 questions · 4 hours · ~120 study hours. Facts verified Nov 28, 2026 — confirm against ISACA before registering.",
+  journeyDestination: "certification",
+  enrollSub: "Registered with ISACA — PSI test centre or online with remote proctoring",
+  examDaySub: "Booked at a PSI test centre or online — year-round scheduling",
+  mockPaceLabel: "20 questions at exam pace (~96 seconds each on the real exam)",
+  endorsementLabel: "Endorsement — apply within 5 years",
+  endorsementSub: "5 years' security management experience (waivers up to 2 years) · US$50 application fee",
+  registerAction: "Register for the exam with ISACA — check the eligibility rules in the Exam guide first.",
+  hoursBlurb: "Prep providers estimate about 120 hours over 12 weeks — roughly 10 hours a week.",
+  notProductNote:
+    "Not an ISACA product. This app is an independent study aid — verify exam dates, fees, and rules at isaca.org before registering.",
+  guideSearchPlaceholder: "e.g. governance, risk, incident…",
+  guideFootnote:
+    "Domain weights are from the ISACA CISM outline effective Nov 3, 2026 (previously 17/20/33/30). Question counts are the weight applied to 150 questions. Study hours are the weight applied to the ~120-hour provider estimate.",
+  practiceSourceName: "ISACA",
+  trainingFreeNote: "ISACA publishes the exam outline and candidate guide for free",
+  trainingTimeNote: "Aim for at least 1,000 practice questions in total — the official QAE database is the closest to the real exam.",
+  formulaPlaceholder: "e.g. ALE, risk treatment, RACI…",
+  guideAlertNote: "ISACA can change them — confirm every date and fee at isaca.org before you pay or book.",
+  fullMockName: "Full simulation",
+  fullMockDetail: "Full question bank · 4 hours, timed",
+  fullMockJourneyName: "Full simulation — 150-question format",
+  fullMockJourneyDetail: "Full question bank in one 4-hour sitting, as on exam day",
+  fullMockNote:
+    "A full-bank timed simulation: all 20 questions from this app's bank in one 4-hour sitting, mirroring the real exam's structure. A literal 150-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the pace.",
+  fullMockSeconds: 14400,
+  facts: CISM_FACTS,
+};
 
-export { TOPICS, EXAM_WINDOWS, FACTS, CPA_SECTIONS, CPA_FACTS, DISCIPLINES };
-export type { Topic, ExamWindow, CpaSection, Discipline, Question, Flashcard, TbsTask, Bite, Provider, MethodPhase };
+export const CISSP_CONFIG: ExamConfig = {
+  id: "cissp",
+  name: "CISSP",
+  short: "CISSP",
+  tagline: "Your road to certification",
+  storageKey: "cissp-prep-v1",
+  targetHours: 120,
+  targetHoursLabel: "~120",
+  mockBenchmark: 70,
+  benchmarkName: "70% practice target",
+  benchmarkNote:
+    "The passing score is 700 on a 100–1,000 scaled score — a scaled score, not a percentage of correct answers. This app's 70% practice target is a study yardstick only; it is not the scaled passing score.",
+  sections: CISSP_SECTIONS,
+  questions: CISSP_QUESTIONS,
+  flashcards: CISSP_FLASHCARDS,
+  bites: CISSP_BITES,
+  tbs: [],
+  providers: CISSP_PROVIDERS,
+  providerNote: CISSP_PROVIDER_NOTE,
+  method: CISSP_METHOD,
+  methodIntro: CISSP_METHOD_INTRO,
+  sectionLabel: "Domain",
+  sectionsLabel: "domains",
+  guideLabel: "Domain guides",
+  formulaLabel: "Rules & formulas",
+  enrollLabel: "Registered for the exam",
+  enrollAction: "Mark myself registered",
+  footerNote:
+    "CISSP Prep — independent study aid, not affiliated with or endorsed by ISC2. Exam facts verified Nov 28, 2026 — confirm dates, fees, and rules at isc2.org before registering. Your progress is stored only in this browser (localStorage); nothing is sent anywhere.",
+  sidebarBlurb:
+    "CAT · 100–150 items · up to 3 hours · ~120 study hours. Facts verified Nov 28, 2026 — confirm against ISC2 before registering.",
+  journeyDestination: "certification",
+  enrollSub: "Registered with ISC2 — book at a Pearson VUE centre",
+  examDaySub: "Booked at a Pearson VUE test centre — year-round scheduling",
+  mockPaceLabel: "20 questions at exam pace (about 72–108 seconds each on the real CAT exam)",
+  endorsementLabel: "Endorsement — within 9 months",
+  endorsementSub: "5 years' paid security work across 2+ domains · endorsed by an ISC2 member or ISC2",
+  registerAction: "Register for the exam with ISC2 — check the eligibility rules in the Exam guide first.",
+  hoursBlurb: "Prep providers estimate about 120 hours over 12 weeks — roughly 10 hours a week.",
+  notProductNote:
+    "Not an ISC2 product. This app is an independent study aid — verify exam dates, fees, and rules at isc2.org before registering.",
+  guideSearchPlaceholder: "e.g. risk, IAM, cryptography…",
+  guideFootnote:
+    "Domain weights are from the ISC2 CISSP outline effective Apr 15, 2024 (current until Apr 14, 2027). Question counts are the weight applied to 100–150 adaptive items. Study hours are the weight applied to the ~120-hour provider estimate.",
+  practiceSourceName: "ISC2",
+  trainingFreeNote: "ISC2 publishes the exam outline and a free official practice test",
+  trainingTimeNote: "Aim for at least 2,000 practice questions in total — and use a CAT simulator so the adaptive format feels familiar.",
+  formulaPlaceholder: "e.g. Bell-LaPadula, Kerberos, OSI…",
+  guideAlertNote: "ISC2 can change them — confirm every date and fee at isc2.org before you pay or book. A new outline takes effect Apr 15, 2027 — check it if you book after that date.",
+  fullMockName: "Full simulation",
+  fullMockDetail: "Full question bank · 3 hours, timed",
+  fullMockJourneyName: "Full simulation — CAT format",
+  fullMockJourneyDetail: "Full question bank in one 3-hour sitting, as on exam day",
+  fullMockNote:
+    "A full-bank timed simulation: all 40 questions from this app's bank in one 3-hour sitting, mirroring the real exam's structure. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine; this rehearses the format, the stamina, and the pace.",
+  fullMockSeconds: 10800,
+  facts: CISSP_FACTS,
+};
+
+export const EXAMS: Record<ExamId, ExamConfig> = {
+  cfa: CFA_CONFIG,
+  cpa: CPA_CONFIG,
+  cism: CISM_CONFIG,
+  cissp: CISSP_CONFIG,
+};
+
+export { TOPICS, EXAM_WINDOWS, FACTS, CPA_SECTIONS, CPA_FACTS, DISCIPLINES, CISM_SECTIONS, CISM_FACTS, CISSP_SECTIONS, CISSP_FACTS };
+export type { Topic, ExamWindow, CpaSection, Discipline, Question, Flashcard, TbsTask, Bite, Provider, MethodPhase, SecurityFacts };
