@@ -109,7 +109,7 @@ export const CISM_SECTIONS: Topic[] = [
     short: "Program",
     weight: "33%",
     weightNote: "Outline effective Nov 3, 2026",
-    questions: "50 of 150",
+    questions: "49 of 150",
     hours: "~40 hrs of ~120",
     summary: [
       "The Program domain is the biggest on the exam — a third of the questions — and it is the most practical: building, running, and improving the security programme itself. If Governance decides what the programme should do and Risk decides what it should protect against, the Program domain is the doing.",
@@ -207,5 +207,5 @@ export const CISM_FACTS: SecurityFacts = {
   passRates:
     "First-attempt pass rate is roughly 50–60% — a prep-provider estimate, not an official ISACA figure. ISACA does not publish official pass rates.",
   outlineNote:
-    "The current exam outline is effective November 3, 2026. The previous outline weighted the domains 17% / 20% / 33% / 30%; the new outline is 18% / 20% / 33% / 29%. New content in this outline: enterprise architecture and information security architecture. Domains 3 (Information Security Program, 33%) and 4 (Incident Management, 29%) together make up 62% of the exam — study them first.",
+    "The current exam outline is effective November 3, 2026. The previous outline weighted the domains 17% / 20% / 33% / 30%; the new outline is 18% / 20% / 33% / 29%. New content in this outline: enterprise architecture and information security architecture. Domains 3 (Information Security Program, 33%) and 4 (Incident Management, 29%) together make up 62% of the exam — study them first. Domain question counts are rounded from the published weights and add to 150 (33% of 150 is 49.5, shown as 49).",
 };

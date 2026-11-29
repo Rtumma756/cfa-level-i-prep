@@ -75,7 +75,7 @@ interface RootState {
   cissp: ExamState;
 }
 
-const STORAGE_KEY = "exam-prep-v2";
+const STORAGE_KEY = "exam-prep-v3";
 const LEGACY_KEY = "cfa-prep-v1";
 
 function defaultExamState(exam: ExamId): ExamState {
@@ -262,6 +262,7 @@ export default function Home() {
   const [topicSort, setTopicSort] = useState<"weight" | "name" | "questions">("weight");
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const guideRef = useRef<HTMLDivElement | null>(null);
+  const drillRef = useRef<HTMLDivElement | null>(null);
   const [formulaFilter, setFormulaFilter] = useState("");
 
   // Bites state
@@ -269,10 +270,21 @@ export default function Home() {
   const [biteFlipped, setBiteFlipped] = useState(false);
   const [dailyQs, setDailyQs] = useState<Question[] | null>(null);
 
-  // Practice state
+  // Practice state — bank answers are namespaced by exam ("cfa:1") so an
+  // answer given on one track can never show up as answered on another.
+  // Drill / mixed / quiz attempts keep their own maps and never write here.
   const [practiceTopic, setPracticeTopic] = useState("all");
-  const [selected, setSelected] = useState<Record<number, number>>({});
-  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const [selected, setSelected] = useState<Record<string, number>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [quizSelected, setQuizSelected] = useState<Record<string, number>>({});
+  const [quizRevealed, setQuizRevealed] = useState<Record<string, boolean>>({});
+  const [biteReturn, setBiteReturn] = useState<string | null>(null);
+  // Submission guards: a finish handler must log exactly one result even
+  // if it is invoked twice (double-click, timer firing as the user submits).
+  const mockSubmittedRef = useRef(false);
+  const mixedSubmittedRef = useRef(false);
+  const drillSubmittedRef = useRef(false);
+  const fullSubmittedRef = useRef(false);
   const [mockQs, setMockQs] = useState<Question[] | null>(null);
   const [mockAnswers, setMockAnswers] = useState<Record<number, number>>({});
   const [mockSeconds, setMockSeconds] = useState(0);
@@ -384,15 +396,25 @@ export default function Home() {
     setActiveBite(null);
     setDailyQs(null);
     setPracticeTopic("all");
+    setSelected({});
+    setRevealed({});
+    setQuizSelected({});
+    setQuizRevealed({});
+    setBiteReturn(null);
     setMockQs(null);
+    setMockAnswers({});
     setMockDone(null);
     setDrillQs(null);
+    setDrillAnswers({});
     setDrillDone(null);
     setMixedQs(null);
+    setMixedAnswers({});
     setMixedDone(null);
     setFullQs(null);
+    setFullAnswers({});
     setFullDone(null);
     setActiveTbs(null);
+    setTbsAnswers({});
     setTbsDone(null);
     setFlashTopic("all");
     setCardIndex(0);
@@ -400,12 +422,26 @@ export default function Home() {
   }
 
   // ---- derived progress ----
+  // Sections the candidate actually takes: for CPA that is the 3 Core
+  // sections plus the chosen Discipline — not all 6 guides (a candidate
+  // never takes all three disciplines). Coverage is measured against
+  // those, so a CPA candidate can reach 100%.
+  const takenSectionIds =
+    exam === "cpa"
+      ? [...state.sectionOrder, ...(state.discipline ? [state.discipline] : [])]
+      : cfg.sections.map((s) => s.id);
+  const takenDoneCount = takenSectionIds.filter((id) => state.topicsDone[id]).length;
   const topicsDoneCount = Object.keys(state.topicsDone).length;
-  const coverage = topicsDoneCount / cfg.sections.length;
+  const coverage = takenSectionIds.length > 0 ? takenDoneCount / takenSectionIds.length : 0;
   const hoursFrac = Math.min(state.hoursLogged / TARGET_HOURS, 1);
   const practiceCorrect = Object.values(state.practice).filter(Boolean).length;
   const practiceTotal = Object.keys(state.practice).length;
   const practiceAcc = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
+  // Readiness accuracy is damped on few answers: it counts fully only
+  // after 10 bank questions, so two correct answers cannot swing the
+  // score by 20 points. The displayed accuracy itself is unchanged.
+  const accRamp = Math.min(practiceTotal / 10, 1);
+  const accPts = practiceAcc * 20 * accRamp;
   const bestMock = (kind: MockResult["kind"]) => {
     const list = state.mockResults.filter((m) => m.kind === kind);
     return list.length ? Math.max(...list.map((m) => m.pct)) : 0;
@@ -416,7 +452,7 @@ export default function Home() {
   const bestAnyMock = Math.max(bestTimed, bestMixed, bestFull);
 
   const readiness = Math.round(
-    coverage * 40 + hoursFrac * 25 + practiceAcc * 20 + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
+    coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
   );
 
   const verdict =
@@ -586,11 +622,14 @@ export default function Home() {
     setMockSeconds(20 * 90);
     setMockDone(null);
     setMockReview(false);
+    mockSubmittedRef.current = false;
     toast("Mock started — 20 questions, 30 minutes, 90 seconds each. Good luck.");
   }
 
   function finishMock() {
     if (!mockQs) return;
+    if (mockSubmittedRef.current) return;
+    mockSubmittedRef.current = true;
     let score = 0;
     for (const q of mockQs) if (mockAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / mockQs.length) * 100);
@@ -601,20 +640,28 @@ export default function Home() {
   }
 
   // ---- drill (rung 1) ----
-  function startDrill() {
-    const qs = cfg.questions.filter((q) => q.topic === drillTopic);
+  function startDrillFor(topic: string) {
+    const qs = cfg.questions.filter((q) => q.topic === topic);
     if (qs.length < 5) {
       toast("Not enough questions for this section yet.");
       return;
     }
+    setDrillTopic(topic);
     setDrillQs(qs.slice(0, 5));
     setDrillAnswers({});
     setDrillDone(null);
-    toast(`Drill started — 5 questions on ${cfg.sections.find((t) => t.id === drillTopic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`);
+    drillSubmittedRef.current = false;
+    toast(`Drill started — 5 questions on ${cfg.sections.find((t) => t.id === topic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`);
+  }
+
+  function startDrill() {
+    startDrillFor(drillTopic);
   }
 
   function finishDrill() {
     if (!drillQs) return;
+    if (drillSubmittedRef.current) return;
+    drillSubmittedRef.current = true;
     let score = 0;
     for (const q of drillQs) if (drillAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / drillQs.length) * 100);
@@ -633,11 +680,14 @@ export default function Home() {
     setMixedQs(qs);
     setMixedAnswers({});
     setMixedDone(null);
+    mixedSubmittedRef.current = false;
     toast("Mixed set started — 20 questions across all sections, untimed. Take your time.");
   }
 
   function finishMixed() {
     if (!mixedQs) return;
+    if (mixedSubmittedRef.current) return;
+    mixedSubmittedRef.current = true;
     let score = 0;
     for (const q of mixedQs) if (mixedAnswers[q.id] === q.answer) score += 1;
     const pct = Math.round((score / mixedQs.length) * 100);
@@ -656,6 +706,7 @@ export default function Home() {
       setFullSession(1);
       setFullSeconds(25 * 90);
       setFullDone(null);
+      fullSubmittedRef.current = false;
       toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
     } else if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
@@ -664,6 +715,7 @@ export default function Home() {
       setFullSession(1);
       setFullSeconds(4 * 3600);
       setFullDone(null);
+      fullSubmittedRef.current = false;
       toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} MCQs plus the simulation task, 4 hours, as on exam day.`);
     } else {
       // CISM / CISSP: full-bank timed simulation, one sitting, whole question bank.
@@ -673,6 +725,7 @@ export default function Home() {
       setFullSession(1);
       setFullSeconds(cfg.fullMockSeconds);
       setFullDone(null);
+      fullSubmittedRef.current = false;
       toast(`Full simulation started — all ${qs.length} questions from this app's bank, ${Math.round(cfg.fullMockSeconds / 3600)} hours, as on exam day.`);
     }
   }
@@ -685,6 +738,8 @@ export default function Home() {
       toast("Session 1 done — take the real break, then Session 2 begins.");
       return;
     }
+    if (fullSubmittedRef.current) return;
+    fullSubmittedRef.current = true;
     let score = 0;
     let total = 0;
     if (exam === "cpa") {
@@ -867,7 +922,9 @@ export default function Home() {
   const biteList = cfg.bites;
   const dueBites = biteList.filter((b) => {
     const s = state.bitesDone[b.id];
-    return s && s.nextDue <= Date.now();
+    // Never reviewed counts as due — otherwise the header says "nothing
+    // due" while every bite is still unreviewed.
+    return !s || s.nextDue <= Date.now();
   });
   const activeBiteObj = biteList.find((b) => b.id === activeBite) ?? null;
 
@@ -931,10 +988,18 @@ export default function Home() {
     );
   }
 
+  // Bank answers only. Drills, mixed sets, mocks and the daily quiz keep
+  // their own attempt maps and never call this, so they can never mark a
+  // bank question answered or reveal its answer. The in-memory key is
+  // namespaced by exam ("cfa:1") so a bank answer on one track can never
+  // show up as answered on another track (CFA, CISM and CISSP question
+  // ids overlap). The persisted per-track record is keyed by question id
+  // inside that track's own state.
   function answerPractice(qid: number, opt: number, correct: boolean) {
-    if (revealed[qid]) return;
-    setSelected((s) => ({ ...s, [qid]: opt }));
-    setRevealed((r) => ({ ...r, [qid]: true }));
+    const nsKey = `${exam}:${qid}`;
+    if (revealed[nsKey]) return;
+    setSelected((s) => ({ ...s, [nsKey]: opt }));
+    setRevealed((r) => ({ ...r, [nsKey]: true }));
     const key = String(qid);
     if (state.practice[key] === undefined) {
       update({
@@ -944,6 +1009,15 @@ export default function Home() {
     } else {
       update({ practice: { ...state.practice, [key]: correct } });
     }
+  }
+
+  // Daily quiz answers live in their own namespaced map and are never
+  // recorded in the bank.
+  function answerQuiz(qid: number, opt: number) {
+    const nsKey = `quiz:${exam}:${qid}`;
+    if (quizRevealed[nsKey]) return;
+    setQuizSelected((s) => ({ ...s, [nsKey]: opt }));
+    setQuizRevealed((r) => ({ ...r, [nsKey]: true }));
   }
 
   const filteredTopics = useMemo(() => {
@@ -985,6 +1059,12 @@ export default function Home() {
     if (activeTopic) guideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeTopic]);
 
+  // When a bite's Drill button starts a drill, bring the drill into view
+  // on the Practice page instead of leaving the user at the top of it.
+  useEffect(() => {
+    if (view === "practice" && biteReturn) drillRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [view, biteReturn]);
+
   function donut(pct: number, size = 140) {
     const r = 58;
     const c = 2 * Math.PI * r;
@@ -1003,9 +1083,14 @@ export default function Home() {
     );
   }
 
-  function questionCard(q: Question, qi: number, opts: { mode: "practice" | "drill" | "mixed" | "mock" | "full"; answers: Record<string | number, number>; onAnswer: (qid: number, oi: number) => void }) {
-    const sel = opts.answers[q.id];
-    const show = opts.mode === "practice" ? !!revealed[q.id] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
+  function questionCard(q: Question, qi: number, opts: { mode: "practice" | "drill" | "mixed" | "mock" | "full"; answers: Record<string | number, number>; onAnswer: (qid: number, oi: number) => void; quiz?: boolean }) {
+    // Practice answers are namespaced by exam; the daily quiz uses its own
+    // namespace so quiz answers never touch the bank. Drill / mixed / mock
+    // / full use their own per-attempt maps, keyed by bare question id.
+    const nsKey = opts.quiz ? `quiz:${exam}:${q.id}` : `${exam}:${q.id}`;
+    const sel = opts.mode === "practice" ? opts.answers[nsKey] : opts.answers[q.id];
+    const revealedMap = opts.quiz ? quizRevealed : revealed;
+    const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
     return (
       <div key={q.id} className="card p-3 mb-3">
         <p className="mb-2">
@@ -1029,7 +1114,7 @@ export default function Home() {
               <button
                 key={oi}
                 className={`btn text-start ${cls}`}
-                disabled={show || (opts.mode === "practice" && !!revealed[q.id])}
+                disabled={show || (opts.mode === "practice" && !!revealedMap[nsKey])}
                 onClick={() => opts.onAnswer(q.id, oi)}
               >
                 {String.fromCharCode(65 + oi)}. {opt}
@@ -1206,7 +1291,7 @@ export default function Home() {
                     <small>study hours logged</small>
                   </div>
                   <div className="col-6 col-md-3">
-                    <div className="fw-bold fs-4">{topicsDoneCount} / {cfg.sections.length}</div>
+                    <div className="fw-bold fs-4">{takenDoneCount} / {takenSectionIds.length}</div>
                     <small>{cfg.sectionsLabel} complete</small>
                   </div>
                   <div className="col-6 col-md-3">
@@ -1375,7 +1460,7 @@ export default function Home() {
                   <div className="card p-3 mb-3">
                     <h3 className="h5">What is left</h3>
                     <ul className="mb-0">
-                      <li>{cfg.sections.length - topicsDoneCount} {cfg.sectionsLabel} remaining</li>
+                      <li>{takenSectionIds.length - takenDoneCount} {cfg.sectionsLabel} remaining</li>
                       <li>{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length)} timed mock{Math.max(0, 2 - state.mockResults.filter((m) => m.kind === "timed").length) === 1 ? "" : "s"} remaining (first + final)</li>
                       <li>{Math.max(0, TARGET_HOURS - Math.round(state.hoursLogged))} study hours to the {cfg.targetHoursLabel}-hour target</li>
                       {exam === "cfa" ? (
@@ -1784,8 +1869,9 @@ export default function Home() {
                   {dailyQs.map((q, qi) =>
                     questionCard(q, qi, {
                       mode: "practice",
-                      answers: selected,
-                      onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
+                      answers: quizSelected,
+                      quiz: true,
+                      onAnswer: (qid, oi) => answerQuiz(qid, oi),
                     })
                   )}
                   <button className="btn btn-outline-primary btn-sm" onClick={startDailyQuiz}>↻ New daily quiz</button>
@@ -1823,7 +1909,7 @@ export default function Home() {
                   <div className="d-flex flex-wrap gap-2 no-print">
                     <button
                       className="btn btn-outline-primary"
-                      onClick={() => { setPracticeTopic(activeBiteObj.sectionId); setDrillTopic(activeBiteObj.sectionId); setView("practice"); }}
+                      onClick={() => { setPracticeTopic(activeBiteObj.sectionId); setBiteReturn(activeBiteObj.id); setView("practice"); startDrillFor(activeBiteObj.sectionId); }}
                     >
                       Drill {activeBiteObj.sectionName} (5 questions) →
                     </button>
@@ -1905,7 +1991,17 @@ export default function Home() {
               </div>
 
               {/* Rung 1 — drill */}
-              <div className="card p-3 mb-3">
+              <div className="card p-3 mb-3" ref={drillRef}>
+                {biteReturn && (
+                  <div className="mb-2 no-print">
+                    <button
+                      className="btn btn-sm btn-outline-secondary"
+                      onClick={() => { const id = biteReturn; setBiteReturn(null); setActiveBite(id); setBiteFlipped(false); setView("bites"); }}
+                    >
+                      ← Back to bite
+                    </button>
+                  </div>
+                )}
                 <div className="row g-3 align-items-end">
                   <div className="col-md-5">
                     <h3 className="h5 mb-1">Rung 1 — Topic drill</h3>
@@ -1933,8 +2029,6 @@ export default function Home() {
                         answers: drillAnswers,
                         onAnswer: (qid, oi) => {
                           setDrillAnswers((a) => ({ ...a, [qid]: oi }));
-                          const qq = drillQs.find((x) => x.id === qid);
-                          if (qq) answerPractice(qid, oi, oi === qq.answer);
                         },
                       })
                     )}
@@ -1974,8 +2068,6 @@ export default function Home() {
                         answers: mixedAnswers,
                         onAnswer: (qid, oi) => {
                           setMixedAnswers((a) => ({ ...a, [qid]: oi }));
-                          const qq = mixedQs.find((x) => x.id === qid);
-                          if (qq) answerPractice(qid, oi, oi === qq.answer);
                         },
                       })
                     )}
@@ -2080,7 +2172,7 @@ export default function Home() {
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
-                      Mock history: {state.mockResults.map((m) => `${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
+                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
                     </p>
                   </div>
                 )}
@@ -2405,9 +2497,9 @@ export default function Home() {
                   <div className="card p-3 mt-3">
                     <h3 className="h6">How the score is built (0–100)</h3>
                     <ul className="mb-0 small">
-                      <li>{cfg.sectionLabel} coverage: {topicsDoneCount}/{cfg.sections.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
+                      <li>{cfg.sectionLabel} coverage: {takenDoneCount}/{takenSectionIds.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
                       <li>Hours studied: {Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
-                      <li>Practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"} — <strong>{Math.round(practiceAcc * 20)}/20</strong></li>
+                      <li>Practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
                       <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
                     <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
@@ -2497,7 +2589,7 @@ export default function Home() {
                 <h3 className="h5">How to choose</h3>
                 <ul className="mb-0">
                   <li><strong>Self-study and disciplined?</strong> The cheapest solid option plus this app's question bank and mocks is enough — spend the money you save on the exam fee itself.</li>
-                  <li><strong>Need structure?</strong> Pick the course whose teaching style fits you — video-led (Mark Meldrum / Becker) or text-led (Kaplan / Gleim) — and use its adaptive engine to target weak areas.</li>
+                  <li><strong>Need structure?</strong> Pick the course whose teaching style fits you — {cfg.trainingChoose} — and use its adaptive engine to target weak areas.</li>
                   <li><strong>Short on time?</strong> The question bank matters more than the videos. {cfg.trainingTimeNote}</li>
                   <li><strong>Already failed once?</strong> Pass protection (a free repeat) is worth more than a discount — check the conditions before you buy.</li>
                 </ul>

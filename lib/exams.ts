@@ -76,6 +76,7 @@ export interface ExamConfig {
   practiceSourceName: string;
   trainingFreeNote: string;
   trainingTimeNote: string;
+  trainingChoose: string;
   formulaPlaceholder: string;
   guideAlertNote: string;
   fullMockName: string;
@@ -134,6 +135,7 @@ export const CFA_CONFIG: ExamConfig = {
   practiceSourceName: "CFA Institute",
   trainingFreeNote: "the CFA Institute curriculum and Learning Ecosystem come with registration",
   trainingTimeNote: "Aim for 1,500–3,000 practice questions in total.",
+  trainingChoose: "video-led (Mark Meldrum) or text-led (Kaplan Schweser)",
   formulaPlaceholder: "e.g. CAPM, duration, DuPont…",
   guideAlertNote: "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel.",
   fullMockName: "Full mock",
@@ -193,6 +195,7 @@ export const CPA_CONFIG: ExamConfig = {
   practiceSourceName: "AICPA",
   trainingFreeNote: "the AICPA publishes the Blueprints and sample tests for free",
   trainingTimeNote: "Aim for as many MCQs and TBSs as you can finish — simulations are half your score.",
+  trainingChoose: "video-led (Becker) or text-led (Gleim)",
   formulaPlaceholder: "e.g. audit risk, WACC, variance…",
   guideAlertNote: "The AICPA, NASBA and your state board can change them — confirm every date and fee with your state board before you pay or book travel.",
   fullMockName: "Full simulation",
@@ -252,6 +255,7 @@ export const CISM_CONFIG: ExamConfig = {
   practiceSourceName: "ISACA",
   trainingFreeNote: "ISACA publishes the exam outline and candidate guide for free",
   trainingTimeNote: "Aim for at least 1,000 practice questions in total — the official QAE database is the closest to the real exam.",
+  trainingChoose: "video-led (Cybrary / Udemy) or text-led (ISACA CISM Review Manual)",
   formulaPlaceholder: "e.g. ALE, risk treatment, RACI…",
   guideAlertNote: "ISACA can change them — confirm every date and fee at isaca.org before you pay or book.",
   fullMockName: "Full simulation",
@@ -311,6 +315,7 @@ export const CISSP_CONFIG: ExamConfig = {
   practiceSourceName: "ISC2",
   trainingFreeNote: "ISC2 publishes the exam outline and a free official practice test",
   trainingTimeNote: "Aim for at least 2,000 practice questions in total — and use a CAT simulator so the adaptive format feels familiar.",
+  trainingChoose: "video-led (LinkedIn Learning / Pluralsight) or text-led (Sybex Official Study Guide)",
   formulaPlaceholder: "e.g. Bell-LaPadula, Kerberos, OSI…",
   guideAlertNote: "ISC2 can change them — confirm every date and fee at isc2.org before you pay or book. A new outline takes effect Apr 15, 2027 — check it if you book after that date.",
   fullMockName: "Full simulation",
