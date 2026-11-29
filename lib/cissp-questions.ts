@@ -1,4 +1,4 @@
-// 40 ORIGINAL CISSP practice questions + 16 flashcards,
+// 80 ORIGINAL CISSP practice questions + 16 flashcards,
 // written for this app. They are not ISC2 questions and are not
 // copied from any source. All content is original, plain-language
 // explanations of standard security concepts.
@@ -654,7 +654,656 @@ export const CISSP_QUESTIONS: Question[] = [
     explanation:
       "A software bill of materials (SBOM) is an inventory of every component in an application — it tells the team exactly where a vulnerable library is used, so the patch can be targeted. Without an SBOM, the team does not even know whether it is affected. Supply-chain risk is a growing part of this domain, and the new 2027 CISSP outline makes SBOM explicit.",
   },
+  // ---- Security and Risk Management (141–145) ----
+  {
+    id: 141,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    question:
+      "A small charity has no reliable figures for how often a ransomware attack might hit it or what one would cost. It still needs to rank its risks to decide what to fix first. Which approach fits?",
+    options: [
+      "Qualitative analysis — rank risks as high, medium, or low using judgement and scenarios.",
+      "No analysis is possible without numbers, so it should skip risk assessment entirely.",
+      "Accept every risk, since none of them can be measured.",
+      "Quantitative analysis — it must collect exact loss figures before ranking anything."
+    ],
+    answer: 0,
+    explanation:
+      "Qualitative risk analysis ranks risks using judgement, scenarios, and categories such as high, medium, and low — it does not need exact numbers. Quantitative analysis (SLE, ALE) needs reliable figures for asset value, exposure, and frequency, which a small organisation often does not have. The exam tests this split: no data does not mean no assessment, it means a qualitative one.",
+  },
+  {
+    id: 142,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    question:
+      "A company installs a firewall, patches its servers, and trains its staff. A security review finds that a determined attacker could still get in through a zero-day vulnerability. What is this remaining risk called?",
+    options: [
+      "Inherent risk — the risk before any controls were applied.",
+      "Residual risk — the risk that remains after controls are in place.",
+      "Transferred risk — the risk has moved to the firewall vendor.",
+      "Avoided risk — the risk no longer exists."
+    ],
+    answer: 1,
+    explanation:
+      "Residual risk is what remains after controls are applied — no control eliminates risk entirely. Inherent risk is the risk before controls. The firewall and patching reduced the risk but did not remove it: a zero-day is the classic example of residual risk. Management must accept residual risk knowingly, in writing, just as it accepts any risk.",
+  },
+  {
+    id: 143,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    question:
+      "A piece of malware is spreading that only infects Windows servers. A company runs Linux servers exclusively and has no Windows systems at all. Which statement is correct?",
+    options: [
+      "The risk is transferred to the Linux vendor.",
+      "There is a high risk, because the malware is a serious threat.",
+      "There is no risk from this malware, because a threat without a matching vulnerability is not a risk.",
+      "There is a risk, because every threat automatically creates a risk."
+    ],
+    answer: 2,
+    explanation:
+      "Risk = Threat × Vulnerability. A threat needs a vulnerability to exploit before it becomes a risk: this malware is a real threat, but the company's Linux-only estate has no matching vulnerability, so there is no risk from it. The exam tests this formula directly — a threat alone, or a vulnerability alone, is not a risk. That does not mean ignoring the threat; it means ranking it below risks that can actually materialise.",
+  },
+  {
+    id: 144,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    question:
+      "Before signing a contract with a cloud provider, a company reviews the provider's audit reports, checks its security certifications, and interviews its security team. Afterwards, it monitors the provider's compliance for the life of the contract. Which two concepts are these, in order?",
+    options: [
+      "Risk acceptance, then risk transfer.",
+      "Due diligence, then risk avoidance.",
+      "Due care, then due diligence.",
+      "Due diligence, then due care."
+    ],
+    answer: 3,
+    explanation:
+      "Due diligence is the investigation before acting — researching the provider, reading audit reports, checking certifications. Due care is doing what a prudent organisation would do once the relationship exists — monitoring compliance, enforcing the contract, acting on problems. The exam pairs them often: diligence is the homework, care is the ongoing behaviour. Both are expected of a security professional.",
+  },
+  {
+    id: 145,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    question:
+      "A company has a search-ranking algorithm that gives it an edge over competitors. It has never published how the algorithm works, and every engineer who sees it signs a non-disclosure agreement. Which form of intellectual property protection is the company relying on?",
+    options: [
+      "A trade secret — the value comes from keeping the information secret, protected by agreements.",
+      "A trademark — the algorithm's name is protected as a brand.",
+      "A patent — the algorithm is publicly registered and protected for a fixed term.",
+      "A copyright — the algorithm is protected because it is an original written work."
+    ],
+    answer: 0,
+    explanation:
+      "A trade secret is information whose value comes from being kept secret — protected by non-disclosure agreements and access controls, not by registration. A patent requires public disclosure in exchange for a fixed term of protection, which is the opposite of what this company wants. Copyright protects the expression of an idea, not the idea itself, and a trademark protects a brand name or logo. The risk with trade secrets: once the secret leaks, the protection is gone.",
+  },
+  // ---- Asset Security (146–150) ----
+  {
+    id: 146,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    question:
+      "A regulator requires a bank to keep loan records for seven years. The bank moves records older than one year to cheaper, slower storage, where they stay until the seven years are up. Which statement is correct?",
+    options: [
+      "The seven-year rule is an archiving policy; the move to slower storage is the retention policy.",
+      "The seven-year rule is the retention policy (how long to keep data); the move to slower storage is archiving (where rarely-needed data is stored).",
+      "Retention and archiving are the same thing, so the distinction does not matter.",
+      "The bank should delete the records after one year, since they are no longer needed daily."
+    ],
+    answer: 1,
+    explanation:
+      "Retention decides how long data must be kept — here, seven years, set by the regulator. Archiving decides where data that is rarely needed is stored — here, cheaper, slower storage. They are different decisions: retention is about time and legal obligation, archiving is about storage. Deleting the records after one year would break the retention rule, even though nobody needs them day to day.",
+  },
+  {
+    id: 147,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    question:
+      "An online retailer replaces customers' real card numbers with random tokens in its own systems, and keeps the mapping between tokens and real numbers in a separate, heavily guarded vault. What is this technique, and why use it?",
+    options: [
+      "Encryption — the tokens can be decrypted back into card numbers by anyone with the key.",
+      "Hashing — the tokens are one-way fingerprints of the card numbers.",
+      "Tokenization — the retailer's systems never hold real card numbers, so a breach of those systems exposes no payment data.",
+      "Masking — the tokens are the card numbers with some digits hidden."
+    ],
+    answer: 2,
+    explanation:
+      "Tokenization replaces sensitive data with a random token that has no mathematical relationship to the original — only the token vault holds the mapping. Unlike encryption, there is no key that can turn a token back into a card number; unlike hashing, the token is random, not derived from the data. The benefit is scope reduction: systems holding only tokens do not hold payment data, so a breach of those systems exposes nothing usable.",
+  },
+  {
+    id: 148,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    question:
+      "A company based in Canada collects personal data from customers in the European Union. EU law requires that data to be stored and processed inside the EU. The company's cloud provider proposes storing it in a Canadian data centre instead. What is the problem?",
+    options: [
+      "Data classification: the data is classified incorrectly.",
+      "Data retention: the data would be kept for too long.",
+      "There is no problem — Canada and the EU have the same laws.",
+      "Data residency: the data must remain in the jurisdiction the law specifies, so the Canadian data centre would break the rule."
+    ],
+    answer: 3,
+    explanation:
+      "Data residency (or data sovereignty) rules require data to stay in a specific jurisdiction — here, the EU. Where the data physically lives determines which laws apply to it, so storing EU customer data in Canada would breach the requirement even if the Canadian centre is well secured. This is a legal and compliance constraint, not a technical one: encryption and access controls do not fix a residency violation.",
+  },
+  {
+    id: 149,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    question:
+      "A company is selling old laptops that held confidential designs. Deleting the files is not enough, and the laptops are being sold on, so physical destruction is not an option. Which sanitization level is appropriate, and what does it mean?",
+    options: [
+      "Purging — using techniques such as degaussing or cryptographic erase so the data cannot be recovered even with laboratory methods.",
+      "Clearing — simply deleting the files, which is sufficient for confidential data.",
+      "Destroying — the laptops must be shredded, even though they are being sold.",
+      "Clearing — overwriting the drives so the data cannot be recovered by ordinary means."
+    ],
+    answer: 0,
+    explanation:
+      "Sanitization has three levels: clearing (overwriting, enough for low-sensitivity data), purging (degaussing, cryptographic erase, or secure erase — data unrecoverable even in a laboratory), and destroying (shredding or incineration). Confidential data on devices leaving the organisation needs purging at minimum: clearing can leave data recoverable with forensic tools, and deleting files recovers nothing — it only removes the directory entry. The level follows the classification of the data.",
+  },
+  {
+    id: 150,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    question:
+      "An employee tries to upload a spreadsheet marked 'Confidential — Internal Only' to a personal cloud drive. The upload is blocked and the security team is alerted. Which control stopped it?",
+    options: [
+      "A firewall — it blocks all traffic to cloud services.",
+      "Data loss prevention (DLP) — it inspects outgoing data, recognises the confidential content, and blocks the transfer.",
+      "Antivirus software — it detected malware in the spreadsheet.",
+      "A backup system — it copied the file before it could leave."
+    ],
+    answer: 1,
+    explanation:
+      "Data loss prevention (DLP) monitors data leaving the organisation — by email, upload, or removable media — and blocks transfers that break policy, such as confidential data going to a personal cloud drive. A firewall blocks traffic by address and port, not by content; antivirus looks for malware, not for confidential data; a backup copies data rather than stopping it. DLP is the egress control for data exfiltration, and the alert it raises is part of the control.",
+  },
+  // ---- Security Architecture and Engineering (151–155) ----
+  {
+    id: 151,
+    topic: "architecture",
+    topicName: "Architecture",
+    question:
+      "A website stores user passwords. After a breach, the attackers find the stored passwords are salted hashes rather than encrypted passwords. Why is this the better design?",
+    options: [
+      "Salted hashes are a form of encryption, so the passwords are still secret.",
+      "Hashes can be decrypted by the website when a user logs in, so login still works.",
+      "A salted hash is one-way and unique per user, so attackers cannot reverse it or reuse one cracked password against every account.",
+      "Hashing is faster than encryption, so the website runs more quickly."
+    ],
+    answer: 2,
+    explanation:
+      "Passwords should be stored as salted hashes, never encrypted and never in plain text. A hash is one-way — it cannot be decrypted — so a stolen database does not hand the attacker the passwords. The salt (a random value added per user) makes each hash unique, defeating rainbow tables that precompute hashes of common passwords. At login the site hashes the entered password with the same salt and compares the result; it never needs to reverse the hash.",
+  },
+  {
+    id: 152,
+    topic: "architecture",
+    topicName: "Architecture",
+    question:
+      "A browser connects to a bank's website and receives the site's digital certificate. What does the certificate actually prove?",
+    options: [
+      "That the bank's private key is stored safely on the web server.",
+      "That the website has never been attacked.",
+      "That the website's traffic is encrypted and the site is safe to trust in every way.",
+      "That the public key in the certificate belongs to the identity named in it, because a trusted certificate authority signed that binding."
+    ],
+    answer: 3,
+    explanation:
+      "A digital certificate binds a public key to an identity (such as a domain name), and a trusted certificate authority signs that binding. The browser trusts the certificate because it trusts the CA's signature — that is the whole point of public key infrastructure. The certificate does not prove the site is honest or safe, only that the key belongs to the named identity; and it says nothing about how the private key is stored or whether the site has been attacked.",
+  },
+  {
+    id: 153,
+    topic: "architecture",
+    topicName: "Architecture",
+    question:
+      "A company's firewall is configured so that if it crashes, it blocks all traffic rather than letting traffic through uninspected. Which secure design principle is this?",
+    options: [
+      "Fail safe (fail closed) — when a control fails, the system defaults to the secure state.",
+      "Least privilege — users get only the access they need.",
+      "Defence in depth — several controls protect the same asset.",
+      "Fail open — the system keeps working even when a control fails."
+    ],
+    answer: 0,
+    explanation:
+      "Fail safe (fail closed) means a control that fails defaults to denying access rather than allowing it: a crashed firewall blocks traffic instead of waving it through. Fail open is the opposite — the system keeps working, but unprotected — and is only acceptable where availability matters more than security, such as a fire alarm. The principle is that a failure should never silently remove protection.",
+  },
+  {
+    id: 154,
+    topic: "architecture",
+    topicName: "Architecture",
+    question:
+      "An attacker cannot break a system's encryption, but by measuring exactly how long the system takes to check each character of a password, they work out the password one character at a time. What kind of attack is this?",
+    options: [
+      "A brute-force attack — trying every possible password.",
+      "A side-channel attack — information leaks through timing, power use, or another physical property rather than through the algorithm itself.",
+      "A dictionary attack — trying passwords from a word list.",
+      "A replay attack — capturing a valid login and sending it again."
+    ],
+    answer: 1,
+    explanation:
+      "A side-channel attack exploits information that leaks from how a system runs — timing, power consumption, electromagnetic emissions, sound — rather than from a weakness in the algorithm. Here the encryption is sound, but the password check leaks one character at a time through its timing. The fix is to make the operation take the same time regardless of the input (constant-time comparison), not to use a stronger cipher. Brute force and dictionary attacks guess passwords; a replay attack reuses a captured login.",
+  },
+  {
+    id: 155,
+    topic: "architecture",
+    topicName: "Architecture",
+    question:
+      "A company rents virtual servers from a cloud provider (infrastructure as a service). An employee misconfigures a storage bucket and customer data becomes public. Who is responsible for that failure?",
+    options: [
+      "The customer only if it also wrote the provider's software.",
+      "The cloud provider — it owns the infrastructure, so it owns every failure on it.",
+      "The customer — under the shared responsibility model, the customer secures its own data, applications, and configurations; the provider secures the underlying infrastructure.",
+      "Nobody — cloud services are the provider's problem by definition."
+    ],
+    answer: 2,
+    explanation:
+      "Cloud security is a shared responsibility: the provider secures the cloud itself (physical data centres, hypervisor, network), and the customer secures what it puts in the cloud (its data, applications, operating systems, and configurations). A misconfigured storage bucket is a customer configuration error — the provider delivered a working bucket, the customer set it to public. The split shifts with the service model (more provider responsibility in SaaS, less in IaaS), but the customer never hands over responsibility for its own data.",
+  },
+  // ---- Communication and Network Security (156–160) ----
+  {
+    id: 156,
+    topic: "network",
+    topicName: "Network Sec.",
+    question:
+      "Users on a network suddenly find their traffic going through an attacker's laptop instead of the real gateway. The attacker sent fake messages linking their own hardware address to the gateway's IP address. Which attack is this?",
+    options: [
+      "A SYN flood — the gateway was overwhelmed with half-open connections.",
+      "IP spoofing — the attacker forged the source address of packets.",
+      "DNS spoofing — fake DNS answers redirected the users.",
+      "ARP poisoning — fake Address Resolution Protocol replies corrupted the mapping between IP and hardware addresses."
+    ],
+    answer: 3,
+    explanation:
+      "ARP poisoning (ARP spoofing) corrupts the ARP cache: the attacker sends fake ARP replies claiming their own MAC address belongs to the gateway's IP address, so traffic meant for the gateway goes to the attacker instead. It is a layer 2 attack — ARP maps IP addresses to MAC addresses on the local network. DNS spoofing corrupts name resolution, a SYN flood exhausts connection tables, and IP spoofing forges packet source addresses. The defence is dynamic ARP inspection on managed switches, which only allows ARP replies that match the real bindings.",
+  },
+  {
+    id: 157,
+    topic: "network",
+    topicName: "Network Sec.",
+    question:
+      "A company is setting up wireless networking in a new office. Which choice is correct, and why?",
+    options: [
+      "Use WPA2 with a strong passphrase at minimum, and WPA3 where the hardware supports it — WEP is broken and must never be used.",
+      "Leave the network open — encryption only slows the network down.",
+      "Use WPA2 with the default passphrase the access point shipped with.",
+      "Use WEP — it is the oldest standard and therefore the most tested."
+    ],
+    answer: 0,
+    explanation:
+      "WEP is broken — its encryption can be cracked in minutes — and must never be used. WPA2 with a strong passphrase is the minimum acceptable standard, and WPA3 is better where the hardware supports it: it replaces the pre-shared key handshake with SAE (Simultaneous Authentication of Equals), which resists offline dictionary attacks. Default passphrases are public knowledge, and an open network exposes all traffic to anyone in range.",
+  },
+  {
+    id: 158,
+    topic: "network",
+    topicName: "Network Sec.",
+    question:
+      "A company wants to block employees from using a file-sharing application that runs over ordinary web traffic (port 443), while still allowing normal web browsing. A packet-filter firewall cannot do this. What should it use instead?",
+    options: [
+      "A bigger packet-filter firewall — the problem is the size of the rule set.",
+      "An application-layer (proxy) or next-generation firewall — it inspects the traffic's content and understands the application, not just the port.",
+      "A router with no firewall at all — the application will stop working on its own.",
+      "A VPN — it encrypts the traffic so the application cannot be identified."
+    ],
+    answer: 1,
+    explanation:
+      "A packet-filter firewall only sees addresses and ports — and this application uses port 443, the same as ordinary web browsing, so a port rule cannot separate them. An application-layer (proxy) or next-generation firewall inspects the content of the traffic and identifies the application itself, so it can block the file-sharing app while allowing the browser. The exam's rule: match the control to the layer — when the distinction is in the content, you need a control that understands the content.",
+  },
+  {
+    id: 159,
+    topic: "network",
+    topicName: "Network Sec.",
+    question:
+      "Customers trying to reach their bank's website are being sent to a fake copy of the site, because an attacker poisoned the cached DNS answers at their internet provider. Which control would have stopped the fake answers from being accepted?",
+    options: [
+      "Antivirus software on the customers' computers.",
+      "A stronger password on the bank's website.",
+      "DNSSEC — it cryptographically signs DNS records so resolvers can verify the answers are genuine.",
+      "A firewall at the bank — it blocks the attacker's traffic."
+    ],
+    answer: 2,
+    explanation:
+      "DNS cache poisoning injects fake answers into a resolver's cache, so users are sent to the attacker's site. DNSSEC (DNS Security Extensions) cryptographically signs DNS records, so a resolver can verify that an answer really came from the domain owner and has not been altered — a forged answer fails validation and is rejected. Passwords, firewalls, and antivirus do not validate DNS answers. DNSSEC does not encrypt DNS traffic; it authenticates it.",
+  },
+  {
+    id: 160,
+    topic: "network",
+    topicName: "Network Sec.",
+    question:
+      "A web server stops responding to legitimate users. Its logs show thousands of connection requests that start a handshake but never complete it, filling the server's connection table. What is this attack, and what mitigates it?",
+    options: [
+      "A brute-force attack — mitigated by account lockout.",
+      "DNS spoofing — mitigated by DNSSEC.",
+      "A man-in-the-middle attack — mitigated by TLS.",
+      "A SYN flood — mitigated by SYN cookies, which let the server handle the handshake without storing state for each half-open connection."
+    ],
+    answer: 3,
+    explanation:
+      "This is a SYN flood, a denial-of-service attack: the attacker sends SYN packets and never completes the handshake, so the server's connection table fills with half-open connections and legitimate users cannot connect. SYN cookies mitigate it — the server encodes the connection state in the sequence number it sends back, so it stores nothing until the handshake completes. Account lockout stops password guessing, DNSSEC validates DNS answers, and TLS stops eavesdropping — none of them help against a flood.",
+  },
+  // ---- Identity and Access Management (161–165) ----
+  {
+    id: 161,
+    topic: "iam",
+    topicName: "IAM",
+    question:
+      "A user wants a photo-printing app to access the photos in their cloud storage, without giving the app their cloud password. Which technology is designed for exactly this?",
+    options: [
+      "OAuth — it lets the user grant the app scoped, revocable access to act on their behalf, without sharing their password.",
+      "Kerberos — it issues tickets for the app to use.",
+      "OpenID Connect — it authenticates the app to the cloud service.",
+      "SAML — it provides single sign-on across the two services."
+    ],
+    answer: 0,
+    explanation:
+      "OAuth is delegated authorisation: the user grants the app a token with a limited scope (read these photos) and the app never sees the user's password. The token can be revoked at any time without changing the password. SAML is for federated single sign-on (authentication), Kerberos is for network authentication with tickets, and OpenID Connect is the identity layer built on top of OAuth — it proves who the user is, rather than granting access to their data.",
+  },
+  {
+    id: 162,
+    topic: "iam",
+    topicName: "IAM",
+    question:
+      "A fingerprint reader at a high-security facility is tuned so that it almost never accepts an impostor — but it also rejects legitimate staff about one time in ten, who then need a guard to let them in. Which statement describes this trade-off?",
+    options: [
+      "The crossover error rate has been eliminated, so the system is perfect.",
+      "The false acceptance rate (FAR) is very low and the false rejection rate (FRR) is high — tightening security against impostors always makes legitimate users fail more often.",
+      "The false rejection rate is very low and the false acceptance rate is high — the system is too permissive.",
+      "Biometric systems have no trade-off — accuracy is the same at every setting."
+    ],
+    answer: 1,
+    explanation:
+      "Biometric systems trade the false acceptance rate (FAR — an impostor is wrongly accepted) against the false rejection rate (FRR — a legitimate user is wrongly rejected). Tightening the match threshold lowers the FAR but raises the FRR, as here: almost no impostor gets in, but one in ten legitimate staff are rejected. The crossover error rate (CER) is the point where FAR and FRR are equal, and it is used to compare biometric systems — a lower CER means a more accurate system. A high-security facility accepts a high FRR to keep the FAR low.",
+  },
+  {
+    id: 163,
+    topic: "iam",
+    topicName: "IAM",
+    question:
+      "Three system administrators each hold permanent domain administrator rights, and one of them has not logged in for six months. What is the BEST change, and why?",
+    options: [
+      "Share a single administrator account between the three of them, so only one account needs protecting.",
+      "Give them more accounts, so the work is spread around.",
+      "Replace permanent admin rights with just-in-time elevation: admin rights are granted for a specific task and a short window, then removed — standing privilege is the risk.",
+      "Remove all admin rights permanently — administrators should never have them."
+    ],
+    answer: 2,
+    explanation:
+      "Standing privileged access is one of the biggest IAM risks: an account with permanent domain admin rights is a standing target, and an unused one is worse — nobody notices if it is compromised. Just-in-time elevation (privileged access management) grants admin rights only for a specific task and a short window, then removes them, shrinking the window of exposure. Administrators still need admin rights to do their jobs, so removing them entirely is not an option — and a shared account destroys accountability, since nobody can tell who did what.",
+  },
+  {
+    id: 164,
+    topic: "iam",
+    topicName: "IAM",
+    question:
+      "A company moves all of its cloud applications behind a single sign-on identity provider. What is the main security risk this creates, and how should it be managed?",
+    options: [
+      "Users will forget their passwords more often, because they only have one.",
+      "The risk is that single sign-on is slower than logging in to each application separately.",
+      "There is no risk — single sign-on removes all authentication risk.",
+      "The identity provider becomes a single point of failure: if it is compromised, every connected application is exposed — so protect it with strong multi-factor authentication, monitoring, and a recovery plan."
+    ],
+    answer: 3,
+    explanation:
+      "Single sign-on concentrates risk: one set of credentials now opens every connected application, so the identity provider becomes the highest-value target in the environment and a single point of failure. That does not make SSO a bad idea — it removes password sprawl and gives the security team one place to enforce policy — but it means the provider must be protected harder than anything else: phishing-resistant multi-factor authentication, continuous monitoring, and a tested recovery plan for an outage or compromise.",
+  },
+  {
+    id: 165,
+    topic: "iam",
+    topicName: "IAM",
+    question:
+      "In a government system, every file carries a classification label (such as Secret), every user carries a clearance, and access is decided by comparing the two. Users cannot grant access to anyone else, whatever their own clearance. Which access control model is this?",
+    options: [
+      "Mandatory access control — labels decide, and users cannot override the rules.",
+      "Attribute-based access control — access follows any attribute of the user.",
+      "Discretionary access control — the data owner decides who gets access.",
+      "Role-based access control — access follows the user's job role."
+    ],
+    answer: 0,
+    explanation:
+      "Mandatory access control (MAC) decides access by comparing security labels: the file's classification against the user's clearance, enforced by the system. Users cannot grant or change access — the policy is mandatory, set by the organisation. Discretionary access control lets the data owner decide (typical in business file sharing); role-based access control grants access by job role; attribute-based access control evaluates many attributes against a policy. MAC is the model that pairs with Bell-LaPadula in classified environments.",
+  },
+  // ---- Security Assessment and Testing (166–170) ----
+  {
+    id: 166,
+    topic: "assessment",
+    topicName: "Assessment",
+    question:
+      "A development team runs static analysis on its code and the tool reports no problems. In production, a logic flaw in the code lets users transfer money to themselves. Why did the tool miss it?",
+    options: [
+      "Static analysis tools are useless and should be abandoned.",
+      "Static analysis finds known insecure patterns, but it cannot understand business logic — a manual code review by a peer is the control that catches logic flaws.",
+      "The team should have run the tool after deployment instead of before.",
+      "The flaw was in the database, not the code, so no code tool could find it."
+    ],
+    answer: 1,
+    explanation:
+      "Static application security testing (SAST) matches code against known insecure patterns — SQL injection, buffer overflows, hardcoded credentials. It cannot judge whether the business logic is correct: a transfer function that works exactly as written, but lets users pay themselves, is a logic flaw, not a pattern flaw. Manual peer code review is the control that catches it, because a human reviewer understands what the code is supposed to do. SAST and code review are complementary — neither replaces the other.",
+  },
+  {
+    id: 167,
+    topic: "assessment",
+    topicName: "Assessment",
+    question:
+      "A testing team feeds a program thousands of random, malformed, and oversized inputs, watching for crashes or hangs. What is this technique, and what is it best at finding?",
+    options: [
+      "Regression testing — it checks that old features still work after a change.",
+      "Static testing — it finds flaws by reading the source code.",
+      "Fuzz testing — it finds crashes, memory errors, and unhandled input by throwing unexpected data at a running program.",
+      "Penetration testing — it proves a specific vulnerability can be exploited."
+    ],
+    answer: 2,
+    explanation:
+      "Fuzz testing (fuzzing) throws random, malformed, or oversized input at a running program and watches for crashes, hangs, or memory errors. It is best at finding the flaws that come from trusting input: buffer overflows, unhandled exceptions, and parsing errors. It is a dynamic technique — the program must be running — and it complements static analysis, which reads the code without running it. A crash found by fuzzing is a real defect; it still needs analysis to decide whether it is exploitable.",
+  },
+  {
+    id: 168,
+    topic: "assessment",
+    topicName: "Assessment",
+    question:
+      "A security manager reports to the board: 'We ran 500 vulnerability scans this year.' A board member asks whether the organisation is actually safer. Which metric would answer that question?",
+    options: [
+      "The number of security tools purchased — more tools means more coverage.",
+      "The number of security staff employed — more staff means more security.",
+      "The number of scans run — more scans means more security.",
+      "Mean time to remediate critical vulnerabilities — it measures whether found weaknesses are actually fixed, and how fast."
+    ],
+    answer: 3,
+    explanation:
+      "A good security metric measures an outcome, not an activity. The number of scans run is an activity metric — it says nothing about whether anything was fixed. Mean time to remediate critical vulnerabilities measures the outcome the board cares about: weaknesses found are actually closed, and quickly. The same logic applies to tools and headcount: they are inputs, not evidence of security. The exam tests this distinction — a metric that can improve while security gets worse is a vanity metric.",
+  },
+  {
+    id: 169,
+    topic: "assessment",
+    topicName: "Assessment",
+    question:
+      "An internal auditor helped design a company's access control process last year. This year the company asks the same auditor to audit that process. What is the problem?",
+    options: [
+      "Independence: an auditor cannot objectively audit work they performed or designed themselves.",
+      "The auditor is too senior to audit a process they designed.",
+      "Internal auditors are never allowed to audit access controls.",
+      "There is no problem — the auditor knows the process better than anyone."
+    ],
+    answer: 0,
+    explanation:
+      "An auditor must be independent of the activity being audited — auditing your own work is a conflict of interest, because you cannot objectively judge a design you created. Knowing the process well is useful, but it does not cure the independence problem; a different auditor must do this audit. This applies to internal and external audits alike, and the exam treats independence as a precondition for the audit to mean anything at all.",
+  },
+  {
+    id: 170,
+    topic: "assessment",
+    topicName: "Assessment",
+    question:
+      "A company sends a fake phishing email to its own staff. 40% click the link. What is the correct response?",
+    options: [
+      "Punish the 40% who clicked — the test proves they are the problem.",
+      "Treat the result as a measurement, not a verdict: run targeted training for the staff who clicked, repeat the simulation, and track whether the click rate falls.",
+      "Stop all phishing simulations — a 40% click rate proves they do not work.",
+      "Send the same email again the next day until nobody clicks."
+    ],
+    answer: 1,
+    explanation:
+      "A phishing simulation is an assessment: it measures susceptibility so the organisation can improve it. A 40% click rate is a baseline, not a reason to punish people — punishment teaches staff to hide mistakes instead of reporting them. The right response is targeted training for those who clicked, a repeat simulation to measure improvement, and a trend over time. The metric that matters is the click rate falling, and the reporting rate rising.",
+  },
+  // ---- Security Operations (171–175) ----
+  {
+    id: 171,
+    topic: "operations",
+    topicName: "Operations",
+    question:
+      "A storm knocks out power to a company's main office. The call centre must keep answering customer calls from a backup site while the office is down. Which plan covers this, and how does it differ from the disaster recovery plan?",
+    options: [
+      "No plan covers this — the call centre must simply wait for power to return.",
+      "The disaster recovery plan — it covers keeping the business running, and there is no separate plan.",
+      "The business continuity plan — it keeps the business operating during a disruption; the disaster recovery plan is the IT plan for restoring systems afterwards.",
+      "The incident response plan — it covers all outages of any kind."
+    ],
+    answer: 2,
+    explanation:
+      "The business continuity plan (BCP) keeps the business running during a disruption — the call centre answering calls from a backup site is a business continuity measure. The disaster recovery plan (DRP) is the IT plan for restoring the systems themselves after the disruption. BCP is the business answer; DRP is the IT answer. The exam asks which plan fits the scenario: if the question is about keeping the business operating, it is BCP; if it is about restoring IT systems, it is DRP.",
+  },
+  {
+    id: 172,
+    topic: "operations",
+    topicName: "Operations",
+    question:
+      "A company's backup strategy is described as '3-2-1'. What does that mean?",
+    options: [
+      "Three servers, two networks, one data centre.",
+      "Three days of retention, two weeks of archives, one year of logs.",
+      "Three backups a day, two staff members, one server.",
+      "Three copies of the data, on two different types of media, with one copy offsite."
+    ],
+    answer: 3,
+    explanation:
+      "The 3-2-1 backup rule: keep three copies of the data, store them on two different types of media, and keep one copy offsite. The copies protect against accidental deletion and corruption, the different media protect against a single media failure, and the offsite copy protects against a disaster that destroys the primary site — a fire that takes the servers and the backup tapes stored next to them defeats the whole point. The rule is a minimum, not a maximum.",
+  },
+  {
+    id: 173,
+    topic: "operations",
+    topicName: "Operations",
+    question:
+      "A security analyst notices failed login attempts against the email server, the VPN, and the file server — all from the same external IP address, within five minutes. No single system flagged it as an attack. What capability spotted the pattern?",
+    options: [
+      "A SIEM — it collects logs from many systems into one place and correlates events across them, so a pattern spread over several systems becomes visible.",
+      "A firewall — it blocks the attacker's IP address automatically.",
+      "A backup system — it restores the servers after the attack.",
+      "Antivirus software on each server."
+    ],
+    answer: 0,
+    explanation:
+      "A SIEM (security information and event management) system centralises logs from many sources and correlates them: failed logins on three different systems from one IP in five minutes is a pattern no single system can see, but a SIEM can — it is a credential-stuffing or brute-force attack spread across the estate. Antivirus looks for malware on one machine; a firewall filters traffic by rule, it does not correlate events; a backup restores data after the fact. Correlation across sources is the SIEM's core value.",
+  },
+  {
+    id: 174,
+    topic: "operations",
+    topicName: "Operations",
+    question:
+      "An attacker without a badge follows a legitimate employee through a secure door, walking close behind them before it closes. What is this called, and what control prevents it?",
+    options: [
+      "Shoulder surfing — prevented by privacy screens on monitors.",
+      "Tailgating (piggybacking) — prevented by a mantrap, a turnstile, or a policy requiring each person to badge in individually.",
+      "Social engineering — prevented by antivirus software.",
+      "Dumpster diving — prevented by shredding documents."
+    ],
+    answer: 1,
+    explanation:
+      "Tailgating (piggybacking) is following an authorised person through a secure door without badging in. The controls are physical and procedural: a mantrap (two interlocking doors, where the second only opens after the first closes and the person authenticates), a turnstile, or a policy that every person badges in individually — plus staff trained to challenge strangers rather than hold doors open. Shoulder surfing is watching someone's screen; dumpster diving is searching discarded material for information.",
+  },
+  {
+    id: 175,
+    topic: "operations",
+    topicName: "Operations",
+    question:
+      "A company's recovery target says its order system must be back within 4 hours of a disaster. Which type of alternate site can meet that target?",
+    options: [
+      "No alternate site is needed — the recovery target can be met from the primary site alone.",
+      "A cold site — an empty building with power and space, ready to be equipped over days or weeks.",
+      "A hot site — a fully equipped duplicate of the production environment, ready to take over in hours or less.",
+      "A warm site — partially equipped, taking days to bring online."
+    ],
+    answer: 2,
+    explanation:
+      "Alternate sites trade cost against speed. A hot site is a fully equipped duplicate — hardware, software, and data kept current — and can take over in hours, so it is the only option that meets a 4-hour recovery time objective. A warm site is partially equipped and takes days; a cold site is an empty shell that takes days to weeks. The RTO decides the site: the shorter the RTO, the hotter (and more expensive) the site must be.",
+  },
+  // ---- Software Development Security (176–180) ----
+  {
+    id: 176,
+    topic: "software",
+    topicName: "Software Dev",
+    question:
+      "A program written in C crashes when a user enters a very long name. The input is written past the end of the memory buffer set aside for it, overwriting nearby data. What is this vulnerability, and what is the primary defence?",
+    options: [
+      "Cross-site scripting — defended with output encoding.",
+      "A race condition — defended by locking the shared resource.",
+      "SQL injection — defended with parameterised queries.",
+      "A buffer overflow — defended by bounds checking, so input is never written past the end of a buffer."
+    ],
+    answer: 3,
+    explanation:
+      "A buffer overflow happens when a program writes more data into a buffer than it can hold, overwriting adjacent memory — which an attacker can exploit to run their own code. The primary defence is bounds checking: never write past the end of a buffer, using safe functions and safe languages. Address space layout randomisation (ASLR) and non-executable memory make exploitation harder, but they are mitigations, not the fix — the fix is not overflowing the buffer in the first place.",
+  },
+  {
+    id: 177,
+    topic: "software",
+    topicName: "Software Dev",
+    question:
+      "A development team adds an automated step to its deployment pipeline: every code change is scanned for known vulnerabilities, and the build is blocked if a critical one is found. What is this practice called?",
+    options: [
+      "DevSecOps — security checks are built into the continuous integration and deployment pipeline, so insecure code cannot reach production.",
+      "Penetration testing — the pipeline proves the application can be exploited.",
+      "A tabletop exercise — the team walks through the deployment in a meeting.",
+      "Change management — the pipeline replaces the need for approval."
+    ],
+    answer: 0,
+    explanation:
+      "DevSecOps means security is built into the development and deployment pipeline: automated scans (SAST, dependency checks) run on every change, and a security gate blocks the build when a critical issue is found. It is the secure SDLC applied to continuous delivery — security is a step in the pipeline, not a review after release. A penetration test is a separate, human-led activity; a tabletop exercise is a discussion, not a pipeline step; and change management still applies — the pipeline enforces it, it does not replace approval.",
+  },
+  {
+    id: 178,
+    topic: "software",
+    topicName: "Software Dev",
+    question:
+      "Before installing a software update, a company checks that it is digitally signed by the vendor and that the signature is valid. What does this check prove?",
+    options: [
+      "That the update contains no vulnerabilities.",
+      "That the update genuinely came from the vendor and has not been altered since it was signed — its authenticity and integrity.",
+      "That the update is compatible with the company's systems.",
+      "That the update was written by the vendor's most senior developers."
+    ],
+    answer: 1,
+    explanation:
+      "Code signing proves authenticity (the software really came from the named vendor) and integrity (it has not been altered since signing) — the same properties a digital signature gives a document. It does not prove the code is free of vulnerabilities, compatible with your systems, or well written: a signed update can still contain a bug. That is why code signing is a supply-chain control, not a substitute for testing the update before deployment.",
+  },
+  {
+    id: 179,
+    topic: "software",
+    topicName: "Software Dev",
+    question:
+      "A backup service account in a company has domain administrator rights, even though it only needs to read files and write to a backup server. What is wrong, and what is the fix?",
+    options: [
+      "The problem is the backup server — it should be deleted.",
+      "Nothing is wrong — service accounts should always have full administrator rights.",
+      "The account violates least privilege: it has far more access than its job requires, so a compromise of the backup service would hand over the whole domain. Reduce it to only the rights the backup job needs.",
+      "The account violates separation of duties: two people should share the account."
+    ],
+    answer: 2,
+    explanation:
+      "Least privilege applies to service accounts as much as to people: an account should have only the access its job requires, nothing more. A backup account with domain admin rights is a standing path to total compromise — if the backup service is breached, the attacker inherits domain admin. The fix is to reduce the account to exactly what the backup job needs: read access to the files it backs up and write access to the backup server. Sharing the account would make it worse, not better, by destroying accountability.",
+  },
+  {
+    id: 180,
+    topic: "software",
+    topicName: "Software Dev",
+    question:
+      "A user clicks a link in an email. The link points to a trusted website but carries a malicious script in the address, and the website reflects that script back in an error page — where it runs in the user's browser. What is this attack, and what is the fix?",
+    options: [
+      "SQL injection — the script is executed by the database.",
+      "A buffer overflow — the script overwrites memory on the server.",
+      "Stored cross-site scripting — the script is saved in the website's database.",
+      "Reflected cross-site scripting — the script arrives in the request and is reflected back in the response; fix it with output encoding and input validation."
+    ],
+    answer: 3,
+    explanation:
+      "This is reflected cross-site scripting (XSS): the script is not stored anywhere — it arrives in the request (here, in the link's address) and the website reflects it back in the response, where the victim's browser runs it. It differs from stored XSS, where the script is saved in the application and served to later visitors. The fix is the same for both: output encoding, so the browser treats the data as text rather than code, plus input validation when the data arrives.",
+  },
 ];
+
 
 export const CISSP_FLASHCARDS: Flashcard[] = [
   { id: 101, topic: "Risk Mgmt", front: "SLE = ? And ALE = ?", back: "SLE = Asset Value × Exposure Factor. ALE = SLE × Annualised Rate of Occurrence. Compare ALE with the cost of a control to decide whether the control is worth buying." },
