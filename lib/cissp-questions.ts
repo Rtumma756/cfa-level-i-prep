@@ -1,7 +1,11 @@
-// 80 ORIGINAL CISSP practice questions + 16 flashcards,
+// 80 ORIGINAL CISSP multiple-choice questions (ids 101–180) + 40 ORIGINAL
+// scenario-based free-text questions (ids 181–220, type: 'free', with a
+// model answer and checkable key points for self-scoring) + 16 flashcards,
 // written for this app. They are not ISC2 questions and are not
 // copied from any source. All content is original, plain-language
 // explanations of standard security concepts.
+// Free-text items carry options: [] and answer: -1 (no MCQ answer);
+// the mix drawing and self-scoring UI read type/modelAnswer/keyPoints.
 
 import type { Question, Flashcard } from "./questions";
 
@@ -1301,6 +1305,854 @@ export const CISSP_QUESTIONS: Question[] = [
     answer: 3,
     explanation:
       "This is reflected cross-site scripting (XSS): the script is not stored anywhere — it arrives in the request (here, in the link's address) and the website reflects it back in the response, where the victim's browser runs it. It differs from stored XSS, where the script is saved in the application and served to later visitors. The fix is the same for both: output encoding, so the browser treats the data as text rather than code, plus input validation when the data arrives.",
+  },
+  // ---- Free-text (scenario) — Security and Risk Management (181–185) ----
+  {
+    id: 181,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    type: "free",
+    question:
+      "Your company is about to move its payroll system to a cloud vendor. The vendor's sales team promises “bank-grade security”, but the draft contract says nothing about audits, breach notification, or what happens to your data if the contract ends. Write the three contract terms you would insist on before signing, and explain what risk remains even after they are in place.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Insist on a right to audit (or evidence such as a SOC 2 report), a breach-notification duty with a stated timeframe, and data return plus certified deletion when the contract ends. Even with those terms, the risk is only transferred, never eliminated: your company still owns the data, still faces the reputational and legal impact of a breach, and must keep monitoring the vendor for as long as the relationship lasts.",
+    keyPoints: [
+      "Right to audit, or audit evidence such as a SOC 2 report",
+      "Breach notification duty with a stated timeframe",
+      "Data return and certified deletion at contract end",
+      "Residual risk stays with your company — transfer never eliminates risk",
+      "Ongoing vendor monitoring, not a one-off check at signing",
+    ],
+  },
+  {
+    id: 182,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    type: "free",
+    question:
+      "A warehouse holds stock worth $500,000. A flood would destroy 40% of the stock and happens about once every 10 years. A flood barrier costs $12,000 and would prevent the loss entirely. Work out the annualised loss expectancy, say whether the barrier is worth buying, and name the risk that remains afterwards.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "SLE = $500,000 × 0.40 = $200,000, and ARO = 1 ÷ 10 = 0.1 per year, so ALE = $200,000 × 0.1 = $20,000 a year. The $12,000 barrier costs less than the $20,000 a year it prevents, so it is worth buying. The risk does not disappear: the barrier could fail, a bigger flood could overtop it, and other threats to the warehouse remain, so the leftover risk is residual risk and must be accepted or treated on its own terms.",
+    keyPoints: [
+      "SLE = $500,000 × 0.40 = $200,000",
+      "ARO = 1 ÷ 10 = 0.1 per year",
+      "ALE = $200,000 × 0.1 = $20,000 per year",
+      "Barrier ($12,000) costs less than the ALE it prevents, so it is justified",
+      "Residual risk remains — the barrier can fail and other threats exist",
+    ],
+  },
+  {
+    id: 183,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    type: "free",
+    question:
+      "Your manager asks you to delay telling customers about a breach “until we know the full picture”, even though the law requires notification within 72 hours and customers' passwords are already being sold online. What do you do, and which rule decides it?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "You notify within the legal window and do not follow the manager's instruction to delay. The ISC2 Code of Ethics canons are in priority order, and the first — protect society, the common good, and the public trust — comes before serving a principal, so protecting affected customers outweighs obeying a manager. Document the instruction and your refusal, and escalate through proper channels.",
+    keyPoints: [
+      "Notify within the required 72-hour window — do not delay",
+      "First canon (protect society and the public trust) outranks serving the principal",
+      "A manager's instruction does not override a legal duty",
+      "Document the instruction and the refusal",
+      "Escalate through proper channels",
+    ],
+  },
+  {
+    id: 184,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    type: "free",
+    question:
+      "Your team has no reliable numbers for two risks. Risk A is a phishing attack that will probably happen several times a year but cost little each time. Risk B is a data-centre fire that is very unlikely but would shut the company down for a week. Explain how to compare them without numbers, and which one should get attention first — and why the answer is not obvious.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Without numbers you use qualitative analysis: rate each risk on likelihood and impact scales and place them on a risk matrix. Risk B usually gets attention first because its impact is existential even though it is unlikely, while Risk A is handled with cheap, repeatable controls such as training and multi-factor authentication. The answer is not obvious because the organisation's risk appetite decides — a company that cannot survive a week offline treats B as the priority, and both decisions must be documented.",
+    keyPoints: [
+      "Use a qualitative likelihood × impact matrix when numbers are unavailable",
+      "High impact can outrank high likelihood — Risk B first",
+      "Risk A gets cheap repeatable controls (training, MFA)",
+      "Risk appetite decides the priority",
+      "Record both decisions, not just the one you act on",
+    ],
+  },
+  {
+    id: 185,
+    topic: "risk-mgmt",
+    topicName: "Risk Mgmt",
+    type: "free",
+    question:
+      "Your company is introducing working from home. Three things need writing down: (1) “Staff must use only company-approved devices for customer data”, (2) “Passwords must be at least 14 characters”, (3) the step-by-step guide for connecting to the VPN. Say which document each one belongs in — policy, standard, or procedure — and why the distinction matters.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "(1) belongs in a policy: it states management's intent — what must be done and why. (2) belongs in a standard: it sets a mandatory, measurable requirement. (3) belongs in a procedure: it gives the step-by-step how. The distinction matters because each level is enforced and changed differently — a policy is approved by management and rarely changes, a standard is measured against, and a procedure can be updated whenever the steps change without rewriting the policy.",
+    keyPoints: [
+      "(1) Policy — states intent, the what and the why",
+      "(2) Standard — a mandatory, measurable requirement",
+      "(3) Procedure — the step-by-step how",
+      "Hierarchy is policy → standard → procedure → guideline",
+      "The level decides who approves it and how it is enforced and changed",
+    ],
+  },
+  // ---- Free-text (scenario) — Asset Security (186–190) ----
+  {
+    id: 186,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    type: "free",
+    question:
+      "A hospital is merging two clinics' records into one system. The data includes patient diagnoses, staff salary details, appointment reminders, and the hospital's public opening hours. Say how you would classify each of the four, and what handling rule follows from each classification.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Patient diagnoses are the highest classification — restricted or confidential health data, accessible only to treating staff, encrypted, and tightly audited. Staff salaries are confidential, limited to HR and payroll. Appointment reminders are internal: they still contain personal data, so they go only to the patient concerned. Opening hours are public and need no protection. Classification drives every control that follows, from who can see the data to how it must be destroyed.",
+    keyPoints: [
+      "Diagnoses highest — restricted/confidential, treating staff only",
+      "Salaries confidential — HR and payroll only",
+      "Reminders internal — still personal data, to the patient only",
+      "Opening hours public — no protection needed",
+      "Classification drives the handling rules for each item",
+    ],
+  },
+  {
+    id: 187,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    type: "free",
+    question:
+      "An audit finds that a third of the company's cloud storage buckets have no named owner and no classification label, and nobody can say what is in them. What do you do first, and in what order do you fix the rest?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "First, restrict access to the unknown buckets so nothing more can leak while you investigate — you cannot protect what you have not inventoried. Then inventory the contents, assign a business owner to each bucket, classify the data, and apply the controls that follow from the classification. Finally, put the inventory on a schedule so new buckets are owned and labelled from the day they are created.",
+    keyPoints: [
+      "Restrict access to the unknown buckets first",
+      "Inventory what each bucket actually holds",
+      "Assign a business owner to every bucket",
+      "Classify, then apply controls that follow from the classification",
+      "Repeat the inventory on a schedule so it does not drift again",
+    ],
+  },
+  {
+    id: 188,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    type: "free",
+    question:
+      "Your retention schedule says employee emails are deleted after three years. A court case starts, and the lawyers order a litigation hold on all emails of five named employees — including some already past three years. What happens to the deletion schedule, and what must you be able to prove later?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The litigation hold overrides the retention schedule: deletion is suspended for those five employees' emails, and everything still held must be preserved. You must be able to prove the hold was issued, communicated to the people who run the mail system, and actually followed — that deletion stopped on time. Emails already deleted before the hold under the normal schedule are defensible, but anything deleted after the hold is destruction of evidence.",
+    keyPoints: [
+      "A litigation hold overrides the retention schedule",
+      "Suspend deletion for the five named employees",
+      "Preserve everything still held",
+      "Prove the hold was issued, communicated, and followed",
+      "Routine deletion before the hold is defensible; deletion after it is not",
+    ],
+  },
+  {
+    id: 189,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    type: "free",
+    question:
+      "Marketing wants a new sign-up form that collects a customer's full name, date of birth, home address, phone number, and income bracket — to send a monthly newsletter. Explain what is wrong with this form and what you would collect instead.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The form violates data minimisation and purpose limitation: a newsletter needs a name and an email address, and nothing else. Date of birth, home address, phone number, and income are unnecessary for the stated purpose, and every extra field increases the damage if the data is breached and the legal exposure if it is misused. Consent must also match the purpose — collecting data for one reason and using it for another breaks the deal with the customer.",
+    keyPoints: [
+      "A newsletter needs only a name and an email address",
+      "Date of birth, address, phone, and income are unnecessary for the purpose",
+      "Extra data increases breach impact and legal exposure",
+      "Collect only what the stated purpose requires (data minimisation)",
+      "Consent must match the purpose the data was collected for",
+    ],
+  },
+  {
+    id: 190,
+    topic: "asset",
+    topicName: "Asset Sec.",
+    type: "free",
+    question:
+      "An employee leaves after working on a secret product design. Their laptop, a USB stick, and files in their personal cloud drive all hold copies of the design. Walk through what must happen to each copy, and explain why deleting the files is not enough.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The laptop is returned and its drive wiped or destroyed to the standard the classification requires; the USB stick is collected and physically destroyed; cloud access is revoked, the copies deleted, and the deletion confirmed with the provider. Deleting a file is not destroying data — it only removes the pointer, and the contents can be recovered — so each copy needs sanitisation or destruction matched to its classification, and every step logged.",
+    keyPoints: [
+      "Laptop returned and drive wiped or destroyed per classification",
+      "USB stick collected and physically destroyed",
+      "Cloud access revoked and copies deleted and confirmed",
+      "Deleting a file only removes the pointer — data stays recoverable",
+      "Log each step so the destruction can be proven",
+    ],
+  },
+  // ---- Free-text (scenario) — Security Architecture and Engineering (191–195) ----
+  {
+    id: 191,
+    topic: "architecture",
+    topicName: "Architecture",
+    type: "free",
+    question:
+      "You are designing security for a new customer portal that will hold payment details and be reachable from the internet. Name one control at each of four layers — network, host, application, and data — and explain what each layer catches that the others miss.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "At the network layer, a firewall and web application firewall filter traffic before it reaches the servers. At the host layer, hardened, patched servers with endpoint detection catch a compromise of the server itself. At the application layer, input validation and strong authentication stop injection and credential abuse. At the data layer, encryption and tokenisation protect payment details even if an attacker gets through — this is defence in depth, so one layer failing does not expose everything.",
+    keyPoints: [
+      "A control at all four layers: network, host, application, data",
+      "Network layer filters traffic before it reaches the servers",
+      "Host layer catches a compromised server",
+      "Application layer stops injection and credential abuse",
+      "Data layer protects payment details even if the other layers fail",
+    ],
+  },
+  {
+    id: 192,
+    topic: "architecture",
+    topicName: "Architecture",
+    type: "free",
+    question:
+      "The company stores encrypted backups with a cloud provider. The encryption keys are stored in the same cloud account, in the same folder as the backups. Explain the flaw, and describe where the keys should live and how they should be managed.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Keys stored beside the data they protect are no protection at all: anyone who breaches the cloud account gets both the locked backups and the keys that open them. Keys belong in a separate key management system or hardware security module, with access limited to the backup process, every use logged, and keys rotated on a schedule. Keep a secure backup of the keys themselves — lose the keys and the backups are unrecoverable.",
+    keyPoints: [
+      "Keys beside the data defeat the encryption",
+      "Keys live in a separate KMS or HSM, not with the backups",
+      "Access limited to the backup process and logged",
+      "Keys rotated on a schedule",
+      "Keep a secure backup of the keys — losing them loses the data",
+    ],
+  },
+  {
+    id: 193,
+    topic: "architecture",
+    topicName: "Architecture",
+    type: "free",
+    question:
+      "A company with 400 remote workers still relies on the office VPN as its security boundary: once connected, a laptop can reach every internal system. Explain what is wrong with this model and name three changes a zero-trust approach would make.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The model assumes that being inside the network means being trusted, so one compromised laptop — or one stolen VPN credential — can reach every system. Zero trust removes that assumption: verify identity and device health on every request, grant least-privilege access per application rather than to the whole network, and segment systems so a breach in one place cannot move sideways. The design assumes breach and checks continuously instead of checking once at the door.",
+    keyPoints: [
+      "Inside the network does not mean trusted",
+      "One VPN credential gives access to every system",
+      "Verify identity and device health on every request",
+      "Least-privilege access per application, not to the whole network",
+      "Segmentation limits sideways movement after a breach",
+    ],
+  },
+  {
+    id: 194,
+    topic: "architecture",
+    topicName: "Architecture",
+    type: "free",
+    question:
+      "A hospital system holds patient diagnoses (which must stay private) and lab results (which must not be altered, or patients get the wrong treatment). Explain which security model governs each requirement, state its rule, and say why one model alone is not enough.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Diagnoses are a confidentiality problem, governed by Bell-LaPadula: no read up, no write down — nobody reads data above their clearance and nothing is written down to a lower level. Lab results are an integrity problem, governed by Biba: no read down, no write up — low-integrity data cannot contaminate high-integrity decisions. One model alone is not enough because secrecy and trustworthiness are different properties: a system can keep a lab result secret and still let it be altered.",
+    keyPoints: [
+      "Bell-LaPadula governs confidentiality (diagnoses)",
+      "Bell-LaPadula rule: no read up, no write down",
+      "Biba governs integrity (lab results)",
+      "Biba rule: no read down, no write up",
+      "One model covers only one property — the system needs both",
+    ],
+  },
+  {
+    id: 195,
+    topic: "architecture",
+    topicName: "Architecture",
+    type: "free",
+    question:
+      "A security review finds that an attacker in the car park can reconstruct what is on a manager's screen from the electromagnetic signals the monitor gives off. Name the threat, and describe two controls that would stop it — one physical and one technical.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "This is a compromising-emanations (TEMPEST) attack: equipment leaks electromagnetic signals that carry the information it processes, and the right receiver can reconstruct it from a distance. A physical control is shielding or zoning — a screened room, distance from publicly accessible areas, and keeping sensitive screens away from exterior walls and windows. A technical control is TEMPEST-rated or filtered equipment and shielded cabling that suppresses the emissions at source. It is a risk-based control: it is justified where the information is valuable enough to attract that kind of attacker.",
+    keyPoints: [
+      "Compromising emanations (TEMPEST) — signals leak the information being processed",
+      "Physical control: shielding, screened room, distance and zoning",
+      "Technical control: TEMPEST-rated equipment and shielded cabling",
+      "Attack works at a distance with no network access needed",
+      "Justified by risk — for high-value targets, not every desk",
+    ],
+  },
+  // ---- Free-text (scenario) — Communication and Network Security (196–200) ----
+  {
+    id: 196,
+    topic: "network",
+    topicName: "Network Sec.",
+    type: "free",
+    question:
+      "A company's network is flat: every workstation, printer, and server can talk to every other device. Ransomware on one workstation encrypted the file server within an hour. Design the segmentation that would have slowed or stopped it, and explain how each part helps.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Split the network into segments — user workstations, servers, printers, and administration each on their own VLAN — with a firewall between segments that allows only the traffic each segment genuinely needs. Put the file server in a server segment that workstations can reach only on the file-sharing ports, and give administrators a separate network reached only through a jump host. Segmentation does not stop the first infection, but it contains it: the ransomware cannot walk from a workstation to the file server because the path is closed.",
+    keyPoints: [
+      "Separate segments for workstations, servers, printers, and administration",
+      "Firewall between segments allowing only needed traffic",
+      "File server reachable only on the ports its job requires",
+      "Admin access only through a jump host",
+      "Goal is containment — the first infection cannot spread sideways",
+    ],
+  },
+  {
+    id: 197,
+    topic: "network",
+    topicName: "Network Sec.",
+    type: "free",
+    question:
+      "An executive works from cafés on public Wi-Fi and accesses the company's finance system from a laptop. List the protections that should be in place for this to be acceptable, and explain what each one protects against.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Traffic should travel through a VPN in tunnel mode so nobody on the café network can read or alter it, and the finance system itself should use TLS with certificate validation so the laptop knows it is talking to the real server. Multi-factor authentication protects the account if the password is stolen or observed, full-disk encryption protects the data if the laptop is lost or stolen, and a patched system with endpoint detection limits what malware can do if something slips through.",
+    keyPoints: [
+      "VPN tunnel mode encrypts traffic on the untrusted network",
+      "TLS with certificate validation authenticates the real server",
+      "MFA protects the account if the password is stolen",
+      "Full-disk encryption protects data if the laptop is lost",
+      "Patching and endpoint detection limit malware on the device",
+    ],
+  },
+  {
+    id: 198,
+    topic: "network",
+    topicName: "Network Sec.",
+    type: "free",
+    question:
+      "Staff report a Wi-Fi network with the same name as the company's, but it is not on the company's access-point list. A few laptops have already connected to it. What has happened, and what are your first three actions?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "This is a rogue access point, most likely an evil twin: an attacker copied the company's network name so devices connect to it instead, letting the attacker capture traffic and credentials. First, tell the affected users to disconnect and forget the network. Second, locate the access point — a wireless survey or the building's physical search — and remove it. Third, assume credentials may have been captured: force password resets and re-authentication, and monitor for unusual logins.",
+    keyPoints: [
+      "Rogue / evil-twin access point impersonating the company network",
+      "Disconnect affected devices and tell them to forget the network",
+      "Find and remove the rogue access point",
+      "Assume credentials may be captured — reset and re-authenticate",
+      "Monitor for unusual logins afterwards",
+    ],
+  },
+  {
+    id: 199,
+    topic: "network",
+    topicName: "Network Sec.",
+    type: "free",
+    question:
+      "An online retailer's website is being flooded with traffic from thousands of addresses and real customers cannot get through. It is the biggest sales day of the year. What do you do in the first hour, and what should you NOT do?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Push filtering upstream: engage the ISP or content-delivery network's DDoS scrubbing, rate-limit aggressive sources, and block the attacking addresses at the edge rather than on the web server itself. Keep the service up if at all possible — do not switch the site off, do not pay anyone claiming they can stop it, and do not block whole countries or address ranges blindly and lock out real customers. Notify the provider, keep customers informed, and record everything for the lessons-learned review.",
+    keyPoints: [
+      "Filter upstream — ISP or CDN scrubbing, not the web server",
+      "Rate-limit and block attacking sources at the edge",
+      "Do not switch the site off and do not pay the attackers",
+      "Do not block blindly and lock out real customers",
+      "Notify the provider, communicate with customers, record the incident",
+    ],
+  },
+  {
+    id: 200,
+    topic: "network",
+    topicName: "Network Sec.",
+    type: "free",
+    question:
+      "A factory is installing 200 sensors that send temperature readings to a cloud dashboard over the internet. The vendor's default is plain HTTP with a single shared password for all sensors. Explain the risks and the minimum secure design you would require.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Plain HTTP means readings can be intercepted and altered in transit, so the dashboard cannot be trusted — and a single shared password means one leak compromises all 200 sensors, with no way to tell which one was abused. The minimum design is TLS so traffic is encrypted and the server is authenticated, a unique credential or certificate per sensor so each can be revoked on its own, and the sensors isolated on their own network segment so a compromised sensor cannot reach the rest of the factory network.",
+    keyPoints: [
+      "Plain HTTP exposes readings to interception and tampering",
+      "One shared password compromises all 200 sensors at once",
+      "TLS encrypts traffic and authenticates the server",
+      "Unique credential or certificate per sensor, revocable individually",
+      "Isolate sensors on their own network segment",
+    ],
+  },
+  // ---- Free-text (scenario) — Identity and Access Management (201–205) ----
+  {
+    id: 201,
+    topic: "iam",
+    topicName: "IAM",
+    type: "free",
+    question:
+      "Design the access process for a company that hires 20 contractors a month for 3-month projects. Cover the three events — joining, changing teams, and leaving — and say what must happen at each one and who is responsible.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Access is tied to the role, not the person: on joining, the hiring manager approves the role and IT provisions only what that role needs. On changing teams, the old access is revoked at the same time as the new access is granted, so privileges never accumulate. On leaving, HR triggers deprovisioning and the account is disabled on the last day, with equipment and tokens reclaimed. HR owns the trigger, the manager owns the approval, IT owns the execution, and regular recertification catches anything the process misses.",
+    keyPoints: [
+      "Access tied to the role, approved by the hiring manager",
+      "Changing teams revokes old access as well as granting new access",
+      "Leaving disables the account on the last day",
+      "HR triggers, manager approves, IT executes",
+      "Regular recertification catches drift the process misses",
+    ],
+  },
+  {
+    id: 202,
+    topic: "iam",
+    topicName: "IAM",
+    type: "free",
+    question:
+      "The company's only domain administrator account is used daily by three engineers, and its password is written on a whiteboard in the server room. Design a break-glass arrangement: how the emergency account is stored, when it may be used, and how you would know if it was misused.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Create a dedicated emergency-only account and keep its credentials sealed — in a password vault or a physical safe — so nobody knows them day to day. It may be used only when the normal administrative path is unavailable, and every use must raise an alert and be recorded. The password is changed after each use. Daily administration moves to named accounts for each engineer, so ordinary work is always attributable to a person.",
+    keyPoints: [
+      "Separate emergency-only account, never used for daily work",
+      "Credentials sealed in a vault or safe",
+      "Use only when the normal admin path is unavailable",
+      "Every use raises an alert and is audited",
+      "Password rotated after each use; daily work on named accounts",
+    ],
+  },
+  {
+    id: 203,
+    topic: "iam",
+    topicName: "IAM",
+    type: "free",
+    question:
+      "All cloud apps sit behind a single sign-on identity provider. One morning the provider is down and nobody can log in to email, files, or the VPN. What should have been designed in advance, and what are the risks of the quick workaround — turning SSO off?",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Resilience should have been designed in: cached sessions, a backup identity provider or federation path, break-glass local accounts for critical systems, and a communication plan. Turning SSO off is dangerous because it removes central authentication and multi-factor authentication at once, leaving unmanaged logins that are hard to track and harder to revoke — any bypass must be time-boxed, limited to named people, fully logged, and reviewed the moment the provider returns.",
+    keyPoints: [
+      "Plan for identity-provider failure in advance",
+      "Break-glass accounts and cached sessions as fallbacks",
+      "Disabling SSO removes MFA and central control",
+      "Any bypass must be time-boxed, limited, and logged",
+      "Restore SSO and review all bypass activity afterwards",
+    ],
+  },
+  {
+    id: 204,
+    topic: "iam",
+    topicName: "IAM",
+    type: "free",
+    question:
+      "A travel-expense app asks to connect to employees' email accounts with permission to “read and send mail on your behalf” so it can find receipts. Explain the risk, and what the least-privilege version of this permission would look like.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The requested scope far exceeds the need: an app that can read and send all mail can impersonate the employee, harvest sensitive messages, and send mail as them. Least privilege would be read-only access, scoped to receipts — for example, only messages with receipts or in a dedicated folder — or better still, no mailbox access at all, with users uploading receipts themselves. Third-party apps should need administrator approval before anyone can grant them access.",
+    keyPoints: [
+      "Requested scope far exceeds the need (read + send all mail)",
+      "Read-and-send enables impersonation and data harvesting",
+      "Least privilege: read-only, scoped to receipts only",
+      "Better still: users upload receipts instead of granting mailbox access",
+      "Administrator approval required before third-party apps are connected",
+    ],
+  },
+  {
+    id: 205,
+    topic: "iam",
+    topicName: "IAM",
+    type: "free",
+    question:
+      "An attacker phones the helpdesk, claims to be the finance director, and asks for a password reset, knowing the director's birthday and employee number from social media. Design a reset process that stops this attack, and explain why each step matters.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Public facts such as a birthday or employee number are not proof of identity, so the helpdesk must verify the caller through a separate trusted channel — calling back on the number on file, or requiring approval from the person's manager or a second authorised person, especially for privileged accounts. The reset issues a temporary credential that forces a change at first login, and the event is logged and the real user notified so a fraudulent reset is spotted quickly.",
+    keyPoints: [
+      "Public facts (birthday, employee number) are not proof of identity",
+      "Verify through a separate trusted channel, such as a callback to the number on file",
+      "Second approval for privileged accounts",
+      "Temporary credential with a forced change at first login",
+      "Log the reset and notify the real user",
+    ],
+  },
+  // ---- Free-text (scenario) — Security Assessment and Testing (206–210) ----
+  {
+    id: 206,
+    topic: "assessment",
+    topicName: "Assessment",
+    type: "free",
+    question:
+      "Your company hires testers to attack its new payment system. The testers want to include the live production database and social-engineering staff. Write the three conditions that must be settled in writing before testing starts, and explain why each one protects the company.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "First, written authorisation naming exactly what is in scope and what is off limits — without it, the testers' actions could be unlawful and the company has no defence. Second, rules for production systems and data: what may be touched, how customer data is handled, and what happens if a system breaks. Third, stop conditions and emergency contacts, so testing halts immediately if production is harmed. The written agreement protects both sides: the company from damage and liability, and the testers from prosecution.",
+    keyPoints: [
+      "Written authorisation naming the scope and the off-limits targets",
+      "Rules for production systems and handling of real data",
+      "Stop conditions and emergency contacts",
+      "Testing without written permission can be unlawful",
+      "The agreement protects the company and the testers alike",
+    ],
+  },
+  {
+    id: 207,
+    topic: "assessment",
+    topicName: "Assessment",
+    type: "free",
+    question:
+      "A vendor's report says “zero critical vulnerabilities found” after scanning the company's external website. Explain three reasons this result does not prove the company is secure.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The scan covered one surface only — the external website — and says nothing about internal systems, cloud storage, or the applications behind the login page. Scanners also miss logic flaws, such as an authorisation check that is simply absent, and they produce false negatives, especially when run without credentials. Finally, the result is a snapshot: it describes the website on the day of the scan, not the state after the next code change.",
+    keyPoints: [
+      "Scope was one surface only — the external website",
+      "Scans miss logic flaws and produce false negatives",
+      "An unauthenticated scan sees less than an authenticated one",
+      "The result is a point-in-time snapshot, not a guarantee",
+      "Other testing types are needed to cover what a scan cannot",
+    ],
+  },
+  {
+    id: 208,
+    topic: "assessment",
+    topicName: "Assessment",
+    type: "free",
+    question:
+      "A company's firewall logs fill a disk every week and nobody reads them. Design a workable log-review routine: what to collect, what to look at first, and how often — and what happens when something is found.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Centralise the logs in one place so they can be searched, and keep only what the business needs — authentication events, administrator actions, blocked traffic, and changes to security settings. Review alerts, not raw logs: look at the highest-risk events daily and summarise the rest weekly. Anything suspicious feeds the incident response process, and the logs themselves are retained under the retention policy so they are available as evidence.",
+    keyPoints: [
+      "Centralise logs so they can be searched in one place",
+      "Prioritise authentication, admin activity, and blocked traffic",
+      "Review alerts daily, summarise weekly — not raw logs",
+      "Findings feed the incident response process",
+      "Retain logs under the retention policy as evidence",
+    ],
+  },
+  {
+    id: 209,
+    topic: "assessment",
+    topicName: "Assessment",
+    type: "free",
+    question:
+      "A team must test a legacy application whose source code was lost years ago. Static analysis is impossible. Explain which testing methods still work, what each one can find, and what none of them can prove.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Dynamic testing still works: run the application and probe it — dynamic application security testing finds injection and cross-site scripting, and fuzzing with malformed inputs finds crashes and memory errors. Manual penetration testing adds what tools miss, especially logic flaws in the business workflow. But no method can prove the absence of flaws: testing shows the presence of vulnerabilities, never that none exist, and without the source code some weaknesses simply cannot be seen.",
+    keyPoints: [
+      "Dynamic testing against the running application still works",
+      "Fuzzing finds crashes and memory errors from malformed input",
+      "Manual testing finds logic flaws tools cannot see",
+      "No method proves zero flaws — testing shows presence, not absence",
+      "Lost source code limits what can ever be checked",
+    ],
+  },
+  {
+    id: 210,
+    topic: "assessment",
+    topicName: "Assessment",
+    type: "free",
+    question:
+      "Your company must assess two new vendors: a catering firm with no system access, and a payroll provider that will hold every employee's bank details. Explain how the assessment should differ for the two, and what evidence you would require from the payroll provider.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The depth of the assessment follows the risk: the catering firm gets a light check — a short questionnaire and basic contract terms — because it touches no systems or sensitive data. The payroll provider gets a full assessment: an audit report such as SOC 2 Type II, evidence of penetration testing, contract clauses on security, breach notification, and data return, and a right to audit. The assessment is repeated on a schedule, because a vendor's security on the day of signing is not a guarantee for the years that follow.",
+    keyPoints: [
+      "Assessment depth follows risk, not a one-size checklist",
+      "Catering firm gets a light check — no systems or sensitive data",
+      "Payroll provider gets a full assessment",
+      "Require an audit report, pen-test evidence, and contract clauses",
+      "Repeat the assessment on a schedule",
+    ],
+  },
+  // ---- Free-text (scenario) — Security Operations (211–215) ----
+  {
+    id: 211,
+    topic: "operations",
+    topicName: "Operations",
+    type: "free",
+    question:
+      "At 2 a.m. the night operator reports that files on the file server are being renamed with a strange extension and a ransom note has appeared. List your first four actions in order, and explain why the order matters.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "First, isolate the affected systems — disconnect them from the network so the ransomware cannot spread to backups and other servers. Second, preserve evidence: do not wipe, reboot, or run cleanup tools before the state is recorded. Third, escalate to the incident response team and management, and start the communications plan. Fourth, assess whether clean, offline backups exist before any recovery decision — and do not pay as a first reflex, since payment does not guarantee decryption and marks the company as a payer. The order matters because containment comes before eradication: cleaning a still-connected system just lets it be re-infected.",
+    keyPoints: [
+      "Isolate affected systems first to stop the spread",
+      "Preserve evidence before wiping or rebooting",
+      "Escalate to the incident response team and management",
+      "Check for clean offline backups before deciding on recovery",
+      "Containment before eradication; do not pay as a first reflex",
+    ],
+  },
+  {
+    id: 212,
+    topic: "operations",
+    topicName: "Operations",
+    type: "free",
+    question:
+      "Police ask for a laptop seized during an internal investigation. Explain what chain of custody means, what your records must show for the laptop, and what happens if the chain is broken.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Chain of custody is the documented record of who held a piece of evidence, when, and what was done to it, from seizure to the courtroom. For the laptop the records must show when and where it was seized, who took it, where it was stored, everyone who accessed it, and a hash value proving its contents were not altered. If the chain is broken — a gap, an undocumented handover, or a changed hash — the defence can argue the evidence was tampered with, and a court may refuse to admit it.",
+    keyPoints: [
+      "Chain of custody is the documented history of who held the evidence and when",
+      "Records must show seizure time and place, handlers, and storage",
+      "A hash proves the contents were not altered",
+      "Every access and hand-over must be recorded",
+      "A broken chain lets the defence challenge the evidence and can make it inadmissible",
+    ],
+  },
+  {
+    id: 213,
+    topic: "operations",
+    topicName: "Operations",
+    type: "free",
+    question:
+      "Two systems: the order system must be back within 1 hour and lose no more than 15 minutes of data; the staff newsletter can be down for a week. Explain the different recovery approach each one justifies, and why giving both the same treatment wastes money.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The order system has a 1-hour RTO and a 15-minute RPO, which justifies a hot standby — a second site or cluster with near-real-time replication and regular failover tests. The newsletter, with a week to recover, needs only a cold site or a restore from backup. Giving both the hot-standby treatment wastes money on a system nobody needs urgently, and giving both the cold treatment would breach the order system's objectives and cost the business far more in lost orders than the standby ever cost.",
+    keyPoints: [
+      "Order system: hot standby with near-real-time replication",
+      "Newsletter: cold site or restore from backup is enough",
+      "The recovery strategy follows the RTO and RPO of each system",
+      "Over-protecting wastes money; under-protecting costs the business more",
+      "Test failover for the critical system",
+    ],
+  },
+  {
+    id: 214,
+    topic: "operations",
+    topicName: "Operations",
+    type: "free",
+    question:
+      "A production database is down and the fix needs a configuration change right now, with no time for the normal change board. Describe the emergency-change process that still keeps control, and what must happen after the fix.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "An emergency change is still a change: get approval from an authorised approver, even if it is verbal, implement the fix, and log what was changed, by whom, and why, immediately. After the service is restored, the change goes to the change board for retrospective review, the records are completed, and the change is tested to confirm it did what was intended. Emergency is not the same as undocumented — and if emergencies keep happening, that is a sign the normal process is too slow or the system is unstable.",
+    keyPoints: [
+      "Approval is still required, even if verbal",
+      "Implement and log the change immediately",
+      "Retrospective review by the change board afterwards",
+      "Complete the change records and test the result",
+      "Repeated emergencies signal a process or stability problem",
+    ],
+  },
+  {
+    id: 215,
+    topic: "operations",
+    topicName: "Operations",
+    type: "free",
+    question:
+      "A company is fitting out a new office that will hold a server room with customer data. Design the physical security in layers from the street to the server rack, and explain what each layer is meant to do — deter, detect, delay, or respond.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "Start outside: lighting, fencing, and visible cameras deter an attacker from trying. At the entrance, reception and badge-controlled doors detect unauthorised entry and delay it. The server room adds a locked door, ideally a mantrap, so only authorised staff get in. Inside, CCTV and alarms detect intrusion, rack locks delay access to the hardware itself, and guards or a response procedure turn detection into action. No single layer is enough — the layers overlap so that one failure does not expose the servers.",
+    keyPoints: [
+      "Layers run from the street to the server rack",
+      "Outside: lighting and cameras deter",
+      "Doors and a mantrap delay unauthorised entry",
+      "CCTV and alarms detect intrusion",
+      "Guards or a response procedure turn detection into action; rack locks protect the hardware",
+    ],
+  },
+  // ---- Free-text (scenario) — Software Development Security (216–220) ----
+  {
+    id: 216,
+    topic: "software",
+    topicName: "Software Dev",
+    type: "free",
+    question:
+      "A team is adding a “pay by link” feature: a customer gets an emailed link, clicks it, and pays without logging in. Use threat modelling to find the risks: name the threats against this feature and one mitigation for each.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "An attacker could guess the link, so the token must be long and unguessable. The link could be intercepted, so it must travel over TLS and expire quickly. A captured link could be replayed, so it must be single-use. And the payment amount could be tampered with, so the amount must be set server-side and the link signed, never taken from the request. Threat modelling is done before the feature is built, when each fix is still cheap.",
+    keyPoints: [
+      "Guessing the link — long, unguessable token",
+      "Interception — TLS and a short expiry",
+      "Replay — single-use link",
+      "Tampering with the amount — amount set server-side, link signed",
+      "Threat modelling happens before building, when fixes are cheap",
+    ],
+  },
+  {
+    id: 217,
+    topic: "software",
+    topicName: "Software Dev",
+    type: "free",
+    question:
+      "A customer changes the order number in a web address from /orders/1042 to /orders/1043 and sees another customer's order, including their address. Name the flaw, explain why it happened, and describe the fix.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "This is broken object-level authorisation — also called insecure direct object reference. The customer was authenticated, but the application never checked whether that customer was entitled to order 1043; it trusted the number in the address. The fix is a server-side authorisation check on every request: verify the logged-in user owns the object before returning it. Unpredictable identifiers help, but they are not a fix — the check must happen regardless of how the identifier is guessed.",
+    keyPoints: [
+      "Broken object-level authorisation (insecure direct object reference)",
+      "The user was authenticated but not authorised for that order",
+      "The app trusted the identifier in the address without checking ownership",
+      "Fix: server-side authorisation check on every request",
+      "Unpredictable IDs alone are not a fix",
+    ],
+  },
+  {
+    id: 218,
+    topic: "software",
+    topicName: "Software Dev",
+    type: "free",
+    question:
+      "A developer accidentally pushes a cloud API key to a public code repository. The key has been visible for three hours. List the actions in order, and explain what must change so it cannot happen again.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "First, revoke and rotate the key immediately — deleting the file does not un-leak it, because the key has already been copied. Second, check the usage logs to see whether the key was abused. Third, remove the key from the repository history. Then prevent recurrence: store secrets in a vault rather than in code, scan commits for secrets before they are pushed, and give keys the least privilege so a leaked one can do as little damage as possible.",
+    keyPoints: [
+      "Revoke and rotate the key first — deleting the file does not un-leak it",
+      "Check usage logs for abuse",
+      "Remove the key from the repository history",
+      "Store secrets in a vault, never in code",
+      "Scan commits for secrets and give keys least privilege",
+    ],
+  },
+  {
+    id: 219,
+    topic: "software",
+    topicName: "Software Dev",
+    type: "free",
+    question:
+      "A five-person startup has no security process and ships code daily. With almost no budget, name the first three security practices you would add to their development process, in order, and justify each one.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "First, code review: a second pair of eyes on every change catches the most defects for the least money, and it fits daily shipping. Second, dependency scanning: a small team cannot know what is inside its third-party libraries, so an automated scan that flags known vulnerabilities in them is the cheapest way to close the biggest unknown. Third, automated security checks in the pipeline — input validation standards and a basic scan on every build — so the first two practices hold even when the team is in a hurry. Each practice is chosen because it is cheap, repeatable, and fits the way the team already works.",
+    keyPoints: [
+      "First: code review — cheapest defect catch, fits daily shipping",
+      "Second: dependency scanning — closes the biggest unknown",
+      "Third: automated checks in the pipeline so standards hold under pressure",
+      "Each practice is cheap and repeatable",
+      "Each fits the team's existing way of working",
+    ],
+  },
+  {
+    id: 220,
+    topic: "software",
+    topicName: "Software Dev",
+    type: "free",
+    question:
+      "A login page shows “Database error: users table, column password_hash, connection failed at db-internal-03” when the database is down, and it shows “No such user” for one input but “Wrong password” for another. Explain the two problems, and say what the page should show and log instead.",
+    options: [],
+    answer: -1,
+    explanation:
+      "Free-text item — write your answer, then compare it with the model answer and key points.",
+    modelAnswer:
+      "The verbose error leaks internal details — the table and column names and the internal server name — which help an attacker map the system. The two different login messages enable user enumeration: an attacker can test which usernames exist. The page should show one generic message to the user in both cases, such as “Login failed”, and record the full detail only in the server logs, where the support team can see it and an attacker cannot.",
+    keyPoints: [
+      "Verbose errors leak internal details (table, column, server name)",
+      "Different messages let an attacker enumerate valid usernames",
+      "Show one generic message to users in both cases",
+      "Log the full detail server-side only",
+      "Same response for a bad username and a bad password",
+    ],
   },
 ];
 
