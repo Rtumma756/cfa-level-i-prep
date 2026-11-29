@@ -104,6 +104,28 @@ a { color: var(--cfa-primary); }
   border: 1px solid var(--cfa-border);
 }
 
+/* Voice answer capture: pulsing ring while listening, pulsing dot in the status line */
+.mic-btn.listening {
+  animation: cfa-mic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes cfa-mic-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(185, 28, 28, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+}
+.pulse-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--cfa-danger);
+  display: inline-block;
+  animation: cfa-dot-pulse 1.2s ease-in-out infinite;
+}
+@keyframes cfa-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.75); }
+}
+
 .progress-thin { height: 8px; }
 .progress-tall { height: 14px; }
 

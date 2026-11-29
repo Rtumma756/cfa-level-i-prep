@@ -6,6 +6,7 @@ import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
+import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
 
 type View =
   | "dashboard"
@@ -363,6 +364,13 @@ export default function Home() {
   function setFreeEntry(mode: string, qid: number, patch: Partial<FreeTextEntry>, quiz?: boolean) {
     const k = freeKey(mode, qid, quiz);
     setFreeText((f) => ({ ...f, [k]: { ...(f[k] ?? { text: "", revealed: false, covered: {} }), ...patch } }));
+  }
+  // Voice answer capture: append a spoken chunk to the free-text answer
+  // (never wipes typed text). The textarea stays editable afterwards.
+  function appendFreeText(mode: string, qid: number, chunk: string, quiz?: boolean) {
+    const cur = freeEntry(mode, qid, quiz).text;
+    const sep = cur && !/\s$/.test(cur) ? " " : "";
+    setFreeEntry(mode, qid, { text: cur + sep + chunk }, quiz);
   }
   function clearFreeMode(prefix: string) {
     setFreeText((f) => {
@@ -1617,6 +1625,14 @@ export default function Home() {
             disabled={done}
             onChange={(ev) => setFreeEntry(opts.mode, q.id, { text: ev.target.value }, opts.quiz)}
           />
+          <div className="mb-2">
+            <LiveVoiceAnswer
+              key={`${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}`}
+              question={q}
+              onTranscript={(chunk) => appendFreeText(opts.mode, q.id, chunk, opts.quiz)}
+              disabled={done}
+            />
+          </div>
           {!showModel ? (
             <button className="btn btn-outline-primary btn-sm" onClick={() => setFreeEntry(opts.mode, q.id, { revealed: true }, opts.quiz)}>
               Reveal model answer
