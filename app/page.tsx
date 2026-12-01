@@ -335,6 +335,10 @@ export default function Home() {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [quizSelected, setQuizSelected] = useState<Record<string, number>>({});
   const [quizRevealed, setQuizRevealed] = useState<Record<string, boolean>>({});
+  // 💡 Idea hints: per-question open/closed, keyed like the answer maps.
+  // Hints only ever render on practice modes (drill / daily set / mixed /
+  // full-list practice) — never on timed mocks or the full simulation.
+  const [hintOpen, setHintOpen] = useState<Record<string, boolean>>({});
   const [biteReturn, setBiteReturn] = useState<string | null>(null);
   // Submission guards: a finish handler must log exactly one result even
   // if it is invoked twice (double-click, timer firing as the user submits).
@@ -349,6 +353,15 @@ export default function Home() {
   const [mockReview, setMockReview] = useState(false);
   // Drill
   const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
+  // Keep the drill section in sync with the exam. drillTopic is initialized
+  // once from the default exam, so after a reload that hydrates a different
+  // persisted exam it would otherwise hold a stale section id from the old
+  // exam — and the first drill would fail with "Not enough questions" even
+  // though the selector shows the new exam's first section. switchExam
+  // resets it too; this covers the boot-hydration path.
+  useEffect(() => {
+    setDrillTopic(cfg.sections[0]?.id ?? "");
+  }, [exam]);
   const [drillQs, setDrillQs] = useState<Question[] | null>(null);
   // True when the running drill was drawn from a section whose whole bank
   // has already been seen — shown honestly above the questions.
@@ -1600,6 +1613,18 @@ export default function Home() {
     const sel = opts.mode === "practice" ? opts.answers[nsKey] : opts.answers[q.id];
     const revealedMap = opts.quiz ? quizRevealed : revealed;
     const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
+    // 💡 Idea hints + difficulty tags: practice modes only (practice /
+    // drill / mixed — the daily quiz rides on mode "practice"). Timed
+    // mocks (mode "mock") and the full simulation (mode "full") never
+    // show hints or difficulty, keeping scoring honest and exam-real.
+    const hintsOn = opts.mode === "practice" || opts.mode === "drill" || opts.mode === "mixed";
+    const hintKey = `${exam}:${opts.mode}:${opts.quiz ? "quiz:" : ""}${q.id}`;
+    const hintShown = hintsOn && !!q.hint && !!hintOpen[hintKey];
+    const diffBadge =
+      q.difficulty === "easy" ? { label: "Easy", cls: "text-bg-success" }
+      : q.difficulty === "medium" ? { label: "Medium", cls: "text-bg-warning" }
+      : q.difficulty === "hard" ? { label: "Hard", cls: "text-bg-danger" }
+      : null;
     // Free-text (short-answer) item: write the answer, reveal the model
     // answer, then self-score against the key points — Interview Prep
     // keyword-rubric style. Timed mocks never auto-reveal: the model
@@ -1617,11 +1642,30 @@ export default function Home() {
           <p className="mb-2">
             <strong>Q{qi + 1}.</strong>{" "}
             <span className="badge text-bg-warning ms-1">{lab.badge}</span>
-            <span className="badge badge-soft ms-1" title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
+            <span className="badge badge-soft ms-1" style={{ whiteSpace: "normal", textAlign: "left" }} title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
               Syllabus: {syllabusTopicName(q)}
             </span>
+            {hintsOn && diffBadge && (
+              <span className={`badge ${diffBadge.cls} ms-1`}>{diffBadge.label}</span>
+            )}
+            {hintsOn && q.hint && (
+              <button
+                type="button"
+                className="btn btn-outline-warning btn-sm ms-1 py-0"
+                aria-pressed={hintShown}
+                aria-label={`Idea — hint for question ${qi + 1}`}
+                onClick={() => setHintOpen((prev) => ({ ...prev, [hintKey]: !prev[hintKey] }))}
+              >
+                💡 Idea
+              </button>
+            )}
           </p>
           <p>{q.question}</p>
+          {hintShown && (
+            <div className="alert alert-warning hint-clue py-2 px-3 mb-2">
+              <strong>💡 Idea:</strong> {q.hint}
+            </div>
+          )}
           <p className="small text-muted mb-2">{lab.note}</p>
           <textarea
             className="form-control mb-2"
@@ -1682,11 +1726,30 @@ export default function Home() {
       <div key={q.id} className="card p-3 mb-3">
         <p className="mb-2">
           <strong>Q{qi + 1}.</strong>{" "}
-          <span className="badge badge-soft ms-1" title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
+          <span className="badge badge-soft ms-1" style={{ whiteSpace: "normal", textAlign: "left" }} title={`Syllabus: ${cfg.syllabusLabel} — ${syllabusTopicName(q)}`}>
             Syllabus: {syllabusTopicName(q)}
           </span>
+          {hintsOn && diffBadge && (
+            <span className={`badge ${diffBadge.cls} ms-1`}>{diffBadge.label}</span>
+          )}
+          {hintsOn && q.hint && (
+            <button
+              type="button"
+              className="btn btn-outline-warning btn-sm ms-1 py-0"
+              aria-pressed={hintShown}
+              aria-label={`Idea — hint for question ${qi + 1}`}
+              onClick={() => setHintOpen((prev) => ({ ...prev, [hintKey]: !prev[hintKey] }))}
+            >
+              💡 Idea
+            </button>
+          )}
         </p>
         <p>{q.question}</p>
+        {hintShown && (
+          <div className="alert alert-warning hint-clue py-2 px-3 mb-2">
+            <strong>💡 Idea:</strong> {q.hint}
+          </div>
+        )}
         <div className="d-grid gap-2">
           {q.options.map((opt, oi) => {
             const isSelected = sel === oi;
@@ -2171,6 +2234,26 @@ export default function Home() {
                 <small className="text-muted">{Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
                 {state.streakCount > 0 && <div className="small mt-2">🔥 {state.streakCount}-day streak. A 5-minute quiz keeps it alive.</div>}
               </div>
+              {cfg.resources && cfg.resources.length > 0 && (
+                <div className="card p-3 mb-3">
+                  <h3 className="h5">Official &amp; community resources</h3>
+                  <p className="small text-muted mb-2">
+                    Databricks does not publish past exam questions, and there is no separate official practice exam — the official sample
+                    questions are the 8 in the exam guide. Only official and community links are listed here.
+                  </p>
+                  <ul className="mb-0">
+                    {cfg.resources.map((r) => (
+                      <li key={r.url} className="mb-2">
+                        <span className={`badge ${r.kind === "official" ? "text-bg-primary" : "text-bg-success"} me-2`}>
+                          {r.kind === "official" ? "Official" : "Community"}
+                        </span>
+                        <a href={r.url} target="_blank" rel="noopener noreferrer">{r.label}</a>
+                        <div className="small text-muted">{r.note}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {exam === "cpa" && (
                 <div className="card p-3 mb-3">
                   <h3 className="h5">Choose your Discipline</h3>
@@ -2431,6 +2514,20 @@ export default function Home() {
                       <small className="text-muted">{f.note}</small>
                     </div>
                   ))}
+                  {activeTopicObj.concepts && activeTopicObj.concepts.length > 0 && (
+                    <>
+                      <h4 className="h6 mt-3">Concept ladder — easy → hard</h4>
+                      {activeTopicObj.concepts.map((c, i) => (
+                        <div key={i} className="mb-2">
+                          <span className={`badge ${c.level === "easy" ? "text-bg-success" : c.level === "medium" ? "text-bg-warning" : "text-bg-danger"} me-2`}>
+                            {c.level === "easy" ? "Easy" : c.level === "medium" ? "Medium" : "Hard"}
+                          </span>
+                          <strong>{c.title}</strong>
+                          <p className="mb-0">{c.text}</p>
+                        </div>
+                      ))}
+                    </>
+                  )}
                   <div className="d-flex flex-wrap gap-2 mt-3 no-print">
                     <button
                       className={`btn ${state.topicsDone[activeTopicObj.id] ? "btn-outline-success" : "btn-success"}`}

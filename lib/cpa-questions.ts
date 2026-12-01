@@ -10,6 +10,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- AUD (101–105) ----
   {
     id: 101,
+    hint: "Think about Audit risk — what does it tell you about the facts in this question?",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -26,6 +27,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 102,
+    hint: "Think about Material but not pervasive — what does it tell you about the facts in this question?",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -42,6 +44,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 103,
+    hint: "Ask which AUD idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -58,6 +61,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 104,
+    hint: "Ask which AUD idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -74,6 +78,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 105,
+    hint: "Think about what the bankruptcy tells you about the receivable's condition at year-end — did it exist then, or arise later?",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -91,6 +96,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- FAR (106–110) ----
   {
     id: 106,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -107,6 +113,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 107,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -123,6 +130,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 108,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -139,6 +147,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 109,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -155,6 +164,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 110,
+    hint: "Think about change in depreciation method — what does it tell you about the facts in this question?",
     topic: "far",
     topicName: "FAR",
     question:
@@ -172,6 +182,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- REG (111–115) ----
   {
     id: 111,
+    hint: "Think about S-corporation losses — what does it tell you about the facts in this question?",
     topic: "reg",
     topicName: "REG",
     question:
@@ -188,6 +199,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 112,
+    hint: "Ask which REG idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -204,6 +216,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 113,
+    hint: "Ask which REG idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -220,6 +233,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 114,
+    hint: "Think about what Circular 230 requires before a CPA takes a position on a return.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -236,6 +250,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 115,
+    hint: "Think about contribution of property to a partnership — what does it tell you about the facts in this question?",
     topic: "reg",
     topicName: "REG",
     question:
@@ -253,6 +268,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- BAR (116–120) ----
   {
     id: 116,
+    hint: "Think about Price variance — what does it tell you about the facts in this question?",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -269,6 +285,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 117,
+    hint: "Start from Goodwill and work it through one step at a time — check what each number in the question is actually for.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -285,6 +302,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 118,
+    hint: "Start from Residual income and work it through one step at a time — check what each number in the question is actually for.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -301,6 +319,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 119,
+    hint: "Think about Descriptive analytics — what does it tell you about the facts in this question?",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -317,6 +336,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 120,
+    hint: "Ask which BAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -334,6 +354,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- ISC (121–125) ----
   {
     id: 121,
+    hint: "Think about SOC — what does it tell you about the facts in this question?",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -350,6 +371,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 122,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -366,6 +388,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 123,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -382,6 +405,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 124,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -398,6 +422,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 125,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -415,6 +440,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- TCP (126–130) ----
   {
     id: 126,
+    hint: "Think about what an exchange of business real estate has to satisfy to defer the tax — and what the timing rules demand.",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -431,6 +457,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 127,
+    hint: "Think about distribution — what does it tell you about the facts in this question?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -447,6 +474,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 128,
+    hint: "Think about Tax planning — what does it tell you about the facts in this question?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -463,6 +491,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 129,
+    hint: "Ask which TCP idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -479,6 +508,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 130,
+    hint: "Think about how a shareholder's stock basis moves during the year — what adds to it, and what uses it up?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -496,6 +526,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- AUD (131–135) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 131,
+    hint: "Think about Tolerable misstatement — what does it tell you about the facts in this question?",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -512,6 +543,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 132,
+    hint: "Ask which AUD idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -528,6 +560,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 133,
+    hint: "Ask which AUD idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -544,6 +577,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 134,
+    hint: "Think about trigger words — what does it tell you about the facts in this question?",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -560,6 +594,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 135,
+    hint: "Ask which AUD idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "aud",
     topicName: "AUD",
     question:
@@ -577,6 +612,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- FAR (136–140) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 136,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -593,6 +629,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 137,
+    hint: "Think about how inventory is shown when its selling price drops below what it cost — which figure is reported?",
     topic: "far",
     topicName: "FAR",
     question:
@@ -609,6 +646,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 138,
+    hint: "Start from Basic EPS and work it through one step at a time — check what each number in the question is actually for.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -625,6 +663,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 139,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -641,6 +680,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 140,
+    hint: "Ask which FAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "far",
     topicName: "FAR",
     question:
@@ -658,6 +698,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- REG (141–145) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 141,
+    hint: "Ask which REG idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -674,6 +715,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 142,
+    hint: "Think about the safe harbours that protect a taxpayer from an underpayment penalty — which one fits these numbers?",
     topic: "reg",
     topicName: "REG",
     question:
@@ -690,6 +732,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 143,
+    hint: "Ask which REG idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -706,6 +749,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 144,
+    hint: "Ask which REG idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -722,6 +766,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 145,
+    hint: "Think about when forgiven debt counts as income — and which exclusions can take it out again.",
     topic: "reg",
     topicName: "REG",
     question:
@@ -739,6 +784,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- BAR (146–150) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 146,
+    hint: "Think about Contribution margin per unit — what does it tell you about the facts in this question?",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -755,6 +801,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 147,
+    hint: "Ask which BAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -771,6 +818,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 148,
+    hint: "Ask which BAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -787,6 +835,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 149,
+    hint: "Ask which BAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -803,6 +852,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 150,
+    hint: "Ask which BAR idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "bar",
     topicName: "BAR",
     question:
@@ -820,6 +870,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- ISC (151–155) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 151,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -836,6 +887,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 152,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -852,6 +904,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 153,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -868,6 +921,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 154,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -884,6 +938,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 155,
+    hint: "Ask which ISC idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "isc",
     topicName: "ISC",
     question:
@@ -901,6 +956,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- TCP (156–160) — added Nov 29, 2026: 5 → 10 ----
   {
     id: 156,
+    hint: "Think about Capital gains and losses — what does it tell you about the facts in this question?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -917,6 +973,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 157,
+    hint: "Think about annual exclusion — what does it tell you about the facts in this question?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -933,6 +990,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 158,
+    hint: "Think about S-corporation — what does it tell you about the facts in this question?",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -949,6 +1007,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 159,
+    hint: "Ask which TCP idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -965,6 +1024,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 160,
+    hint: "Ask which TCP idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "tcp",
     topicName: "TCP",
     question:
@@ -985,6 +1045,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- AUD free-text (161–165) ----
   {
     id: 161,
+    hint: "Start from the AUD principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "aud",
     topicName: "AUD",
     type: "free",
@@ -1005,6 +1066,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 162,
+    hint: "Start from the AUD principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "aud",
     topicName: "AUD",
     type: "free",
@@ -1025,6 +1087,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 163,
+    hint: "Start from the AUD principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "aud",
     topicName: "AUD",
     type: "free",
@@ -1045,6 +1108,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 164,
+    hint: "Start from the AUD principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "aud",
     topicName: "AUD",
     type: "free",
@@ -1065,6 +1129,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 165,
+    hint: "Think about when the condition arose — before or after the balance-sheet date — and what that timing decides.",
     topic: "aud",
     topicName: "AUD",
     type: "free",
@@ -1086,6 +1151,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- FAR free-text (166–170) ----
   {
     id: 166,
+    hint: "Think about the finance-lease criteria under ASC 842 — check the lease against each one.",
     topic: "far",
     topicName: "FAR",
     type: "free",
@@ -1106,6 +1172,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 167,
+    hint: "Start from the FAR principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "far",
     topicName: "FAR",
     type: "free",
@@ -1125,6 +1192,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 168,
+    hint: "Start from the FAR principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "far",
     topicName: "FAR",
     type: "free",
@@ -1145,6 +1213,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 169,
+    hint: "Start from the FAR principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "far",
     topicName: "FAR",
     type: "free",
@@ -1165,6 +1234,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 170,
+    hint: "Start from the FAR principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "far",
     topicName: "FAR",
     type: "free",
@@ -1186,6 +1256,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- REG free-text (171–175) ----
   {
     id: 171,
+    hint: "Build your answer from QBI deduction: name the principle, explain how it works, then apply it to the facts here.",
     topic: "reg",
     topicName: "REG",
     type: "free",
@@ -1206,6 +1277,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 172,
+    hint: "Build your answer from cash distribution: name the principle, explain how it works, then apply it to the facts here.",
     topic: "reg",
     topicName: "REG",
     type: "free",
@@ -1225,6 +1297,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 173,
+    hint: "Start from the REG principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "reg",
     topicName: "REG",
     type: "free",
@@ -1245,6 +1318,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 174,
+    hint: "Start from the REG principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "reg",
     topicName: "REG",
     type: "free",
@@ -1265,6 +1339,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 175,
+    hint: "Start from the REG principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "reg",
     topicName: "REG",
     type: "free",
@@ -1286,6 +1361,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- BAR free-text (176–180) ----
   {
     id: 176,
+    hint: "Work it one step at a time from the definition, showing each step — then state the result.",
     topic: "bar",
     topicName: "BAR",
     type: "free",
@@ -1306,6 +1382,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 177,
+    hint: "Build your answer from government-wide: name the principle, explain how it works, then apply it to the facts here.",
     topic: "bar",
     topicName: "BAR",
     type: "free",
@@ -1326,6 +1403,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 178,
+    hint: "Build your answer from regression forecast: name the principle, explain how it works, then apply it to the facts here.",
     topic: "bar",
     topicName: "BAR",
     type: "free",
@@ -1346,6 +1424,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 179,
+    hint: "Start from the BAR principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "bar",
     topicName: "BAR",
     type: "free",
@@ -1366,6 +1445,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 180,
+    hint: "Work it from the 10% tests for reportable segments — check revenue, profit and assets one at a time.",
     topic: "bar",
     topicName: "BAR",
     type: "free",
@@ -1387,6 +1467,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- ISC free-text (181–185) ----
   {
     id: 181,
+    hint: "Start from the ISC principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "isc",
     topicName: "ISC",
     type: "free",
@@ -1407,6 +1488,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 182,
+    hint: "Start from the ISC principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "isc",
     topicName: "ISC",
     type: "free",
@@ -1427,6 +1509,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 183,
+    hint: "Think about what the exception says about the control it relates to — and what the user auditor must do with that finding.",
     topic: "isc",
     topicName: "ISC",
     type: "free",
@@ -1447,6 +1530,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 184,
+    hint: "Build your answer from Application controls: name the principle, explain how it works, then apply it to the facts here.",
     topic: "isc",
     topicName: "ISC",
     type: "free",
@@ -1467,6 +1551,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 185,
+    hint: "Build your answer from Incident response: name the principle, explain how it works, then apply it to the facts here.",
     topic: "isc",
     topicName: "ISC",
     type: "free",
@@ -1489,6 +1574,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- TCP free-text (186–190) ----
   {
     id: 186,
+    hint: "Start from the TCP principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "tcp",
     topicName: "TCP",
     type: "free",
@@ -1509,6 +1595,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 187,
+    hint: "Build your answer from Traditional vs Roth: name the principle, explain how it works, then apply it to the facts here.",
     topic: "tcp",
     topicName: "TCP",
     type: "free",
@@ -1529,6 +1616,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 188,
+    hint: "Build your answer from gift above the annual exclusion: name the principle, explain how it works, then apply it to the facts here.",
     topic: "tcp",
     topicName: "TCP",
     type: "free",
@@ -1549,6 +1637,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 189,
+    hint: "Start from the TCP principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "tcp",
     topicName: "TCP",
     type: "free",
@@ -1569,6 +1658,7 @@ export const CPA_QUESTIONS: Question[] = [
   },
   {
     id: 190,
+    hint: "Build your answer from estimated-tax safe harbours: name the principle, explain how it works, then apply it to the facts here.",
     topic: "tcp",
     topicName: "TCP",
     type: "free",

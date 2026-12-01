@@ -1,13 +1,15 @@
-// 135 ORIGINAL practice questions written for this app.
+// 162 ORIGINAL practice questions written for this app.
 // They are not Databricks questions and are not copied from any source.
 // The official exam guide (Oct 9, 2026) is a topic guide only.
 
-import type { Question } from "./questions";
+import type { Question, Flashcard } from "./questions";
 
 export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Developing Code for Data Processing (1–15) ----
   {
     id: 1,
+    difficulty: "medium",
+    hint: "Ask what the dashboard must do when a corrected reading arrives hours after the hour it belongs to — can the aggregate be restated, or is each row processed once and done?",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -24,6 +26,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 2,
+    difficulty: "medium",
+    hint: "The audit needs the address as it was on a past date. Ask which approach keeps old values around instead of replacing them.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -40,6 +44,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 3,
+    difficulty: "medium",
+    hint: "The same install works in one environment and fails in another, so ask what differs between the environments rather than what is wrong with the code.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -56,6 +62,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 4,
+    difficulty: "hard",
+    hint: "The sink is a legacy HTTP API that no built-in connector offers. Ask which layer lets you run your own code on each batch.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -72,6 +80,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 5,
+    difficulty: "hard",
+    hint: "Events can be two hours late, and state cannot grow forever. Ask what sets the boundary between data that is still expected and data that is too late to keep.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -88,6 +98,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 6,
+    difficulty: "medium",
+    hint: "One task runs only sometimes, the other repeats per region. Ask which operator decides whether to run and which repeats a task over a list.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -104,6 +116,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 7,
+    difficulty: "easy",
+    hint: "The function must be callable from SQL in notebooks, warehouses, and other workspaces, under governance. Ask where a function has to live to be shared that widely.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -120,6 +134,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 8,
+    difficulty: "hard",
+    hint: "The helpers are copied into every cell of one big notebook. Ask what structure lets shared code be imported, tested, and deployed as a unit.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -136,6 +152,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 9,
+    difficulty: "easy",
+    hint: "The test must catch both a wrong filter and a wrong column. Ask which check compares the whole result — rows and schema — rather than one aspect of it.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -152,6 +170,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 10,
+    difficulty: "hard",
+    hint: "The driver was lost and the query restarted. Ask what records the query's progress so it can resume where it stopped instead of starting over.",
     topic: "db-code",
     topicName: "Code",
     question:
@@ -169,6 +189,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Developing Code, free-text (11–15) ----
   {
     id: 11,
+    difficulty: "medium",
+    hint: "One need is per-transaction and immediate; the other is a daily total that must absorb corrections days later. Ask which need allows re-stating history and which does not.",
     topic: "db-code",
     topicName: "Code",
     type: "free",
@@ -188,6 +210,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 12,
+    difficulty: "medium",
+    hint: "Revenue reporting needs the plan as it was at each quarter end. Ask what happens to the old plan value when a change is recorded.",
     topic: "db-code",
     topicName: "Code",
     type: "free",
@@ -207,6 +231,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 13,
+    difficulty: "hard",
+    hint: "Two things must hold after a driver failure: no double-counting, and no unbounded state. Ask which mechanism records progress and which one limits how much history the query keeps.",
     topic: "db-code",
     topicName: "Code",
     type: "free",
@@ -226,6 +252,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 14,
+    difficulty: "hard",
+    hint: "Lakeflow Pipelines is the default, so ask what a workload would need that a declarative pipeline cannot express — and when custom execution control matters.",
     topic: "db-code",
     topicName: "Code",
     type: "free",
@@ -245,6 +273,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 15,
+    difficulty: "hard",
+    hint: "The install fails before any code runs. Ask what to read first, and whether the problem lives in the code or in the environment around it.",
     topic: "db-code",
     topicName: "Code",
     type: "free",
@@ -265,6 +295,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Ingestion & Acquisition (16–30) ----
   {
     id: 16,
+    difficulty: "easy",
+    hint: "Files land every hour and only the new ones should be picked up. Ask which tool remembers what it has already processed.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -281,6 +313,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 17,
+    difficulty: "easy",
+    hint: "The source is a live database and only changed rows should move, continuously. Ask which tool reads changes from the database rather than re-reading tables.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -297,6 +331,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 18,
+    difficulty: "medium",
+    hint: "The pipeline is incremental CDC and the target is an existing table format. Ask whether the CDC flow is tied to one target format or works with more than one.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -313,6 +349,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 19,
+    difficulty: "easy",
+    hint: "The partner does not use Databricks but needs to read a live table. Ask which sharing mode is built for recipients outside the platform.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -329,6 +367,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 20,
+    difficulty: "hard",
+    hint: "Neither retailer will expose raw customer data, yet they want combined analysis. Ask what lets both sides query combined data while keeping their own rows hidden.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -345,6 +385,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 21,
+    difficulty: "medium",
+    hint: "Analysts must query MySQL in place, with access governed centrally. Ask which capability queries an external system without copying it, under Unity Catalog.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -361,6 +403,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 22,
+    difficulty: "medium",
+    hint: "Events must land within seconds with exactly-once handling. Ask which design streams from a message bus continuously rather than batching or querying in place.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -377,6 +421,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 23,
+    difficulty: "easy",
+    hint: "The files are binary images, not text. Ask whether the ingestion tooling is limited to text formats or handles binary alongside the rest.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -393,6 +439,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 24,
+    difficulty: "medium",
+    hint: "The nightly reload is about to miss its window. Ask what changes when only the rows that changed move, instead of the whole table.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -409,6 +457,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 25,
+    difficulty: "hard",
+    hint: "Only the finance team may query the federated connection. Ask where access to a federated source is controlled — in the source, in code, or in the governance layer.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     question:
@@ -426,6 +476,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Ingestion, free-text (26–30) ----
   {
     id: 26,
+    difficulty: "medium",
+    hint: "One source is a live message bus, the other drops files into storage nightly. Ask which tool matches each source, and what both land into first.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
@@ -445,6 +497,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 27,
+    difficulty: "medium",
+    hint: "The source is a MySQL database, not a file landing zone. Ask what each tool actually reads — database changes, or files in storage.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
@@ -464,6 +518,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 28,
+    difficulty: "medium",
+    hint: "One case is a partner reading a shared table; the other is two parties analysing combined data without exposing rows. Ask what the recipient actually sees in each case.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
@@ -483,6 +539,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 29,
+    difficulty: "hard",
+    hint: "The federated connection sits behind Unity Catalog. Ask which two mechanisms govern it — one deciding who may query, the other securing the link itself.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
@@ -502,6 +560,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 30,
+    difficulty: "hard",
+    hint: "Fifty million rows are reloaded in full every night. Ask what the nightly work is proportional to once only changed rows move.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
@@ -522,6 +582,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Manipulation (31–45) ----
   {
     id: 31,
+    difficulty: "hard",
+    hint: "The ranking has no grouping and runs for hours. Ask where all 800 million rows end up when there is no partition to spread them across.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -538,6 +600,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 32,
+    difficulty: "easy",
+    hint: "The column already holds structured JSON. Ask which function pulls a nested field out by path, without turning the whole document back into text.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -554,6 +618,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 33,
+    difficulty: "easy",
+    hint: "Tickets must be classified as they flow through, inside the pipeline. Ask which capability classifies or enriches text in SQL as the data flows, without a separate service.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -570,6 +636,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 34,
+    difficulty: "medium",
+    hint: "Ask which action keeps the rows out of gold while a human looks at them, instead of letting them through or destroying them.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -586,6 +654,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 35,
+    difficulty: "hard",
+    hint: "One key holds 90% of the rows, so one task does nearly all the work. Ask what spreads that hot key's rows across partitions.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -602,6 +672,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 36,
+    difficulty: "hard",
+    hint: "The aggregation groups half a billion rows by two keys. Ask what must happen to rows with the same key before they can be grouped together.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -618,6 +690,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 37,
+    difficulty: "easy",
+    hint: "New fields appear and old ones disappear every few weeks. Ask what storage lets the schema change without a pipeline rewrite.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -634,6 +708,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 38,
+    difficulty: "medium",
+    hint: "Ask which action fits records nobody will ever use again, where losing them costs nothing.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -650,6 +726,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 39,
+    difficulty: "medium",
+    hint: "Ask what disappears when the classification step runs inside the pipeline, in SQL, instead of in a separate system afterwards.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -666,6 +744,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 40,
+    difficulty: "hard",
+    hint: "Ask whether the frame treats tied days as separate rows in order, or lumps equal values into one group.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     question:
@@ -683,6 +763,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Manipulation, free-text (41–45) ----
   {
     id: 41,
+    difficulty: "medium",
+    hint: "Three kinds of bad records, three different fates. Ask what each kind needs next — a human look, nothing at all, or a full stop.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     type: "free",
@@ -702,6 +784,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 42,
+    difficulty: "medium",
+    hint: "Fields change every few weeks. Ask what breaks when the schema is baked into fixed columns, and which two functions read stored documents instead.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     type: "free",
@@ -721,6 +805,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 43,
+    difficulty: "easy",
+    hint: "A ranking runs for hours on a large table. Ask where the work is concentrated when the window has no grouping.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     type: "free",
@@ -740,6 +826,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 44,
+    difficulty: "easy",
+    hint: "Classification happens outside the pipeline today. Ask what a single in-pipeline step replaces — export, service, and re-import.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     type: "free",
@@ -759,6 +847,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 45,
+    difficulty: "hard",
+    hint: "One task dominates because one key holds nearly all the rows. Ask what the pattern is called and what spreads the hot key out.",
     topic: "db-manipulation",
     topicName: "Manipulation",
     type: "free",
@@ -779,6 +869,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Monitoring and Alerting (46–60) ----
   {
     id: 46,
+    difficulty: "easy",
+    hint: "The question is who spent the most, by user and job. Ask which family of system tables records cost and spend.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -795,6 +887,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 47,
+    difficulty: "easy",
+    hint: "Quality dropped but the pipeline still completed. Ask which record keeps every expectation result in run order.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -811,6 +905,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 48,
+    difficulty: "hard",
+    hint: "Ask what watches a well-defined measure and sends a notification the moment it crosses the limit, without anyone checking a screen.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -827,6 +923,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 49,
+    difficulty: "medium",
+    hint: "The check must run from a script, with no UI. Ask which interfaces expose job and pipeline status to code.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -843,6 +941,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 50,
+    difficulty: "easy",
+    hint: "The question is who queried a PII table last week. Ask which system-table family is the audit trail for who touched what.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -859,6 +959,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 51,
+    difficulty: "easy",
+    hint: "The cluster may have sat idle for days. Ask which tables record what ran, on which compute, and for how long.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -875,6 +977,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 52,
+    difficulty: "medium",
+    hint: "Ask what sends a notification automatically when the warehouse's health condition is met, instead of relying on a weekly manual look.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -891,6 +995,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 53,
+    difficulty: "hard",
+    hint: "The run took an unexpected branch. Ask which monitoring capability explicitly covers a job's branching behaviour.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -907,6 +1013,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 54,
+    difficulty: "medium",
+    hint: "Ask which source can attribute the increase to specific jobs and users, in one query, before any invoice arrives.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -923,6 +1031,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 55,
+    difficulty: "hard",
+    hint: "The run succeeded but gold has fewer rows than yesterday. Ask which source records behaviour — what the run actually did — rather than just its status.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     question:
@@ -940,6 +1050,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Monitoring, free-text (56–60) ----
   {
     id: 56,
+    difficulty: "easy",
+    hint: "Three questions: cost, cluster runtime, who accessed a table. Ask which system-table family answers each kind of question.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     type: "free",
@@ -959,6 +1071,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 57,
+    difficulty: "hard",
+    hint: "The pipeline feeds the executive dashboard and problems must be caught early. Ask what to watch — health, cost, quality — and what fires when a threshold is crossed.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     type: "free",
@@ -978,6 +1092,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 58,
+    difficulty: "medium",
+    hint: "A successful run produced fewer rows than usual. Ask why a status view cannot explain it, and which record shows what the run actually did.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     type: "free",
@@ -997,6 +1113,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 59,
+    difficulty: "medium",
+    hint: "One is watched by a person, the other fires by itself. Ask what makes an alert's trigger stable enough to trust over time.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     type: "free",
@@ -1016,6 +1134,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 60,
+    difficulty: "easy",
+    hint: "A script must check every job's latest run status each morning. Ask which three programmatic interfaces expose that status without opening the UI.",
     topic: "db-monitoring",
     topicName: "Monitoring",
     type: "free",
@@ -1036,6 +1156,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Cost & Performance Optimization (61–75) ----
   {
     id: 61,
+    difficulty: "medium",
+    hint: "Ask which organisation keeps working as the filter mix shifts, without anyone re-tuning it by hand.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1052,6 +1174,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 62,
+    difficulty: "hard",
+    hint: "Four hundred million distinct values became partitions. Ask what happens to file sizes and metadata work when a partition column has that many values.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1068,6 +1192,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 63,
+    difficulty: "easy",
+    hint: "The team used to schedule maintenance jobs by hand. Ask what now runs the maintenance automatically, and on which kind of table.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1084,6 +1210,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 64,
+    difficulty: "easy",
+    hint: "Each delete rewrites whole files and takes minutes. Ask what lets a delete be recorded as a small marker instead of a full rewrite.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1100,6 +1228,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 65,
+    difficulty: "easy",
+    hint: "The same aggregation runs over the same table every hour. Ask what helps when the same data is read again and again.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1116,6 +1246,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 66,
+    difficulty: "hard",
+    hint: "Two minutes became twenty. Ask what the diagnostic view shows first — how much data was scanned, how the join ran, or how much data moved between partitions.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1132,6 +1264,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 67,
+    difficulty: "easy",
+    hint: "Ask what lets downstream work read only what changed since the last run, instead of rebuilding from the full table.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1148,6 +1282,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 68,
+    difficulty: "medium",
+    hint: "The team cannot predict the query patterns. Ask which option hands the clustering decision to the system instead of requiring a choice up front.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1164,6 +1300,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 69,
+    difficulty: "hard",
+    hint: "Ask what happens to a sort done six months ago as fresh data keeps landing after it.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1180,6 +1318,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 70,
+    difficulty: "medium",
+    hint: "Managed tables, automatic maintenance, adaptive layout. Ask which pieces of manual work disappear when the system maintains the tables itself.",
     topic: "db-cost",
     topicName: "Cost & perf",
     question:
@@ -1197,6 +1337,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Cost & Performance, free-text (71–75) ----
   {
     id: 71,
+    difficulty: "medium",
+    hint: "Ask which organisation keeps up when the filter mix shifts, and why a fixed sort or a single partition column would fall behind.",
     topic: "db-cost",
     topicName: "Cost & perf",
     type: "free",
@@ -1216,6 +1358,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 72,
+    difficulty: "medium",
+    hint: "Two minutes became twenty. Ask which three bottleneck types the diagnostic view can reveal, and why the fix depends on which one it is.",
     topic: "db-cost",
     topicName: "Cost & perf",
     type: "free",
@@ -1235,6 +1379,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 73,
+    difficulty: "easy",
+    hint: "One workload re-reads the same table hourly; the other scans new data once. Ask what a cache can actually serve — data seen before, or data never read.",
     topic: "db-cost",
     topicName: "Cost & perf",
     type: "free",
@@ -1254,6 +1400,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 74,
+    difficulty: "hard",
+    hint: "Two features, two different problems. Ask what each one changes — the cost of changing rows, or the cost of reading them.",
     topic: "db-cost",
     topicName: "Cost & perf",
     type: "free",
@@ -1273,6 +1421,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 75,
+    difficulty: "hard",
+    hint: "Maintenance used to be scheduled by hand. Ask what the automation runs, which tables it applies to, and which manual jobs it removes.",
     topic: "db-cost",
     topicName: "Cost & perf",
     type: "free",
@@ -1293,6 +1443,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Ensuring Data Security and Compliance (76–90) ----
   {
     id: 76,
+    difficulty: "hard",
+    hint: "One rule must hold on 400 tables. Ask what lets a single policy follow the data everywhere instead of being written table by table.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1309,6 +1461,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 77,
+    difficulty: "easy",
+    hint: "Only the fraud team may see the full national id; everyone else sees it masked. Ask which feature controls what a column shows per group.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1325,6 +1479,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 78,
+    difficulty: "medium",
+    hint: "The DELETE ran, but the data may still be reachable. Ask where else a customer's data lives besides the current rows of one table.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1341,6 +1497,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 79,
+    difficulty: "hard",
+    hint: "Emails were replaced with a keyed hash. Ask whether the link back to the person is truly gone, or merely hidden behind a key.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1357,6 +1515,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 80,
+    difficulty: "easy",
+    hint: "A new analyst joins. Ask what 'minimum needed for the work' means when granting access — and what would clearly exceed it.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1373,6 +1533,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 81,
+    difficulty: "medium",
+    hint: "Junior analysts must see only their own region's rows. Ask which mechanism hides rows per user, and how it can be attached once and apply everywhere.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1389,6 +1551,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 82,
+    difficulty: "hard",
+    hint: "Phone numbers must be masked before they land in any table. Ask where masking has to happen so the raw values never sit in a table at all.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1405,6 +1569,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 83,
+    difficulty: "medium",
+    hint: "Ask which method replaces the id with a stand-in that the fraud team can turn back into the original, while nobody else can.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1421,6 +1587,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 84,
+    difficulty: "easy",
+    hint: "The team wants average age by city without exposing anyone's age. Ask which method coarsens values so individuals disappear but the aggregate survives.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1437,6 +1605,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 85,
+    difficulty: "easy",
+    hint: "A grant was made on a catalog. Ask which direction permissions travel in the hierarchy, and what sits beneath a catalog.",
     topic: "db-security",
     topicName: "Security",
     question:
@@ -1454,6 +1624,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Security, free-text (86–90) ----
   {
     id: 86,
+    difficulty: "medium",
+    hint: "One rule, 400 tables, no per-table work. Ask what is tagged once, what policy attaches to the tag, and why separate grants would drift apart.",
     topic: "db-security",
     topicName: "Security",
     type: "free",
@@ -1473,6 +1645,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 87,
+    difficulty: "medium",
+    hint: "The customer asked for erasure. Ask which places still hold their data after the current rows are deleted.",
     topic: "db-security",
     topicName: "Security",
     type: "free",
@@ -1492,6 +1666,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 88,
+    difficulty: "hard",
+    hint: "Fraud needs full values, analysts need masked ones, and the columns differ in sensitivity. Ask which mechanism enforces different views per group, and which columns need the strongest treatment.",
     topic: "db-security",
     topicName: "Security",
     type: "free",
@@ -1511,6 +1687,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 89,
+    difficulty: "hard",
+    hint: "A hashed email is the example. Ask what decides whether it is still personal data — whether the link to the person can be undone.",
     topic: "db-security",
     topicName: "Security",
     type: "free",
@@ -1530,6 +1708,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 90,
+    difficulty: "easy",
+    hint: "The analyst needs three tables to read and one pipeline to write to. Ask what the minimum grant looks like, and which shortcut would hand over too much.",
     topic: "db-security",
     topicName: "Security",
     type: "free",
@@ -1550,6 +1730,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Governance (91–105) ----
   {
     id: 91,
+    difficulty: "easy",
+    hint: "The grant was made on a schema. Ask which direction permissions travel, and whether the tables beneath inherit it.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1566,6 +1748,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 92,
+    difficulty: "easy",
+    hint: "Policies and discovery tools must act on the label automatically. Ask which metadata machines can read and act on, versus what humans read.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1582,6 +1766,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 93,
+    difficulty: "easy",
+    hint: "One question is about meaning, the other about ownership. Ask which mechanism explains a column to a person and which carries structured metadata.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1598,6 +1784,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 94,
+    difficulty: "medium",
+    hint: "A new schema and ten tables appeared after the grant. Ask whether grants reach objects created later, or only the ones that existed at grant time.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1614,6 +1802,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 95,
+    difficulty: "hard",
+    hint: "The auditor wants the effective permission on one table. Ask which levels of the hierarchy have to be collected to work it out.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1630,6 +1820,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 96,
+    difficulty: "easy",
+    hint: "New analysts keep misunderstanding a column's business rule. Ask where an explanation lives so anyone reading the table sees it.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1646,6 +1838,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 97,
+    difficulty: "medium",
+    hint: "One rule must cover every column with a given label. Ask which two mechanisms combine so a single rule follows the label everywhere.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1662,6 +1856,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 98,
+    difficulty: "hard",
+    hint: "Two tables in the same schema, different access. Ask which direction inheritance flows, and where a difference between siblings must come from.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1678,6 +1874,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 99,
+    difficulty: "hard",
+    hint: "A phone-number column has no tags and no comments. Ask which governance machinery cannot see it, and what that means for the rules that exist.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1694,6 +1892,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 100,
+    difficulty: "hard",
+    hint: "Grants exist at the catalog level and at one schema level, none on tables. Ask how those grants combine, and how far down they reach.",
     topic: "db-governance",
     topicName: "Governance",
     question:
@@ -1711,6 +1911,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Governance, free-text (101–105) ----
   {
     id: 101,
+    difficulty: "medium",
+    hint: "New tables arrived after the grant. Ask whether inheritance covers objects created later, or stops at what existed when the grant was made.",
     topic: "db-governance",
     topicName: "Governance",
     type: "free",
@@ -1730,6 +1932,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 102,
+    difficulty: "easy",
+    hint: "One mechanism is for machines, the other for people. Ask which one drives policies and discovery, and which one explains meaning.",
     topic: "db-governance",
     topicName: "Governance",
     type: "free",
@@ -1749,6 +1953,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 103,
+    difficulty: "medium",
+    hint: "The auditor wants one user's effective permission. Ask which levels to walk and how the grants at each level combine.",
     topic: "db-governance",
     topicName: "Governance",
     type: "free",
@@ -1768,6 +1974,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 104,
+    difficulty: "medium",
+    hint: "The analyst cannot find the table, understand its columns, or tell whether they may use it. Ask which three questions a governed catalog answers before anyone queries.",
     topic: "db-governance",
     topicName: "Governance",
     type: "free",
@@ -1787,6 +1995,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 105,
+    difficulty: "hard",
+    hint: "The company has masking rules, yet a phone-number column is ungoverned. Ask what the rules attach to, and why a column without it stays invisible to them.",
     topic: "db-governance",
     topicName: "Governance",
     type: "free",
@@ -1807,6 +2017,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Debugging and Deploying (106–120) ----
   {
     id: 106,
+    difficulty: "medium",
+    hint: "Three tasks succeeded, the fourth failed. Ask what re-runs only the work that failed, and how a bad parameter can be fixed for that run alone.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1823,6 +2035,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 107,
+    difficulty: "hard",
+    hint: "199 tasks finished in seconds, one ran 40 minutes. Ask what uneven distribution that pattern points to, and what it rules out.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1839,6 +2053,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 108,
+    difficulty: "easy",
+    hint: "The job failed on a wrong date parameter. Ask how to change the parameter for one run without touching the definition.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1855,6 +2071,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 109,
+    difficulty: "easy",
+    hint: "Copies by hand leave nobody able to say which version is live. Ask what connects the workspace to a repository so deploys gain history and review.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1871,6 +2089,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 110,
+    difficulty: "easy",
+    hint: "The same jobs must land identically in dev, staging, and prod, with validation. Ask what the deployment unit is when definitions are code.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1887,6 +2107,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 111,
+    difficulty: "medium",
+    hint: "The message names a missing file but not why it is missing. Ask which source records the execution detail behind the error.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1903,6 +2125,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 112,
+    difficulty: "medium",
+    hint: "Twenty minutes became two hours, with no code change. Ask which source holds history across runs, so you can tell whether the slowness is new or creeping.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1919,6 +2143,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 113,
+    difficulty: "hard",
+    hint: "The plan shows a very large table being broadcast and the query spills. Ask which diagnostic view reveals the join strategy, and what join fits a large side.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1935,6 +2161,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 114,
+    difficulty: "medium",
+    hint: "Three tasks succeeded, one failed on a wrong input path, and the path is now fixed. Ask which recovery keeps the successful work and supplies the corrected path for one run only.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1951,6 +2179,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 115,
+    difficulty: "medium",
+    hint: "Deploys must be reviewed, tested, and reversible. Ask which two pieces together give history and review on one side and validated, repeatable deployment on the other.",
     topic: "db-debugging",
     topicName: "Debugging",
     question:
@@ -1968,6 +2198,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Debugging, free-text (116–120) ----
   {
     id: 116,
+    difficulty: "medium",
+    hint: "One task ran 40 minutes while 199 finished in seconds. Ask what that imbalance means and where the fix lies — in the code or in the data.",
     topic: "db-debugging",
     topicName: "Debugging",
     type: "free",
@@ -1987,6 +2219,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 117,
+    difficulty: "easy",
+    hint: "A five-task job failed on the fourth task. Ask what the recovery is, and what a full re-run would waste or risk.",
     topic: "db-debugging",
     topicName: "Debugging",
     type: "free",
@@ -2006,6 +2240,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 118,
+    difficulty: "medium",
+    hint: "Code must travel from a laptop to production with review and rollback. Ask which piece owns the source of truth and which owns the deployment.",
     topic: "db-debugging",
     topicName: "Debugging",
     type: "free",
@@ -2025,6 +2261,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 119,
+    difficulty: "medium",
+    hint: "Copies by hand are the current deploy method. Ask which two concrete problems that causes, and what replaces it.",
     topic: "db-debugging",
     topicName: "Debugging",
     type: "free",
@@ -2044,6 +2282,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 120,
+    difficulty: "hard",
+    hint: "The job is suddenly slow and nobody changed the code. Ask which source answers each question — where, what, whether it is new, and how the plan behaved.",
     topic: "db-debugging",
     topicName: "Debugging",
     type: "free",
@@ -2064,6 +2304,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Modeling (121–135) ----
   {
     id: 121,
+    difficulty: "medium",
+    hint: "Queries filter by one day at a time. Ask which column the partitioning should follow — the one queries filter on, or the one that is unique.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2080,6 +2322,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 122,
+    difficulty: "easy",
+    hint: "Ask what lets five dashboards share one agreed way of computing the number, instead of each keeping its own.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2096,6 +2340,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 123,
+    difficulty: "easy",
+    hint: "Ask which maintenance task turns many tiny files into fewer, sensibly sized ones.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2112,6 +2358,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 124,
+    difficulty: "medium",
+    hint: "The fact table is joined on one column and filtered on another, almost always. Ask which columns the co-location should follow.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2128,6 +2376,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 125,
+    difficulty: "hard",
+    hint: "Gold is a straight copy of silver. Ask what gold is supposed to add, and what a copy costs without adding it.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2144,6 +2394,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 126,
+    difficulty: "easy",
+    hint: "Ask which object holds the agreed formula itself, rather than the rows or the computed numbers.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2160,6 +2412,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 127,
+    difficulty: "medium",
+    hint: "40,000 files averaging 50 KB, and queries are slow despite the small total size. Ask what dominates the cost of reading — the data, or the files themselves.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2176,6 +2430,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 128,
+    difficulty: "hard",
+    hint: "Ask what stores the finished daily numbers so the dashboard reads a small result instead of scanning the whole table every hour.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2192,6 +2448,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 129,
+    difficulty: "medium",
+    hint: "Four candidate partition columns, very different cardinalities. Ask which one is low-cardinality and actually filtered on.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2208,6 +2466,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 130,
+    difficulty: "medium",
+    hint: "Reporting by product, region, and month, with drill-down to transactions. Ask which model separates measures from the things they are analysed by.",
     topic: "db-modeling",
     topicName: "Modeling",
     question:
@@ -2225,6 +2485,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   // ---- Data Modeling, free-text (131–135) ----
   {
     id: 131,
+    difficulty: "hard",
+    hint: "Five billion rows, queried by date and device type, with heavy CDC writes. Ask which decision comes first — the partition, the clustering, or the file-size maintenance.",
     topic: "db-modeling",
     topicName: "Modeling",
     type: "free",
@@ -2244,6 +2506,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 132,
+    difficulty: "easy",
+    hint: "Ask what a dashboard needs when the full scan is too slow, and what five disagreeing dashboards need instead.",
     topic: "db-modeling",
     topicName: "Modeling",
     type: "free",
@@ -2263,6 +2527,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 133,
+    difficulty: "medium",
+    hint: "40,000 tiny files, slow queries. Ask what the problem is called, what fixes it, and why the fix has to keep happening.",
     topic: "db-modeling",
     topicName: "Modeling",
     type: "free",
@@ -2282,6 +2548,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 134,
+    difficulty: "medium",
+    hint: "Retail sales by product, region, and month, with drill-down. Ask which table holds the measures and which ones hold the things they are sliced by.",
     topic: "db-modeling",
     topicName: "Modeling",
     type: "free",
@@ -2301,6 +2569,8 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   },
   {
     id: 135,
+    difficulty: "hard",
+    hint: "Partitioning and clustering both organise data. Ask which one follows the grain and the filters, and which one follows the columns read together.",
     topic: "db-modeling",
     topicName: "Modeling",
     type: "free",
@@ -2318,4 +2588,542 @@ export const DATABRICKS_QUESTIONS: Question[] = [
       "Uncertain or changing patterns → Liquid Clustering / CLUSTER BY AUTO",
     ],
   },
+
+  // ---- Expansion: 27 new questions (136–162), 3 per section ----
+  // ---- Code, new (136–138) ----
+  {
+    id: 136,
+    topic: "db-code",
+    topicName: "Code",
+    difficulty: "easy",
+    hint: "The same command works in one environment and not the other, so ask what the failing environment cannot reach or cannot use — rather than blaming the command itself.",
+    question:
+      "A notebook runs %pip install for a private Python wheel hosted on an internal package index. The install works on a classic cluster but fails on serverless compute with an error saying the package cannot be found. The wheel itself is valid and installs locally. What is the most likely cause?",
+    options: [
+      "Serverless compute cannot install Python packages at all.",
+      "The notebook is using the wrong Python version for the wheel.",
+      "Serverless compute cannot reach the internal package index, or the wheel is not compatible with the serverless environment's Python version.",
+      "The wheel must be converted to a JAR before serverless compute can use it.",
+    ],
+    answer: 2,
+    explanation:
+      "%pip install works on serverless compute — the failure is environmental, not a missing capability. The usual causes are that the serverless environment cannot reach a private package index, or the wheel's Python version or platform tags do not match the serverless runtime. Check index reachability and wheel compatibility before rewriting code; a package that installs on a classic cluster but not on serverless is an environment problem.",
+  },
+  {
+    id: 137,
+    topic: "db-code",
+    topicName: "Code",
+    difficulty: "medium",
+    hint: "One requirement is per batch, not per row. Ask which mechanism hands you the whole micro-batch at once.",
+    question:
+      "A streaming query must write each micro-batch of processed events to a legacy inventory API that accepts only one HTTP call per batch, and the write must happen exactly once per batch even if the query restarts. A second requirement is to update a per-batch summary row in a Delta table from the same micro-batch. Which pair of mechanisms fits?",
+    options: [
+      "foreach with a per-row HTTP call, because per-row writes are exactly once by default.",
+      "foreachBatch for both the API call and the Delta write, because it runs once per micro-batch with the batch's DataFrame.",
+      "A Lakeflow Pipeline streaming table, because it supports custom HTTP sinks.",
+      "foreachBatch for the API call and a separate batch job for the Delta write, because one mechanism cannot do both.",
+    ],
+    answer: 1,
+    explanation:
+      "foreachBatch hands you the whole micro-batch as a DataFrame once per batch, so one HTTP call can cover the batch and the Delta write can happen in the same batch scope — exactly-once per batch when combined with a checkpoint. foreach is per-row, which is the wrong granularity for one call per batch and gives no batch-level guarantee. A streaming table has no custom HTTP sink, and splitting the two writes into separate jobs breaks the per-batch atomicity.",
+  },
+  {
+    id: 138,
+    topic: "db-code",
+    topicName: "Code",
+    difficulty: "hard",
+    hint: "The query works from a fresh checkpoint but not the old one. Ask what the old checkpoint remembers about the query besides its position in the stream.",
+    question:
+      "A streaming query has run for months from a checkpoint location. The team adds a new column to the source and updates the query to select it. On restart, the query fails with a schema mismatch error against the checkpointed state. The source data is fine, and the new query runs correctly from a fresh checkpoint. The team is tempted to just delete the old checkpoint and restart. What is the cause, and what is the safe fix?",
+    options: [
+      "The checkpoint is corrupt and must be deleted; checkpoints can never survive a schema change.",
+      "The checkpoint stores the query's old schema and state, so a schema change makes it incompatible — the safe fix is to start a new checkpoint (or migrate state) and accept reprocessing from the new starting point.",
+      "The watermark is too tight, so the new column's values are dropped before they reach the query.",
+      "The output mode is wrong; switching from append to complete fixes any checkpoint mismatch.",
+    ],
+    answer: 1,
+    explanation:
+      "A checkpoint records more than offsets — it records the query's schema and state, so evolving the query's schema makes the stored state incompatible. The safe fix is a new checkpoint location (or a state migration), accepting that the query reprocesses from the new starting point. Deleting the checkpoint blindly is the trap: it also discards the exactly-once progress, so the restart may reprocess or skip data. The watermark and output mode are unrelated to a schema mismatch.",
+  },
+  // ---- Ingestion, new (139–141) ----
+  {
+    id: 139,
+    topic: "db-ingestion",
+    topicName: "Ingestion",
+    difficulty: "easy",
+    hint: "The source is a file landing zone and new columns keep appearing. Ask which ingestion behaviour absorbs a new column without a pipeline rewrite.",
+    question:
+      "A supplier drops CSV files into cloud storage every night, and every few weeks a new column appears in the files. The team wants the new columns to land in the bronze table without anyone editing the pipeline each time. Which ingestion behaviour makes that possible?",
+    options: [
+      "A fixed-schema batch read, because it ignores columns it does not know.",
+      "Auto Loader with schema inference and evolution, because it detects new columns and adds them to the bronze table.",
+      "Lakeflow Connect, because it reads the supplier's database log.",
+      "Lakehouse Federation, because it queries the files in place.",
+    ],
+    answer: 1,
+    explanation:
+      "Auto Loader infers the schema of incoming files and can evolve it — new columns are detected and added to the target table, so the pipeline keeps working as the supplier's format changes. A fixed-schema batch read would fail or drop the new columns. Lakeflow Connect reads relational databases, not files, and Federation queries a live system in place rather than ingesting files.",
+  },
+  {
+    id: 140,
+    topic: "db-ingestion",
+    topicName: "Ingestion",
+    difficulty: "medium",
+    hint: "CDC reads changes from the source — ask what the source must be able to provide for that to work at all.",
+    question:
+      "A team is setting up Lakeflow Connect CDC from an old on-premises orders database into Delta. The first sync works, but incremental updates never arrive — only the initial snapshot lands, and the pipeline reports no errors. The database team confirms the tables have no primary keys and change tracking was never enabled. What is the most likely cause?",
+    options: [
+      "The pipeline needs a larger cluster, because CDC snapshots are slow.",
+      "CDC depends on the source exposing its changes — without primary keys and change tracking enabled, the connector cannot identify which rows changed.",
+      "The target must be Iceberg, because CDC into Delta does not support incremental updates.",
+      "The pipeline needs Auto Loader instead, because Connect cannot do an initial snapshot.",
+    ],
+    answer: 1,
+    explanation:
+      "CDC reads the source's change log, and that only works if the source can expose its changes: change tracking (or an equivalent log) must be enabled, and rows need a stable key so changes can be matched to existing rows. Without those, the connector can take an initial snapshot but cannot tell what changed afterwards — so nothing incremental ever arrives, and no error is raised because nothing failed. The target format and cluster size are unrelated.",
+  },
+  {
+    id: 141,
+    topic: "db-ingestion",
+    topicName: "Ingestion",
+    difficulty: "hard",
+    hint: "The partner must read live data, but the raw rows must stay hidden. Ask what the recipient actually sees in each sharing pattern.",
+    question:
+      "Two insurers want to analyse combined claims behaviour to price a joint product. Each holds customer-level claims data it cannot expose to the other, and both must be able to prove afterwards exactly which queries ran. A junior engineer proposes OpenSharing the claims tables to each other, arguing that sharing is live and revocable. Why is that the wrong pattern, and what fits instead?",
+    options: [
+      "OpenSharing is right — revocable access is the same as privacy, because the partner can be cut off later.",
+      "A Clean Room, because both sides run agreed queries over combined data without seeing each other's raw rows, and the queries themselves are the audit trail.",
+      "Lakehouse Federation, because it copies both datasets into one workspace where they can be joined.",
+      "Auto Loader, because it ingests both insurers' files into one table without sharing.",
+    ],
+    answer: 1,
+    explanation:
+      "OpenSharing gives the recipient the live table — they read the raw rows, and revoking access later does not undo what was already seen. A Clean Room is the privacy-preserving pattern: both sides contribute data, only agreed queries run over the combination, neither side sees the other's raw rows, and the query log is the audit trail of exactly what ran. Federation queries data in place without that privacy boundary, and Auto Loader is an ingestion tool, not a collaboration pattern.",
+  },
+  // ---- Manipulation, new (142–144) ----
+  {
+    id: 142,
+    topic: "db-manipulation",
+    topicName: "Manipulation",
+    difficulty: "easy",
+    hint: "The threshold is a static setting, but the plan was chosen while the query was running. Ask what can revise a plan using real sizes instead of estimates.",
+    question:
+      "A query joins a 1 TB fact table to a 300 MB dimension table. The configured broadcast threshold is 100 MB, so the team expects a shuffle join — but the query profile shows a broadcast hash join, and the query runs fast. Why did the broadcast happen?",
+    options: [
+      "The threshold setting is ignored for all joins over 100 MB.",
+      "Adaptive Query Execution re-planned the join at runtime using actual table statistics, and broadcast the dimension because it fit in memory.",
+      "The fact table was broadcast instead, because it is the larger side.",
+      "Broadcast joins are chosen randomly when the threshold is exceeded.",
+    ],
+    answer: 1,
+    explanation:
+      "The broadcast threshold is a static, pre-execution setting based on estimates. Adaptive Query Execution can re-plan the join at runtime using actual statistics: if the small side really fits in memory, AQE broadcasts it even though it exceeds the configured threshold. The threshold is not ignored and nothing is random — the runtime plan simply used better information than the estimate.",
+  },
+  {
+    id: 143,
+    topic: "db-manipulation",
+    topicName: "Manipulation",
+    difficulty: "medium",
+    hint: "The pipeline reports no errors, yet the orders are missing. Ask what happens to data that arrives after the line the query uses to decide what is too late.",
+    question:
+      "A streaming aggregation counts orders by event-time hour with a watermark of 1 hour. A partner system regularly delivers a batch of corrected orders 3 hours late, and the team notices those orders never appear in the hourly counts. The pipeline runs without errors and the event log shows no dropped rows. What is happening?",
+    options: [
+      "The late orders are queued and will appear in the next hourly count.",
+      "The watermark has passed their event time, so the state for those hours is gone and the late events are silently dropped.",
+      "The orders are quarantined by a data quality expectation.",
+      "The aggregation is in complete mode, so late orders overwrite the earlier counts.",
+    ],
+    answer: 1,
+    explanation:
+      "A watermark of 1 hour means the query considers data more than 1 hour late to be too late: the state for those event-time hours has already been dropped, so the 3-hour-late orders are silently ignored — no error, no quarantine, nothing in the log. The watermark is doing its job of bounding state; the problem is that it does not match the partner's actual lateness. The fix is a watermark that reflects the real delivery delay, or a design that handles late corrections separately.",
+  },
+  {
+    id: 144,
+    topic: "db-manipulation",
+    topicName: "Manipulation",
+    difficulty: "hard",
+    hint: "Volume is flat but the state keeps growing. Ask what is supposed to throw old state away — and what happens when that mechanism is missing.",
+    question:
+      "A streaming query computes session windows over click events with no watermark, grouping by user id. It runs fine for a week, then slows steadily, its state store grows every day, and eventually executors run out of memory. The event volume is flat and the cluster has not changed. What is the cause?",
+    options: [
+      "The click volume grew, so the state store grew with it.",
+      "Without a watermark there is no bound on state: every session ever seen stays in the state store, so it grows forever even at flat volume.",
+      "The query is in complete output mode, which rewrites the whole result each time.",
+      "The checkpoint location ran out of disk, which slows the state store.",
+    ],
+    answer: 1,
+    explanation:
+      "State in a streaming aggregation is only evicted when the watermark passes it — with no watermark, nothing is ever evicted, so every session the query has ever seen stays in the state store. The store grows with the number of distinct sessions over time, not with the daily event volume, which is why flat volume still leads to out-of-memory executors after a week. The fix is a watermark matched to the session gap, so old sessions are dropped. Output mode and checkpoint disk do not cause unbounded state growth.",
+  },
+  // ---- Monitoring, new (145–147) ----
+  {
+    id: 145,
+    topic: "db-monitoring",
+    topicName: "Monitoring",
+    difficulty: "easy",
+    hint: "The question is about money over a month, broken down by who and what. Ask which family of tables records spend rather than performance or behaviour.",
+    question:
+      "A team's Databricks spend shot up over the last 30 days, but nobody changed a pipeline. The platform team wants to find which jobs and users drove the increase, day by day. Which source answers that?",
+    options: [
+      "The Spark UI, which shows the cost of each stage over the last 30 days.",
+      "The billing system tables, which record spend by user, job, cluster, and workspace over time.",
+      "The pipeline event logs, which record the cost of every run.",
+      "The cluster logs, which list every query and its price.",
+    ],
+    answer: 1,
+    explanation:
+      "Billing system tables are the cost source: they record spend broken down by user, job, cluster, and workspace, with a time dimension, so a 30-day increase can be attributed day by day. The Spark UI shows performance, not cost; pipeline event logs record behaviour and expectation results; cluster logs record execution detail. A cost question over time goes to the billing tables.",
+  },
+  {
+    id: 146,
+    topic: "db-monitoring",
+    topicName: "Monitoring",
+    difficulty: "medium",
+    hint: "One side fits in memory and the other is a terabyte. Ask why the big side is being moved at all, and what the single long stage says about the data's distribution.",
+    question:
+      "A job joins a 1 TB orders table to an 80 MB regions table. In the Spark UI, one stage takes 40 minutes while the others take seconds, its tasks show multi-GB shuffle read, and the query profile shows a sort-merge join. The regions table is small enough to fit in memory. What should the team conclude?",
+    options: [
+      "The cluster is too small; the whole job needs more executors.",
+      "The join is shuffling the large table instead of broadcasting the small one, and the long stage is likely skewed — the fix is a broadcast join, with skew handling if one key still dominates.",
+      "The regions table is too large to broadcast, so the shuffle is unavoidable.",
+      "The query profile is wrong; a sort-merge join never shuffles.",
+    ],
+    answer: 1,
+    explanation:
+      "Two things are wrong at once. First, an 80 MB dimension should be broadcast, not shuffle-joined: the sort-merge join moves the 1 TB side across the network, which is the multi-GB shuffle read. Second, one stage taking 40 minutes while the rest take seconds is the skew signature — one key holds far more rows than the others. The fix is a broadcast join for the small side, and if one key still dominates after that, salting or filtering the hot key. More executors would not fix either problem.",
+  },
+  {
+    id: 147,
+    topic: "db-monitoring",
+    topicName: "Monitoring",
+    difficulty: "hard",
+    hint: "Work barely changed but the bill doubled. Ask which source measures money rather than speed, and what can make the same work cost more.",
+    question:
+      "Finance reports that Databricks spend doubled over the last quarter, but the number of jobs and their runtimes barely changed. The platform team suspects a few expensive warehouses, not more work. Which investigation settles it, and why is the obvious first look misleading?",
+    options: [
+      "Check the Spark UI for the slowest query of the quarter — the slowest query is always the most expensive.",
+      "Query the billing system tables by warehouse, user, and job over the quarter, because cost per unit of compute can rise (larger warehouses, longer uptime) even when job counts and runtimes are flat; the Spark UI shows speed, not spend.",
+      "Read the cluster logs for errors, because a cost doubling must be caused by failed runs retrying.",
+      "Check the access tables, because a new user must be running expensive queries.",
+    ],
+    answer: 1,
+    explanation:
+      "The billing system tables attribute spend by warehouse, user, and job over time — the only source that can show whether a few warehouses drove the doubling. The Spark UI is the misleading first look: it measures how fast queries run, not what they cost, and runtimes barely changed. The same work can cost twice as much if it ran on larger warehouses or if warehouses sat idle longer — a cost-per-unit change, not a work change — and only the billing tables reveal that.",
+  },
+  // ---- Cost & perf, new (148–150) ----
+  {
+    id: 148,
+    topic: "db-cost",
+    topicName: "Cost & perf",
+    difficulty: "easy",
+    hint: "The delete got cheaper because the files were not rewritten. Ask where the work of knowing which rows are gone moved to.",
+    question:
+      "A team enables deletion vectors on a Delta table so single-row deletes stop rewriting whole files. Deletes get fast — but what do reads now have to do that they did not do before?",
+    options: [
+      "Reads must rewrite the data files before returning rows.",
+      "Reads must apply the deletion vectors to filter out the marked rows, adding a small amount of work per query.",
+      "Reads must scan the Delta transaction log for every row.",
+      "Reads become free, because the vectors cache the results.",
+    ],
+    answer: 1,
+    explanation:
+      "Deletion vectors trade write cost for a small read-side cost: a delete becomes a small marker in a sidecar file instead of a full file rewrite, but every read must then apply the vectors to filter out the marked rows. That is the trade-off — cheap writes, slightly more expensive reads — and it is why vectors pay off most when deletes are frequent and reads are not the bottleneck.",
+  },
+  {
+    id: 149,
+    topic: "db-cost",
+    topicName: "Cost & perf",
+    difficulty: "medium",
+    hint: "Writes stayed fast while reads degraded over weeks. Ask what maintenance folds the accumulated markers back into the data files.",
+    question:
+      "A customer table receives thousands of single-row deletes and updates every day. With deletion vectors enabled, the writes are fast — but over six weeks, read queries on the table get steadily slower, and the table accumulates many small vector files. What restores read performance?",
+    options: [
+      "Disable deletion vectors, because they always slow reads eventually.",
+      "Run OPTIMIZE (and VACUUM) to rewrite the files and apply the pending deletes, consolidating the vectors.",
+      "Partition the table by customer id, because partitioning removes vectors.",
+      "Enable Delta cache, because the cache ignores deletion vectors.",
+    ],
+    answer: 1,
+    explanation:
+      "Deletion vectors accumulate: each delete adds markers, and reads must apply more and more of them, so read performance degrades over weeks even though writes stay fast. OPTIMIZE rewrites the data files with the deletes applied and consolidates the vectors, restoring read speed; VACUUM then removes the obsolete files. Disabling vectors would bring back the expensive file rewrites on every delete, and partitioning or caching does not remove the accumulated markers.",
+  },
+  {
+    id: 150,
+    topic: "db-cost",
+    topicName: "Cost & perf",
+    difficulty: "hard",
+    hint: "The clustering columns are unchanged, yet skipping got worse. Ask what the constant deletes leave behind in the files — and which maintenance removes it rather than rearranging it.",
+    question:
+      "A 3-billion-row events table uses Liquid Clustering and deletion vectors. It receives constant updates and deletes all day, and analytical queries that used to skip most of the data now scan far more of it, even though the clustering columns have not changed. The query profile shows many files each carrying deletion vectors. What is the most likely cause, and what fixes it?",
+    options: [
+      "Liquid Clustering stopped working; re-cluster the table on different columns.",
+      "The deletion vectors have fragmented the files and stale rows still occupy space, so data skipping degrades — the fix is compaction (OPTIMIZE) to rewrite files with deletes applied, not re-clustering.",
+      "The table needs ZORDER instead of Liquid Clustering, because clustering cannot handle updates.",
+      "The queries need Delta cache, because caching restores skipping.",
+    ],
+    answer: 1,
+    explanation:
+      "Heavy deletes with deletion vectors leave stale rows physically present in the files — the vectors only mark them, so the files stay large and data skipping degrades even though the clustering columns are unchanged. Re-clustering rearranges rows but does not remove the stale ones; ZORDER has the same problem; caching does not fix layout. The fix is compaction: OPTIMIZE rewrites the files with the deletes applied, restoring both file sizes and skipping.",
+  },
+  // ---- Security, new (151–153) ----
+  {
+    id: 151,
+    topic: "db-security",
+    topicName: "Security",
+    difficulty: "easy",
+    hint: "The policy was written against the label, not against a list of columns. Ask what happens when a new column carries that label.",
+    question:
+      "A team tags a new column 'pii' in Unity Catalog. An ABAC policy already attaches a column mask to the 'pii' tag. What happens to the new column?",
+    options: [
+      "Nothing — policies only apply to columns tagged when the policy was written.",
+      "The mask applies automatically, because the policy follows the tag wherever it appears.",
+      "The column is hidden from everyone, including the team that owns it.",
+      "The tag must be approved by an admin before any policy can see it.",
+    ],
+    answer: 1,
+    explanation:
+      "An ABAC policy attaches to the governed tag, not to a list of columns — so any column carrying the 'pii' tag inherits the mask automatically, including columns tagged after the policy was written. That is the point of tag-based policy: the rule follows the data. The mask hides values from users without permission; it does not hide the column from its owners, and no per-column approval is needed.",
+  },
+  {
+    id: 152,
+    topic: "db-security",
+    topicName: "Security",
+    difficulty: "medium",
+    hint: "Ask where the raw values would sit if masking happened only where people look — and who else can query the tables underneath.",
+    question:
+      "A streaming pipeline ingests customer records including phone numbers, which must be masked before they land in any table. The batch pipeline already masks them in its first step. A teammate suggests masking the streaming records in the dashboard instead, to keep ingestion fast. What is wrong with that, and where must the masking happen?",
+    options: [
+      "Nothing is wrong — masking in the dashboard is equivalent, because users only see the dashboard.",
+      "Masking must happen in the pipeline itself, for both batch and streaming, because raw values landing in bronze are already exposed in tables downstream.",
+      "Streaming data cannot be masked at all, so the pipeline must be converted to batch.",
+      "Masking belongs in the silver layer only, because bronze is allowed to hold raw PII.",
+    ],
+    answer: 1,
+    explanation:
+      "Masking in the dashboard only hides the values from dashboard viewers — the raw phone numbers still sit in bronze, silver, and every downstream copy, queryable by anyone with table access. Masking must be enforced in the pipeline itself, using Unity Catalog features, across both batch and streaming, so the raw values never land in a table at all. Bronze is not exempt: once raw PII lands, it has already leaked.",
+  },
+  {
+    id: 153,
+    topic: "db-security",
+    topicName: "Security",
+    difficulty: "hard",
+    hint: "The raw rows are gone, but ask whether anything built from those rows still carries their contribution.",
+    question:
+      "A customer exercises their right to erasure. The team deletes the customer's rows from the silver table, purges the Delta history, and confirms no raw copies remain. But a gold aggregate table still contains monthly totals that included that customer's purchases, and a metric view still defines revenue using those totals. Is the erasure complete?",
+    options: [
+      "Yes — the raw rows and history are gone, so the data is erased.",
+      "No — derived data still contains the customer's contribution; a compliant erasure must also rebuild or purge the affected aggregates and derived tables.",
+      "Yes — aggregates are anonymous by definition, so they never need purging.",
+      "No — the team should have deleted the whole gold table instead of the customer's rows.",
+    ],
+    answer: 1,
+    explanation:
+      "Erasure must cover every place the data lives — current rows, Delta history, and downstream copies, including derived data. A gold aggregate that included the customer's purchases still encodes their contribution, so the erasure is incomplete until the affected aggregates are rebuilt or purged. Aggregates are not anonymous by definition: a total built from a small group can still reveal an individual. Deleting the whole gold table is unnecessary — only the affected aggregates need rebuilding.",
+  },
+  // ---- Governance, new (154–156) ----
+  {
+    id: 154,
+    topic: "db-governance",
+    topicName: "Governance",
+    difficulty: "easy",
+    hint: "The tool needs to act automatically, without a person reading an explanation. Ask which kind of metadata a machine can use.",
+    question:
+      "A discovery tool must automatically list every column containing personal data across the estate. The team debates whether to use tags or comments for this. Which one can the tool read and act on?",
+    options: [
+      "Comments, because they explain what a column means.",
+      "Tags, because they are structured metadata that tools and policies can read.",
+      "Neither — discovery tools read the data itself, not metadata.",
+      "Both equally, because Unity Catalog treats tags and comments the same way.",
+    ],
+    answer: 1,
+    explanation:
+      "Tags are structured, machine-readable metadata: discovery tools, ABAC policies, and compliance reporting all read them, so a 'pii' tag lets the tool list every personal-data column automatically. Comments are human-readable explanations that tools cannot act on. Unity Catalog does not treat them the same — tags drive automation, comments drive understanding.",
+  },
+  {
+    id: 155,
+    topic: "db-governance",
+    topicName: "Governance",
+    difficulty: "medium",
+    hint: "The schema grant reaches both tables the same way. Ask where a difference between two siblings in the same schema could possibly come from.",
+    question:
+      "A user can read table A but not table B, and both tables sit in the same schema. The team granted SELECT on the schema, so they expect both tables to be readable. What explains the difference?",
+    options: [
+      "Inheritance flows up, so the schema grant was overridden by the catalog.",
+      "Inheritance flows down, so the difference must come from something at the table level — a grant on one table or a restriction on the other.",
+      "Grants expire per table, so the grant on table B has simply lapsed.",
+      "The user must have two different identities, one per table.",
+    ],
+    answer: 1,
+    explanation:
+      "Inheritance flows down, not up: a schema grant reaches both tables equally, so it cannot explain a difference between them. The difference must come from something at the table level — a specific grant on table A, or a restriction on table B. Grants do not expire per table, and one user has one identity. When two siblings differ, look down the tree, not up it.",
+  },
+  {
+    id: 156,
+    topic: "db-governance",
+    topicName: "Governance",
+    difficulty: "hard",
+    hint: "Every other schema works, so the catalog grant is fine. Ask what could differ about one branch of the tree — and how you would walk the tree to find it.",
+    question:
+      "A team has SELECT on a catalog, which should reach every table beneath it. But one schema in that catalog contains regulated data, and the team cannot read its tables — while they can read every other schema's tables. The catalog grant has not changed. What is the most likely explanation, and how would you confirm it?",
+    options: [
+      "The catalog grant must be broken; re-grant SELECT on the catalog.",
+      "Something lower down overrides the inherited access for that schema — walk the inheritance chain (catalog → schema → table) to find the restriction on that schema.",
+      "Permissions do not inherit to regulated schemas by design, so the team needs a separate catalog.",
+      "The tables in that schema must be empty, and empty tables cannot be read.",
+    ],
+    answer: 1,
+    explanation:
+      "A catalog grant flows down to everything beneath it unless something lower down overrides it — and the fact that every other schema works proves the catalog grant is fine. The regulated schema most likely carries a lower-level restriction that overrides the inherited access. Confirm it by walking the inheritance chain for one of its tables: collect the grants on the table, its schema, and the catalog, and the restriction will show up at the schema level. There is no rule that regulated schemas do not inherit.",
+  },
+  // ---- Debugging, new (157–159) ----
+  {
+    id: 157,
+    topic: "db-debugging",
+    topicName: "Debugging",
+    difficulty: "easy",
+    hint: "The point of a bundle is one definition deployed identically. Ask what is supposed to vary per environment, and what is supposed to stay the same.",
+    question:
+      "A team deploys the same Declarative Automation Bundle to development and production. What differs between the two deployments?",
+    options: [
+      "The bundle definition itself — dev and prod need separate bundles written from scratch.",
+      "Only the target-specific settings, such as workspace, variables, and environment values — the jobs, pipelines, and notebooks are the same definition.",
+      "Nothing differs at all, including the data the jobs read.",
+      "The production deployment cannot use Git folders, while development must.",
+    ],
+    answer: 1,
+    explanation:
+      "A bundle is one declarative definition deployed identically to every environment; what varies per environment is the target — the workspace, variables, and environment-specific values. Dev and prod do not need separate bundles, and the data the jobs read will differ because the target values differ. Git folders work the same way in every environment — they are the source of truth, not a per-environment feature.",
+  },
+  {
+    id: 158,
+    topic: "db-debugging",
+    topicName: "Debugging",
+    difficulty: "medium",
+    hint: "Ask what the bundle tooling itself can do before a deploy — and whether that needs anything outside Databricks.",
+    question:
+      "A team works in feature branches in Git folders and wants to deploy a branch straight to production, with validation, but without standing up an external CI system such as Jenkins or GitHub Actions. What is the path?",
+    options: [
+      "It is impossible — production deploys always need an external orchestrator.",
+      "Validate and deploy the bundle from the branch using the bundle tooling itself (databricks bundle validate / deploy with the target), because bundles carry their own validation and per-target deployment.",
+      "Copy the notebooks from the branch workspace into production by hand, because branches cannot be deployed.",
+      "Merge to main and wait for the next scheduled run, because only scheduled runs deploy.",
+    ],
+    answer: 1,
+    explanation:
+      "Bundles carry their own validation and deployment: databricks bundle validate checks the definition, and databricks bundle deploy with the production target deploys the branch's definition — no external orchestrator is needed. Git folders keep the branch as the source of truth, and the bundle is the deployment unit. Copying notebooks by hand loses validation and history, and there is no rule that only main or only scheduled runs can deploy.",
+  },
+  {
+    id: 159,
+    topic: "db-debugging",
+    topicName: "Debugging",
+    difficulty: "hard",
+    hint: "The job exists only as clicks in the UI. Ask what a bundle needs that the UI job does not have — and how you get it without rebuilding from memory.",
+    question:
+      "A Lakeflow Job was built by hand in the UI over two years and now has 12 tasks, schedules, and alerts. The team wants it managed as a Declarative Automation Bundle so changes go through review. What is the correct approach, and what is the trap in the shortcut?",
+    options: [
+      "Point the bundle at the job's ID — bundles can adopt any existing job without a definition.",
+      "Generate the bundle's YAML definition from the existing job (export its definition and convert it into bundle resources), then manage it as code; the trap is assuming the UI job is already a bundle — without a declarative definition there is nothing to review, validate, or roll back.",
+      "Recreate the job from memory in YAML, because existing jobs cannot be exported.",
+      "Delete the UI job and rebuild it in the bundle from scratch, because that is the only supported path.",
+    ],
+    answer: 1,
+    explanation:
+      "A bundle manages a declarative definition — YAML resources describing the job's tasks, schedules, and alerts — so the path is to export the existing job's definition and generate the bundle YAML from it, then manage that YAML as code. The trap is assuming a bundle can adopt a UI job by ID: without a definition there is nothing to review, validate, version, or roll back. Recreating from memory risks losing two years of configuration, and deleting the job first is unnecessary.",
+  },
+  // ---- Modeling, new (160–162) ----
+  {
+    id: 160,
+    topic: "db-modeling",
+    topicName: "Modeling",
+    difficulty: "easy",
+    hint: "The need is agreement on how the number is computed, not the number itself. Ask which object stores a formula rather than results.",
+    question:
+      "A team needs one agreed definition of 'net revenue' that every report uses, not pre-computed numbers. Which object holds it?",
+    options: [
+      "A materialized view, because it stores the revenue numbers.",
+      "A Unity Catalog metric view, because it stores the governed, reusable definition of the metric.",
+      "A streaming table, because revenue arrives continuously.",
+      "A Delta table, because tables store definitions.",
+    ],
+    answer: 1,
+    explanation:
+      "A metric view stores the governed, reusable definition of a metric — the formula — so every report that references it computes net revenue the same way. A materialized view stores pre-computed results, not the definition; a streaming table processes rows as they arrive; and a Delta table stores data, not definitions. One definition, used everywhere, is the metric view's job.",
+  },
+  {
+    id: 161,
+    topic: "db-modeling",
+    topicName: "Modeling",
+    difficulty: "medium",
+    hint: "Ask which column the queries filter on, and what happens to file counts when the partition column has two million values.",
+    question:
+      "A telemetry table records one row per device per minute, and queries almost always filter on a single day. The team debates partitioning by device_id (2 million values) or by event_date (365 values a year). Which fits the grain and the filters, and why?",
+    options: [
+      "device_id, because it is the most granular column.",
+      "event_date, because it is low-cardinality and matches the filter queries actually use — device_id would create millions of tiny partitions.",
+      "Neither — telemetry tables should never be partitioned.",
+      "Both, because partitioning by two columns doubles the skipping.",
+    ],
+    answer: 1,
+    explanation:
+      "Partitioning maps to the grain and to the filters queries actually use: this table is filtered by day, so partitioning by event_date lets queries skip every other day's data. device_id has 2 million values — partitioning by it would create millions of tiny partitions, the small-files problem, with no skipping benefit because queries do not filter by device. Partition by what is filtered, not by what is unique.",
+  },
+  {
+    id: 162,
+    topic: "db-modeling",
+    topicName: "Modeling",
+    difficulty: "hard",
+    hint: "The layout columns are fine — the file count is the symptom. Ask whether rearranging rows removes files, or whether something else merges them.",
+    question:
+      "A table with heavy CDC writes is clustered on the columns queries filter on, yet queries keep slowing down as file counts climb into the tens of thousands. A teammate suggests re-clustering on different columns. Why is that the wrong fix, and what is the right one?",
+    options: [
+      "Re-clustering is right — the wrong columns were chosen, and new columns will fix the file count.",
+      "The problem is file count, not layout: CDC writes create many small files, and clustering does not compact them — the fix is regular OPTIMIZE compaction, not re-clustering.",
+      "The table should be partitioned by the clustering columns instead.",
+      "CDC writes should be stopped, because no table can handle them.",
+    ],
+    answer: 1,
+    explanation:
+      "This is the small-files problem, not a layout problem: heavy CDC writes create thousands of tiny files, and every query pays the metadata cost of listing and opening them. Clustering arranges rows within files — it does not merge files — so re-clustering on different columns leaves the file count untouched. The fix is regular OPTIMIZE compaction, which rewrites small files into balanced ones; partitioning on the same columns would create even more files.",
+  },
+];
+
+// 27 ORIGINAL flashcards written for this app, 3 per section.
+// They are not Databricks questions and are not copied from any source.
+export const DATABRICKS_FLASHCARDS: Flashcard[] = [
+  // ---- Code (1–3) ----
+  { id: 1, topic: "Code", front: "Streaming table vs materialized view — what is each for?", back: "Streaming table: fresh rows as they arrive, exactly once, append-only. Materialized view: the full result, incrementally maintained, refreshed on a schedule, late data included. Late-arriving changes to history decide it — materialized view." },
+  { id: 2, topic: "Code", front: "AUTO CDC — SCD Type 1 vs Type 2?", back: "Type 1 (stored_as_scd_type = 1) overwrites the old value — history is lost. Type 2 keeps a new row per change with valid-from/valid-to — history is kept. Audit or point-in-time reporting needs Type 2." },
+  { id: 3, topic: "Code", front: "What two mechanisms together give a streaming query exactly-once recovery after a driver failure, and what bounds its state?", back: "Checkpoints record offsets and state so the query resumes from its last committed point, combined with the right output mode. A watermark bounds state growth — but data arriving after the watermark is silently dropped." },
+  // ---- Ingestion (4–6) ----
+  { id: 4, topic: "Ingestion", front: "Auto Loader vs Lakeflow Connect — which source does each fit?", back: "Auto Loader: files landing in cloud storage — incremental discovery, exactly-once. Lakeflow Connect: CDC from a relational database (SQL Server, MySQL, PostgreSQL) — only changed rows move. Match the tool to the source, not the format." },
+  { id: 5, topic: "Ingestion", front: "OpenSharing vs Clean Room — what is the difference?", back: "OpenSharing shares a live table the recipient reads — Databricks-to-Databricks or Databricks-to-Open, no copy made. A Clean Room runs agreed queries over combined data with neither side seeing the other's raw rows — only results leave." },
+  { id: 6, topic: "Ingestion", front: "How is access to a federated source governed?", back: "Through Unity Catalog: UC permissions on the federated connection and its objects, plus connection-level credentials for the link to the source. No copy, no pipeline — and no ungoverned connection." },
+  // ---- Manipulation (7–9) ----
+  { id: 7, topic: "Manipulation", front: "Expectation actions — when do you quarantine, drop, or fail?", back: "Fail: the downstream cannot proceed without the data. Quarantine: a human must inspect it, and it must stay out of gold. Drop: the data is worthless and safe to lose. Warn is not a control." },
+  { id: 8, topic: "Manipulation", front: "How do you work with JSON stored in a VARIANT column?", back: "parse_json turns a JSON string into a VARIANT value; variant_get extracts a field by path, casting only what you need. Store the document natively — do not shred it into fixed columns up front." },
+  { id: 9, topic: "Manipulation", front: "Why is a window function with no PARTITION BY slow on a large table?", back: "All rows land on a single partition, so one task does the whole ranking. Partition by the group the ranking actually needs — region, day, or category — and the work spreads across the cluster." },
+  // ---- Monitoring (10–12) ----
+  { id: 10, topic: "Monitoring", front: "System tables — which family answers cost, usage, audit, and pipeline runs?", back: "Billing → cost and spend by user and job. Compute → clusters, warehouses, runtimes. Access → who touched which object. Lakeflow → pipeline and job runs. Match the family to the question." },
+  { id: 11, topic: "Monitoring", front: "A pipeline run succeeded but produced fewer rows than usual. Where do you look, and why not the Jobs UI?", back: "The pipeline event log — it records expectation results and per-run behaviour in order, so it shows dropped or quarantined rows. The Jobs UI shows run status (completed), not behaviour." },
+  { id: 12, topic: "Monitoring", front: "What makes a Lakehouse alert reliable, and what can it watch?", back: "It fires on a condition over a governed metric — a fixed definition, an owner, auditability. A raw count drifts and fires on a shifting meaning. Alerts cover cost, quality, anomalies, warehouse health, audit events, and job branching." },
+  // ---- Cost & perf (13–15) ----
+  { id: 13, topic: "Cost & perf", front: "Liquid Clustering vs ZORDER — when is each right?", back: "ZORDER is a one-time sort that goes stale as new data arrives unsorted. Liquid Clustering adapts as query patterns change with no manual re-tuning. Changing access patterns → Liquid Clustering; CLUSTER BY AUTO lets the system decide." },
+  { id: 14, topic: "Cost & perf", front: "What does Predictive Optimization do, and which tables does it apply to?", back: "It automatically runs OPTIMIZE and VACUUM where they pay off, based on observed usage, on Unity Catalog managed tables — removing the manual maintenance jobs teams used to schedule by hand." },
+  { id: 15, topic: "Cost & perf", front: "Change Data Feed, deletion vectors, Delta cache — what problem does each solve?", back: "CDF exposes row-level changes so downstream jobs process only what changed. Deletion vectors make deletes cheap by marking rows instead of rewriting files. Delta cache speeds repeated reads of the same data — nothing else." },
+  // ---- Security (16–18) ----
+  { id: 16, topic: "Security", front: "ABAC with governed tags — how does it scale access control?", back: "Tag the data once (e.g. 'contains PII') and write one policy attaching a row filter or column mask to the tag — every tagged table inherits the rule. One policy, hundreds of tables; per-table grants drift out of sync." },
+  { id: 17, topic: "Security", front: "Pseudonymisation vs anonymisation — which does GDPR treat as personal data?", back: "Pseudonymised data (tokenized, keyed hash) can be re-identified, so it is still personal data under GDPR. Anonymised data has the link irreversibly destroyed and cannot be traced back to a person. The test is reversibility." },
+  { id: 18, topic: "Security", front: "A GDPR erasure — from which places must the data be removed?", back: "The current rows, the Delta history, and every downstream copy such as gold tables. A DELETE only removes the row from the current view — history and copies still contain the data." },
+  // ---- Governance (19–21) ----
+  { id: 19, topic: "Governance", front: "Permission inheritance — which direction, and what does it cover?", back: "Down the tree: catalog → schema → table/view. A grant at the top reaches everything below it, including objects created after the grant was made. It never flows up." },
+  { id: 20, topic: "Governance", front: "Tags vs comments in Unity Catalog?", back: "Tags are structured, machine-readable metadata — they drive ABAC policies, discovery, and compliance reporting. Comments are human explanations of what data means. Only tags feed automation." },
+  { id: 21, topic: "Governance", front: "How do you determine a user's effective permission on a table?", back: "Walk up the inheritance tree — table, then schema, then catalog — and collect every grant on the way. The effective permission is the union of all of them." },
+  // ---- Debugging (22–24) ----
+  { id: 22, topic: "Debugging", front: "A job fails on its fourth of five tasks. What is the recovery, and why not re-run the whole job?", back: "A repair run re-runs only the failed task, with a parameter override if a bad parameter caused it. A full re-run repeats successful work and can double-write downstream tables." },
+  { id: 23, topic: "Debugging", front: "Diagnosis order — Spark UI, cluster logs, system tables, query profile: what does each answer?", back: "Spark UI: which stage is slow or skewed. Cluster logs: what errored. System tables: is this new or a trend. Query profile: what the plan did — skipping, join strategy, shuffle." },
+  { id: 24, topic: "Debugging", front: "Git folders vs Declarative Automation Bundles — what does each own?", back: "Git folders sync the workspace with a repository — branches, review, CI/CD, the source of truth. Bundles declare jobs and pipelines as code, validate them, and deploy them identically to every environment." },
+  // ---- Modeling (25–27) ----
+  { id: 25, topic: "Modeling", front: "Table layout — the three decisions, in order?", back: "Partition by the grain and by low-cardinality columns queries filter on. Cluster by the columns filtered or joined together. Compact (OPTIMIZE) to balance file sizes — maintenance, not a one-time fix." },
+  { id: 26, topic: "Modeling", front: "Materialized view vs metric view?", back: "Materialized view stores pre-computed results — the numbers, maintained incrementally. Metric view stores a governed, reusable definition — the formula, so every dashboard computes the same number the same way. Results vs definition." },
+  { id: 27, topic: "Modeling", front: "A table has 40,000 files averaging 50 KB and queries are slow. What is the problem and the fix?", back: "The small-files problem: metadata operations (listing and opening files) dominate every query. Fix: OPTIMIZE compaction into fewer, balanced files — and keep doing it, because writes keep creating small files." },
 ];

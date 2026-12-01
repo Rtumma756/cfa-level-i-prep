@@ -15,6 +15,9 @@ export interface Topic {
   mnemonics: { title: string; text: string }[];
   traps: string[];
   formulas: { name: string; formula: string; note: string }[];
+  // Optional: difficulty-graded concept ladder — easy foundations →
+  // medium application → hard edge cases/traps. Rendered in the guide.
+  concepts?: { level: "easy" | "medium" | "hard"; title: string; text: string }[];
 }
 
 export const TOPICS: Topic[] = [

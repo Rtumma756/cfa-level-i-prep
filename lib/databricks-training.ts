@@ -83,3 +83,50 @@ export const DATABRICKS_METHOD: MethodPhase[] = [
 
 export const DATABRICKS_METHOD_INTRO =
   "Ten weeks at about 10 hours a week. The exam rewards hands-on production experience over reading — half of this method is building, breaking, and fixing real pipelines in Databricks Free Edition.";
+
+// Official + community resources, verified live Dec 1, 2026.
+// Databricks does NOT publish past exam questions, and there is no
+// separate official practice exam — the official sample questions are
+// the 8 in the exam guide. Dump sites selling "real" exam questions
+// (ExamTopics, ExamCollection, CertsHero, CertLand, Actual4dump) are
+// deliberately NOT linked: unauthorized copies, often wrong or outdated,
+// and against the exam agreement.
+export interface ResourceLink {
+  label: string;
+  url: string;
+  note: string;
+  kind: "official" | "community";
+}
+
+export const DATABRICKS_RESOURCES: ResourceLink[] = [
+  {
+    label: "Official exam guide (PDF, Oct 9, 2026)",
+    url: "https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Engineer-Professional-Exam-Guide-9-Oct-2026.pdf",
+    note: "The official syllabus, exam format, and the 8 official sample questions with answer key. Check it again two weeks before your exam date.",
+    kind: "official",
+  },
+  {
+    label: "Databricks certification page",
+    url: "https://www.databricks.com/learn/certification/data-engineer-professional",
+    note: "Register and schedule, the US$200 fee, and the current exam outline.",
+    kind: "official",
+  },
+  {
+    label: "Databricks documentation",
+    url: "https://docs.databricks.com/",
+    note: "The authoritative reference — the exam guide calls it the most current source for every feature the exam tests.",
+    kind: "official",
+  },
+  {
+    label: "Databricks Academy",
+    url: "https://customer-academy.databricks.com/",
+    note: "Free self-paced courses, including the exam guide's recommended preparation, plus learning pathways that can earn exam vouchers.",
+    kind: "official",
+  },
+  {
+    label: "Databricks Community",
+    url: "https://community.databricks.com/",
+    note: "Ask questions and read exam experiences from people who passed — useful for patterns and emphasis, never for past questions.",
+    kind: "community",
+  },
+];

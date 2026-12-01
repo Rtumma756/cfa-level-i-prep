@@ -13,6 +13,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security and Risk Management (101–105) ----
   {
     id: 101,
+    hint: "Start from SLE and work it through one step at a time — check what each number in the question is actually for.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -29,6 +30,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 102,
+    hint: "Think about Risk acceptance — what does it tell you about the facts in this question?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -45,6 +47,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 103,
+    hint: "Think about policy — what does it tell you about the facts in this question?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -61,6 +64,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 104,
+    hint: "Think about ISC2 Code of Ethics canons — what does it tell you about the facts in this question?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -77,6 +81,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 105,
+    hint: "Think about Insurance — what does it tell you about the facts in this question?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -94,6 +99,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Asset Security (106–110) ----
   {
     id: 106,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -110,6 +116,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 107,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -126,6 +133,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 108,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -142,6 +150,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 109,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -158,6 +167,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 110,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -175,6 +185,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Architecture and Engineering (111–115) ----
   {
     id: 111,
+    hint: "Ask which Architecture idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -191,6 +202,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 112,
+    hint: "Think about Biba — what does it tell you about the facts in this question?",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -207,6 +219,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 113,
+    hint: "Think about key distribution problem — what does it tell you about the facts in this question?",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -223,6 +236,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 114,
+    hint: "Ask which Architecture idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -239,6 +253,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 115,
+    hint: "Ask which Architecture idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -256,6 +271,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Communication and Network Security (116–120) ----
   {
     id: 116,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -272,6 +288,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 117,
+    hint: "Think about DMZ (demilitarised zone) — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -288,6 +305,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 118,
+    hint: "Ask which Network Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -304,6 +322,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 119,
+    hint: "Think about who sits between the user and the bank here — and what that position lets them do.",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -320,6 +339,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 120,
+    hint: "Think about TCP — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -337,6 +357,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Identity and Access Management (121–125) ----
   {
     id: 121,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -353,6 +374,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 122,
+    hint: "Think about KDC — what does it tell you about the facts in this question?",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -369,6 +391,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 123,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -385,6 +408,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 124,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -401,6 +425,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 125,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -418,6 +443,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Assessment and Testing (126–130) ----
   {
     id: 126,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -434,6 +460,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 127,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -450,6 +477,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 128,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -466,6 +494,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 129,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -482,6 +511,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 130,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -499,6 +529,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Operations (131–135) ----
   {
     id: 131,
+    hint: "Think about incident response order — what does it tell you about the facts in this question?",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -515,6 +546,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 132,
+    hint: "Think about order of volatility — what does it tell you about the facts in this question?",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -531,6 +563,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 133,
+    hint: "Think about RTO — what does it tell you about the facts in this question?",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -547,6 +580,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 134,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -563,6 +597,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 135,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -580,6 +615,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Software Development Security (136–140) ----
   {
     id: 136,
+    hint: "Think about SQL — what does it tell you about the facts in this question?",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -596,6 +632,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 137,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -612,6 +649,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 138,
+    hint: "Think about the cost of fixing a flaw at each stage of the lifecycle — when is it cheapest, and why does it get more expensive later?",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -628,6 +666,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 139,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -644,6 +683,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 140,
+    hint: "Think about what a list of each third-party component lets you do when one of them turns out to be vulnerable.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -661,6 +701,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security and Risk Management (141–145) ----
   {
     id: 141,
+    hint: "Ask which Risk Mgmt idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -677,6 +718,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 142,
+    hint: "Think about what is left over after the firewall, the patches and the training — does the risk disappear, or just shrink?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -693,6 +735,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 143,
+    hint: "Ask which Risk Mgmt idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -709,6 +752,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 144,
+    hint: "Think about Due diligence — what does it tell you about the facts in this question?",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -725,6 +769,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 145,
+    hint: "Ask which Risk Mgmt idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     question:
@@ -742,6 +787,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Asset Security (146–150) ----
   {
     id: 146,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -758,6 +804,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 147,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -774,6 +821,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 148,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -790,6 +838,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 149,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -806,6 +855,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 150,
+    hint: "Ask which Asset Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "asset",
     topicName: "Asset Sec.",
     question:
@@ -823,6 +873,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Architecture and Engineering (151–155) ----
   {
     id: 151,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -839,6 +890,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 152,
+    hint: "Ask which Architecture idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -855,6 +907,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 153,
+    hint: "Ask which Architecture idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -871,6 +924,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 154,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -887,6 +941,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 155,
+    hint: "Think about Cloud security — what does it tell you about the facts in this question?",
     topic: "architecture",
     topicName: "Architecture",
     question:
@@ -904,6 +959,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Communication and Network Security (156–160) ----
   {
     id: 156,
+    hint: "Ask which Network Sec. idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -920,6 +976,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 157,
+    hint: "Think about WEP — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -936,6 +993,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 158,
+    hint: "Think about packet-filter — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -952,6 +1010,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 159,
+    hint: "Think about DNS — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -968,6 +1027,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 160,
+    hint: "Think about SYN — what does it tell you about the facts in this question?",
     topic: "network",
     topicName: "Network Sec.",
     question:
@@ -985,6 +1045,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Identity and Access Management (161–165) ----
   {
     id: 161,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -1001,6 +1062,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 162,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -1017,6 +1079,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 163,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -1033,6 +1096,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 164,
+    hint: "Think about sign-on — what does it tell you about the facts in this question?",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -1049,6 +1113,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 165,
+    hint: "Ask which IAM idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "iam",
     topicName: "IAM",
     question:
@@ -1066,6 +1131,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Assessment and Testing (166–170) ----
   {
     id: 166,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -1082,6 +1148,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 167,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -1098,6 +1165,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 168,
+    hint: "Ask which Assessment idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -1114,6 +1182,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 169,
+    hint: "Think about what happens when the same person designs a control and then checks it — can that check be trusted?",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -1130,6 +1199,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 170,
+    hint: "Think about phishing — what does it tell you about the facts in this question?",
     topic: "assessment",
     topicName: "Assessment",
     question:
@@ -1147,6 +1217,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Security Operations (171–175) ----
   {
     id: 171,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -1163,6 +1234,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 172,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -1179,6 +1251,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 173,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -1195,6 +1268,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 174,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -1211,6 +1285,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 175,
+    hint: "Ask which Operations idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "operations",
     topicName: "Operations",
     question:
@@ -1228,6 +1303,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Software Development Security (176–180) ----
   {
     id: 176,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -1244,6 +1320,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 177,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -1260,6 +1337,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 178,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -1276,6 +1354,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 179,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -1292,6 +1371,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 180,
+    hint: "Ask which Software Dev idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "software",
     topicName: "Software Dev",
     question:
@@ -1309,6 +1389,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Security and Risk Management (181–185) ----
   {
     id: 181,
+    hint: "Start from the Risk Mgmt principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1330,6 +1411,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 182,
+    hint: "Build your answer from SLE: name the principle, explain how it works, then apply it to the facts here.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1351,6 +1433,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 183,
+    hint: "Start from the Risk Mgmt principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1372,6 +1455,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 184,
+    hint: "Start from the Risk Mgmt principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1393,6 +1477,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 185,
+    hint: "Start from the Risk Mgmt principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1415,6 +1500,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Asset Security (186–190) ----
   {
     id: 186,
+    hint: "Build your answer from Patient diagnoses: name the principle, explain how it works, then apply it to the facts here.",
     topic: "asset",
     topicName: "Asset Sec.",
     type: "free",
@@ -1436,6 +1522,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 187,
+    hint: "Start from the Asset Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "asset",
     topicName: "Asset Sec.",
     type: "free",
@@ -1457,6 +1544,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 188,
+    hint: "Start from the Asset Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "asset",
     topicName: "Asset Sec.",
     type: "free",
@@ -1478,6 +1566,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 189,
+    hint: "Start from the Asset Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "asset",
     topicName: "Asset Sec.",
     type: "free",
@@ -1499,6 +1588,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 190,
+    hint: "Think about every place the design could now live — and what has to happen to each copy before the employee walks out.",
     topic: "asset",
     topicName: "Asset Sec.",
     type: "free",
@@ -1521,6 +1611,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Security Architecture and Engineering (191–195) ----
   {
     id: 191,
+    hint: "Start from the Architecture principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",
@@ -1542,6 +1633,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 192,
+    hint: "Start from the Architecture principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",
@@ -1563,6 +1655,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 193,
+    hint: "Build your answer from VPN: name the principle, explain how it works, then apply it to the facts here.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",
@@ -1584,6 +1677,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 194,
+    hint: "Build your answer from Diagnoses: name the principle, explain how it works, then apply it to the facts here.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",
@@ -1605,6 +1699,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 195,
+    hint: "Build your answer from compromising-emanations (TEMPEST) attack: name the principle, explain how it works, then apply it to the facts here.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",
@@ -1627,6 +1722,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Communication and Network Security (196–200) ----
   {
     id: 196,
+    hint: "Start from the Network Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "network",
     topicName: "Network Sec.",
     type: "free",
@@ -1648,6 +1744,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 197,
+    hint: "Start from the Network Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "network",
     topicName: "Network Sec.",
     type: "free",
@@ -1669,6 +1766,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 198,
+    hint: "Build your answer from rogue access point: name the principle, explain how it works, then apply it to the facts here.",
     topic: "network",
     topicName: "Network Sec.",
     type: "free",
@@ -1690,6 +1788,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 199,
+    hint: "Start from the Network Sec. principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "network",
     topicName: "Network Sec.",
     type: "free",
@@ -1711,6 +1810,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 200,
+    hint: "Build your answer from Plain HTTP: name the principle, explain how it works, then apply it to the facts here.",
     topic: "network",
     topicName: "Network Sec.",
     type: "free",
@@ -1733,6 +1833,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Identity and Access Management (201–205) ----
   {
     id: 201,
+    hint: "Think about what has to happen before a contractor's first day — and what has to happen on their last.",
     topic: "iam",
     topicName: "IAM",
     type: "free",
@@ -1754,6 +1855,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 202,
+    hint: "Start from the IAM principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "iam",
     topicName: "IAM",
     type: "free",
@@ -1775,6 +1877,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 203,
+    hint: "Start from the IAM principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "iam",
     topicName: "IAM",
     type: "free",
@@ -1796,6 +1899,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 204,
+    hint: "Start from the IAM principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "iam",
     topicName: "IAM",
     type: "free",
@@ -1817,6 +1921,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 205,
+    hint: "Start from the IAM principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "iam",
     topicName: "IAM",
     type: "free",
@@ -1839,6 +1944,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Security Assessment and Testing (206–210) ----
   {
     id: 206,
+    hint: "Start from the Assessment principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "assessment",
     topicName: "Assessment",
     type: "free",
@@ -1860,6 +1966,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 207,
+    hint: "Start from the Assessment principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "assessment",
     topicName: "Assessment",
     type: "free",
@@ -1881,6 +1988,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 208,
+    hint: "Start from the Assessment principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "assessment",
     topicName: "Assessment",
     type: "free",
@@ -1902,6 +2010,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 209,
+    hint: "Start from the Assessment principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "assessment",
     topicName: "Assessment",
     type: "free",
@@ -1923,6 +2032,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 210,
+    hint: "Start from the Assessment principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "assessment",
     topicName: "Assessment",
     type: "free",
@@ -1945,6 +2055,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Security Operations (211–215) ----
   {
     id: 211,
+    hint: "Start from the Operations principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "operations",
     topicName: "Operations",
     type: "free",
@@ -1966,6 +2077,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 212,
+    hint: "Build your answer from Chain of custody: name the principle, explain how it works, then apply it to the facts here.",
     topic: "operations",
     topicName: "Operations",
     type: "free",
@@ -1987,6 +2099,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 213,
+    hint: "Start from the Operations principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "operations",
     topicName: "Operations",
     type: "free",
@@ -2008,6 +2121,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 214,
+    hint: "Build your answer from emergency change: name the principle, explain how it works, then apply it to the facts here.",
     topic: "operations",
     topicName: "Operations",
     type: "free",
@@ -2029,6 +2143,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 215,
+    hint: "Start from the Operations principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "operations",
     topicName: "Operations",
     type: "free",
@@ -2051,6 +2166,7 @@ export const CISSP_QUESTIONS: Question[] = [
   // ---- Free-text (scenario) — Software Development Security (216–220) ----
   {
     id: 216,
+    hint: "Work it one step at a time from the definition, showing each step — then state the result.",
     topic: "software",
     topicName: "Software Dev",
     type: "free",
@@ -2072,6 +2188,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 217,
+    hint: "Start from the Software Dev principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "software",
     topicName: "Software Dev",
     type: "free",
@@ -2093,6 +2210,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 218,
+    hint: "Start from the Software Dev principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "software",
     topicName: "Software Dev",
     type: "free",
@@ -2114,6 +2232,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 219,
+    hint: "Start from the Software Dev principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "software",
     topicName: "Software Dev",
     type: "free",
@@ -2135,6 +2254,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 220,
+    hint: "Start from the Software Dev principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "software",
     topicName: "Software Dev",
     type: "free",

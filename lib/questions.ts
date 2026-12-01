@@ -15,12 +15,22 @@ export interface Question {
   type?: "mcq" | "free";
   modelAnswer?: string;
   keyPoints?: string[];
+  // Optional: difficulty tag for graded practice. "easy" = single-fact
+  // recall / identify the tool; "medium" = apply to a scenario / choose
+  // between two similar features; "hard" = production edge case or trap
+  // where two options look right. Omitted = untagged (legacy banks).
+  difficulty?: "easy" | "medium" | "hard";
+  // Optional: short clue shown by the 💡 Idea button on practice modes
+  // (drills, daily set, mixed sets — never timed mocks). A nudge toward
+  // the concept, never the answer itself.
+  hint?: string;
 }
 
 export const QUESTIONS: Question[] = [
   // ---- Ethics (1–3) ----
   {
     id: 1,
+    hint: "Think about Standard I(B) — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -37,6 +47,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 2,
+    hint: "Think about Standard II(A) Material Nonpublic — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -53,6 +64,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 3,
+    hint: "Ask which Ethics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -70,6 +82,7 @@ export const QUESTIONS: Question[] = [
   // ---- Quantitative Methods (4–6) ----
   {
     id: 4,
+    hint: "Start from FV and work it through one step at a time — check what each number in the question is actually for.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -81,6 +94,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 5,
+    hint: "Start from Geometric mean and work it through one step at a time — check what each number in the question is actually for.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -92,6 +106,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 6,
+    hint: "Think about p-value — what does it tell you about the facts in this question?",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -109,6 +124,7 @@ export const QUESTIONS: Question[] = [
   // ---- Economics (7–9) ----
   {
     id: 7,
+    hint: "Ask which Economics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -125,6 +141,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 8,
+    hint: "Think about GDP — what does it tell you about the facts in this question?",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -141,6 +158,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 9,
+    hint: "Think about long-run Phillips curve — what does it tell you about the facts in this question?",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -158,6 +176,7 @@ export const QUESTIONS: Question[] = [
   // ---- Financial Statement Analysis (10–12) ----
   {
     id: 10,
+    hint: "Start from ROE and work it through one step at a time — check what each number in the question is actually for.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -169,6 +188,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 11,
+    hint: "Think about LIFO — what does it tell you about the facts in this question?",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -185,6 +205,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 12,
+    hint: "Ask which Financial Statement Analysis idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -202,6 +223,7 @@ export const QUESTIONS: Question[] = [
   // ---- Corporate Finance (13–15) ----
   {
     id: 13,
+    hint: "Think about NPV — what does it tell you about the facts in this question?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -218,6 +240,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 14,
+    hint: "Start from WACC and work it through one step at a time — check what each number in the question is actually for.",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -229,6 +252,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 15,
+    hint: "Think about NPV — what does it tell you about the facts in this question?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -246,6 +270,7 @@ export const QUESTIONS: Question[] = [
   // ---- Equities (16–18) ----
   {
     id: 16,
+    hint: "Think about the Gordon growth model — which inputs does it need, and what does each one do?",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -257,6 +282,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 17,
+    hint: "Think about Semi-strong efficiency — what does it tell you about the facts in this question?",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -273,6 +299,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 18,
+    hint: "Start from Sustainable growth and work it through one step at a time — check what each number in the question is actually for.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -285,6 +312,7 @@ export const QUESTIONS: Question[] = [
   // ---- Fixed Income (19–21) ----
   {
     id: 19,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -301,6 +329,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 20,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -312,6 +341,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 21,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -329,6 +359,7 @@ export const QUESTIONS: Question[] = [
   // ---- Derivatives (22–24) ----
   {
     id: 22,
+    hint: "Ask which Derivatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -340,6 +371,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 23,
+    hint: "Think about Futures — what does it tell you about the facts in this question?",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -356,6 +388,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 24,
+    hint: "Start from Put intrinsic value and work it through one step at a time — check what each number in the question is actually for.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -368,6 +401,7 @@ export const QUESTIONS: Question[] = [
   // ---- Alternative Investments (25–27) ----
   {
     id: 25,
+    hint: "Think about the mark the fund must climb back to before it can charge a fee on new gains.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     question:
@@ -384,6 +418,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 26,
+    hint: "Ask which Alternative Investments idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     question:
@@ -400,6 +435,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 27,
+    hint: "Start from Cap rate and work it through one step at a time — check what each number in the question is actually for.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     question:
@@ -412,6 +448,7 @@ export const QUESTIONS: Question[] = [
   // ---- Portfolio Construction (28–30) ----
   {
     id: 28,
+    hint: "Ask which Portfolio Construction idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -428,6 +465,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 29,
+    hint: "Start from Sharpe and work it through one step at a time — check what each number in the question is actually for.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -439,6 +477,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 30,
+    hint: "Ask which Portfolio Construction idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -456,6 +495,7 @@ export const QUESTIONS: Question[] = [
   // ---- Extra questions (31–50): two more per topic, so every topic has 5 for the drill rung ----
   {
     id: 31,
+    hint: "Think about Standard I(C) — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -472,6 +512,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 32,
+    hint: "Think about Standard III(A) Loyalty, Prudence and Care — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -488,6 +529,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 33,
+    hint: "Start from HPR and work it through one step at a time — check what each number in the question is actually for.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -499,6 +541,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 34,
+    hint: "Think about correlation of −0.8 — what does it tell you about the facts in this question?",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -515,6 +558,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 35,
+    hint: "Ask which Economics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -531,6 +575,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 36,
+    hint: "Ask which Economics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -547,6 +592,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 37,
+    hint: "Start from Quick ratio and work it through one step at a time — check what each number in the question is actually for.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -558,6 +604,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 38,
+    hint: "Ask which Financial Statement Analysis idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -574,6 +621,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 39,
+    hint: "Think about Working capital — what does it tell you about the facts in this question?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -590,6 +638,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 40,
+    hint: "Think about Degree of operating leverage — what does it tell you about the facts in this question?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -606,6 +655,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 41,
+    hint: "Think about the Gordon growth model — which inputs does it need, and what does each one do?",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -617,6 +667,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 42,
+    hint: "Start from CAPM and work it through one step at a time — check what each number in the question is actually for.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -628,6 +679,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 43,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -644,6 +696,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 44,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -660,6 +713,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 45,
+    hint: "Ask which Derivatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -676,6 +730,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 46,
+    hint: "Ask which Derivatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -692,6 +747,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 47,
+    hint: "Think about Direct real estate — what does it tell you about the facts in this question?",
     topic: "alternatives",
     topicName: "Alternative Investments",
     question:
@@ -708,6 +764,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 48,
+    hint: "Ask which Alternative Investments idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     question:
@@ -724,6 +781,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 49,
+    hint: "Ask which Portfolio Construction idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -740,6 +798,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 50,
+    hint: "Think about Jensen's alpha — what does it compare the portfolio's return against?",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -757,6 +816,7 @@ export const QUESTIONS: Question[] = [
   // ---- Expansion (51–100): five more per topic, so every topic has 10 ----
   {
     id: 51,
+    hint: "Think about Standard III(B) Fair — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -773,6 +833,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 52,
+    hint: "Think about Standard V(C) Record — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -789,6 +850,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 53,
+    hint: "Think about Standard IV(B) Additional Compensation Arrangements — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -805,6 +867,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 54,
+    hint: "Think about Standard III(C) — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -821,6 +884,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 55,
+    hint: "Think about Standard VI(B) — what does it tell you about the facts in this question?",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -837,6 +901,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 56,
+    hint: "Start from Future value of an ordinary annuity and work it through one step at a time — check what each number in the question is actually for.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -848,6 +913,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 57,
+    hint: "Start from Coefficient of variation and work it through one step at a time — check what each number in the question is actually for.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -859,6 +925,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 58,
+    hint: "Ask which Quantitative Methods idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -870,6 +937,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 59,
+    hint: "Think about Type I error — what does it tell you about the facts in this question?",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -886,6 +954,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 60,
+    hint: "Think about Time-weighted — what does it tell you about the facts in this question?",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:
@@ -902,6 +971,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 61,
+    hint: "Start from GDP deflator and work it through one step at a time — check what each number in the question is actually for.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -913,6 +983,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 62,
+    hint: "Start from money multiplier and work it through one step at a time — check what each number in the question is actually for.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -924,6 +995,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 63,
+    hint: "Ask which Economics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -940,6 +1012,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 64,
+    hint: "Ask which Economics idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -956,6 +1029,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 65,
+    hint: "Think about Automatic stabilisers — what does it tell you about the facts in this question?",
     topic: "economics",
     topicName: "Economics",
     question:
@@ -972,6 +1046,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 66,
+    hint: "Think about Receivables turnover — what does it tell you about the facts in this question?",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -983,6 +1058,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 67,
+    hint: "Think about Inventory turnover — what does it tell you about the facts in this question?",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -994,6 +1070,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 68,
+    hint: "Think about GAAP — what does it tell you about the facts in this question?",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -1010,6 +1087,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 69,
+    hint: "Start from Straight-line depreciation and work it through one step at a time — check what each number in the question is actually for.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -1021,6 +1099,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 70,
+    hint: "Ask which Financial Statement Analysis idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     question:
@@ -1037,6 +1116,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 71,
+    hint: "Think about PV of the inflows — what does it tell you about the facts in this question?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -1053,6 +1133,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 72,
+    hint: "Start from Cost of equity and work it through one step at a time — check what each number in the question is actually for.",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -1064,6 +1145,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 73,
+    hint: "Ask which Corporate Finance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -1080,6 +1162,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 74,
+    hint: "Ask which Corporate Finance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -1096,6 +1179,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 75,
+    hint: "Think about what paying down a payable does to current assets and to current liabilities — do they move together, or not?",
     topic: "corporate",
     topicName: "Corporate Finance",
     question:
@@ -1112,6 +1196,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 76,
+    hint: "Think about what the price-to-earnings ratio compares — what goes on top, and what goes underneath?",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -1123,6 +1208,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 77,
+    hint: "Start from Retention rate and work it through one step at a time — check what each number in the question is actually for.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -1134,6 +1220,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 78,
+    hint: "Start from Book value per share and work it through one step at a time — check what each number in the question is actually for.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -1145,6 +1232,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 79,
+    hint: "Ask which Equities idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -1161,6 +1249,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 80,
+    hint: "Ask which Equities idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "equities",
     topicName: "Equities",
     question:
@@ -1177,6 +1266,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 81,
+    hint: "Start from Current yield and work it through one step at a time — check what each number in the question is actually for.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -1188,6 +1278,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 82,
+    hint: "Think about Macaulay duration — what does it tell you about the facts in this question?",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -1199,6 +1290,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 83,
+    hint: "Think about Duration — what does it tell you about the facts in this question?",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -1215,6 +1307,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 84,
+    hint: "Think about Credit spread — what does it tell you about the facts in this question?",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -1226,6 +1319,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 85,
+    hint: "Ask which Fixed Income idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     question:
@@ -1242,6 +1336,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 86,
+    hint: "Think about Put payoff — what does it tell you about the facts in this question?",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -1258,6 +1353,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 87,
+    hint: "Think about option buyer's maximum loss — what does it tell you about the facts in this question?",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -1269,6 +1365,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 88,
+    hint: "Ask which Derivatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -1285,6 +1382,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 89,
+    hint: "Think about what a long forward obliges you to do at expiry — buy at the agreed price, whatever the market price is.",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -1301,6 +1399,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 90,
+    hint: "Think about what a put option does for someone who already owns the shares — what risk does it cover, and what does it cost?",
     topic: "derivatives",
     topicName: "Derivatives",
     question:
@@ -1317,6 +1416,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 91,
+    hint: "Ask which Alternatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "alternatives",
     topicName: "Alternatives",
     question:
@@ -1333,6 +1433,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 92,
+    hint: "Ask which Alternatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "alternatives",
     topicName: "Alternatives",
     question:
@@ -1349,6 +1450,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 93,
+    hint: "Think about REIT — what does it tell you about the facts in this question?",
     topic: "alternatives",
     topicName: "Alternatives",
     question:
@@ -1365,6 +1467,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 94,
+    hint: "Ask which Alternatives idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "alternatives",
     topicName: "Alternatives",
     question:
@@ -1381,6 +1484,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 95,
+    hint: "Think about Infrastructure — what does it tell you about the facts in this question?",
     topic: "alternatives",
     topicName: "Alternatives",
     question:
@@ -1397,6 +1501,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 96,
+    hint: "Start from Treynor and work it through one step at a time — check what each number in the question is actually for.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -1408,6 +1513,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 97,
+    hint: "Start from Safety-first ratio and work it through one step at a time — check what each number in the question is actually for.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -1419,6 +1525,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 98,
+    hint: "Ask which Portfolio Construction idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -1435,6 +1542,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 99,
+    hint: "Think about Strategic asset allocation — what does it tell you about the facts in this question?",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -1451,6 +1559,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 100,
+    hint: "Ask which Portfolio Construction idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     question:
@@ -1468,6 +1577,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Ethics (101-105) ----
   {
     id: 101,
+    hint: "Build your answer from Material nonpublic information: name the principle, explain how it works, then apply it to the facts here.",
     topic: "ethics",
     topicName: "Ethics",
     type: "free",
@@ -1489,6 +1599,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 102,
+    hint: "Build your answer from Standard I(C) Misrepresentation: name the principle, explain how it works, then apply it to the facts here.",
     topic: "ethics",
     topicName: "Ethics",
     type: "free",
@@ -1510,6 +1621,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 103,
+    hint: "Build your answer from Standard III(B) Fair Dealing: name the principle, explain how it works, then apply it to the facts here.",
     topic: "ethics",
     topicName: "Ethics",
     type: "free",
@@ -1531,6 +1643,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 104,
+    hint: "Build your answer from board seat: name the principle, explain how it works, then apply it to the facts here.",
     topic: "ethics",
     topicName: "Ethics",
     type: "free",
@@ -1552,6 +1665,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 105,
+    hint: "Build your answer from Standard V(A): name the principle, explain how it works, then apply it to the facts here.",
     topic: "ethics",
     topicName: "Ethics",
     type: "free",
@@ -1574,6 +1688,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Quantitative Methods (106-110) ----
   {
     id: 106,
+    hint: "Work it from future value of an ordinary annuity, one step at a time — show each step so the method is clear, then state the result.",
     topic: "quant",
     topicName: "Quantitative Methods",
     type: "free",
@@ -1595,6 +1710,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 107,
+    hint: "Work it from geometric mean, one step at a time — show each step so the method is clear, then state the result.",
     topic: "quant",
     topicName: "Quantitative Methods",
     type: "free",
@@ -1616,6 +1732,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 108,
+    hint: "Work it from mean return, one step at a time — show each step so the method is clear, then state the result.",
     topic: "quant",
     topicName: "Quantitative Methods",
     type: "free",
@@ -1637,6 +1754,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 109,
+    hint: "Work it from standard error, one step at a time — show each step so the method is clear, then state the result.",
     topic: "quant",
     topicName: "Quantitative Methods",
     type: "free",
@@ -1658,6 +1776,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 110,
+    hint: "Work it from Correlation, one step at a time — show each step so the method is clear, then state the result.",
     topic: "quant",
     topicName: "Quantitative Methods",
     type: "free",
@@ -1680,6 +1799,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Economics (111-115) ----
   {
     id: 111,
+    hint: "Work it from Price elasticity, one step at a time — show each step so the method is clear, then state the result.",
     topic: "economics",
     topicName: "Economics",
     type: "free",
@@ -1701,6 +1821,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 112,
+    hint: "Build your answer from Opportunity cost: name the principle, explain how it works, then apply it to the facts here.",
     topic: "economics",
     topicName: "Economics",
     type: "free",
@@ -1722,6 +1843,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 113,
+    hint: "Start from the Economics principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "economics",
     topicName: "Economics",
     type: "free",
@@ -1743,6 +1865,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 114,
+    hint: "Build your answer from Crowding out: name the principle, explain how it works, then apply it to the facts here.",
     topic: "economics",
     topicName: "Economics",
     type: "free",
@@ -1764,6 +1887,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 115,
+    hint: "Work it from Real GDP growth, one step at a time — show each step so the method is clear, then state the result.",
     topic: "economics",
     topicName: "Economics",
     type: "free",
@@ -1786,6 +1910,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Financial Statement Analysis (116-120) ----
   {
     id: 116,
+    hint: "Work it from three-part DuPont identity, one step at a time — show each step so the method is clear, then state the result.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     type: "free",
@@ -1807,6 +1932,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 117,
+    hint: "Work it from Free cash flow, one step at a time — show each step so the method is clear, then state the result.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     type: "free",
@@ -1828,6 +1954,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 118,
+    hint: "Build your answer from LIFO: name the principle, explain how it works, then apply it to the facts here.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     type: "free",
@@ -1849,6 +1976,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 119,
+    hint: "Work it from indirect method, one step at a time — show each step so the method is clear, then state the result.",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     type: "free",
@@ -1870,6 +1998,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 120,
+    hint: "Think about how inventory is valued when its selling value drops below what it cost — which value ends up on the balance sheet?",
     topic: "fsa",
     topicName: "Financial Statement Analysis",
     type: "free",
@@ -1892,6 +2021,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Corporate Finance (121-125) ----
   {
     id: 121,
+    hint: "Work it from present value of the inflows, one step at a time — show each step so the method is clear, then state the result.",
     topic: "corporate",
     topicName: "Corporate Finance",
     type: "free",
@@ -1913,6 +2043,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 122,
+    hint: "Work it from WACC, one step at a time — show each step so the method is clear, then state the result.",
     topic: "corporate",
     topicName: "Corporate Finance",
     type: "free",
@@ -1934,6 +2065,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 123,
+    hint: "Work it from degree of operating leverage, one step at a time — show each step so the method is clear, then state the result.",
     topic: "corporate",
     topicName: "Corporate Finance",
     type: "free",
@@ -1955,6 +2087,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 124,
+    hint: "Think about the difference between profit and cash — why can a growing company show rising profits while its bank balance shrinks?",
     topic: "corporate",
     topicName: "Corporate Finance",
     type: "free",
@@ -1976,6 +2109,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 125,
+    hint: "Build your answer from Modigliani-Miller: name the principle, explain how it works, then apply it to the facts here.",
     topic: "corporate",
     topicName: "Corporate Finance",
     type: "free",
@@ -1998,6 +2132,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Equities (126-130) ----
   {
     id: 126,
+    hint: "Work it from the Gordon growth model — find next year's dividend first, then work through it one step at a time.",
     topic: "equities",
     topicName: "Equities",
     type: "free",
@@ -2019,6 +2154,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 127,
+    hint: "Work it from justified leading P/E, one step at a time — show each step so the method is clear, then state the result.",
     topic: "equities",
     topicName: "Equities",
     type: "free",
@@ -2040,6 +2176,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 128,
+    hint: "Start from the Equities principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "equities",
     topicName: "Equities",
     type: "free",
@@ -2061,6 +2198,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 129,
+    hint: "Start from the Equities principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "equities",
     topicName: "Equities",
     type: "free",
@@ -2082,6 +2220,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 130,
+    hint: "Start from the Equities principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "equities",
     topicName: "Equities",
     type: "free",
@@ -2104,6 +2243,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Fixed Income (131-135) ----
   {
     id: 131,
+    hint: "Work it from the present value of the bond's cash flows, discounted at the yield — take it one cash flow at a time.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     type: "free",
@@ -2125,6 +2265,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 132,
+    hint: "Work it from forward rate, one step at a time — show each step so the method is clear, then state the result.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     type: "free",
@@ -2146,6 +2287,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 133,
+    hint: "Work it from Accrued interest, one step at a time — show each step so the method is clear, then state the result.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     type: "free",
@@ -2167,6 +2309,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 134,
+    hint: "Build your answer from Price risk: name the principle, explain how it works, then apply it to the facts here.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     type: "free",
@@ -2188,6 +2331,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 135,
+    hint: "Start from the Fixed Income principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "fixed-income",
     topicName: "Fixed Income",
     type: "free",
@@ -2210,6 +2354,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Derivatives (136-140) ----
   {
     id: 136,
+    hint: "Work it from Put-call parity, one step at a time — show each step so the method is clear, then state the result.",
     topic: "derivatives",
     topicName: "Derivatives",
     type: "free",
@@ -2231,6 +2376,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 137,
+    hint: "Build your answer from risk-neutral probability of an up move: name the principle, explain how it works, then apply it to the facts here.",
     topic: "derivatives",
     topicName: "Derivatives",
     type: "free",
@@ -2252,6 +2398,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 138,
+    hint: "Work it from contract's notional value, one step at a time — show each step so the method is clear, then state the result.",
     topic: "derivatives",
     topicName: "Derivatives",
     type: "free",
@@ -2273,6 +2420,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 139,
+    hint: "Start from the Derivatives principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "derivatives",
     topicName: "Derivatives",
     type: "free",
@@ -2294,6 +2442,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 140,
+    hint: "Build your answer from covered call: name the principle, explain how it works, then apply it to the facts here.",
     topic: "derivatives",
     topicName: "Derivatives",
     type: "free",
@@ -2316,6 +2465,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Alternative Investments (141-145) ----
   {
     id: 141,
+    hint: "Work it one step at a time from the definition, showing each step — then state the result.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     type: "free",
@@ -2337,6 +2487,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 142,
+    hint: "Work it from management fee, one step at a time — show each step so the method is clear, then state the result.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     type: "free",
@@ -2358,6 +2509,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 143,
+    hint: "Build your answer from lock-up period: name the principle, explain how it works, then apply it to the facts here.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     type: "free",
@@ -2379,6 +2531,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 144,
+    hint: "Build your answer from vintage year: name the principle, explain how it works, then apply it to the facts here.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     type: "free",
@@ -2400,6 +2553,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 145,
+    hint: "Build your answer from Carried interest: name the principle, explain how it works, then apply it to the facts here.",
     topic: "alternatives",
     topicName: "Alternative Investments",
     type: "free",
@@ -2422,6 +2576,7 @@ export const QUESTIONS: Question[] = [
   // ---- Free-text knowledge checks: Portfolio Construction (146-150) ----
   {
     id: 146,
+    hint: "Work it from portfolio's expected return, one step at a time — show each step so the method is clear, then state the result.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     type: "free",
@@ -2443,6 +2598,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 147,
+    hint: "Work it from Portfolio variance, one step at a time — show each step so the method is clear, then state the result.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     type: "free",
@@ -2464,6 +2620,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 148,
+    hint: "Build your answer from efficient frontier: name the principle, explain how it works, then apply it to the facts here.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     type: "free",
@@ -2485,6 +2642,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 149,
+    hint: "Start from the Portfolio Construction principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     type: "free",
@@ -2506,6 +2664,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 150,
+    hint: "Build your answer from Loss aversion: name the principle, explain how it works, then apply it to the facts here.",
     topic: "portfolio",
     topicName: "Portfolio Construction",
     type: "free",

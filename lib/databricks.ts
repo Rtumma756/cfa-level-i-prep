@@ -53,6 +53,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "AUTO CDC SCD types", formula: "stored_as_scd_type = 1 → overwrite (history lost) · = 2 → new row per change (history kept)", note: "Audit or point-in-time needs Type 2; a current-state-only dimension can use Type 1." },
       { name: "Exactly-once streaming", formula: "Checkpoint + watermark + output mode (append / complete / update)", note: "Checkpoints let the query resume after driver failure without double-counting; the output mode decides which rows are written." },
     ],
+    concepts: [
+      { level: "easy", title: "Streaming table — fresh rows, exactly once", text: "A streaming table processes each row once as it arrives, append-only, with low latency. It is the object for ingestion and per-row work such as real-time alerts. It cannot re-state history, so it is the wrong choice when late corrections must change past results." },
+      { level: "medium", title: "Materialized view — the full result, maintained", text: "A materialized view incrementally maintains the full result of a query and refreshes on a schedule, so it reflects late-arriving changes to history. Use it for aggregates and dashboards that must always show the complete picture, including corrections. The deciding question is whether the result must be re-stated when history changes." },
+      { level: "hard", title: "Watermarks — the trade-off, not a guarantee", text: "A watermark bounds state by dropping state older than the line in event time, which stops a streaming query's state growing forever. But data arriving after the watermark is silently ignored, not held or retried. A watermark set too tight loses real data; too loose, and state grows without bound — it is a trade-off to tune against actual lateness, not a correctness guarantee." },
+    ],
   },
   {
     id: "db-ingestion",
@@ -94,6 +99,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Ingestion tool choice", formula: "Cloud files → Auto Loader · Relational CDC → Lakeflow Connect · Landing + transform → Lakeflow Pipelines (Delta / Iceberg target)", note: "Match the tool to the source system, not the file format." },
       { name: "Sharing choice", formula: "Live table access → OpenSharing (Delta Sharing) · Joint analysis, raw data hidden → Clean Room · Query external system in place → Lakehouse Federation", note: "Copying data to share it is the answer the exam is testing against." },
       { name: "CDC targets", formula: "Lakeflow Pipelines CDC → Delta or Iceberg target tables", note: "Incremental CDC lands into Delta or Iceberg — the target format is part of the design." },
+    ],
+    concepts: [
+      { level: "easy", title: "Auto Loader — files, incrementally", text: "Auto Loader discovers new files in cloud storage incrementally and tracks what it has already processed, so each file is ingested once and re-runs do not re-ingest. It is the tool for files landing in storage, in formats from Delta and Parquet to JSON, CSV, and binary. The source is files — not a live database." },
+      { level: "medium", title: "Lakeflow Connect — CDC from the database log", text: "Lakeflow Connect captures row-level changes from a relational database's log — SQL Server, MySQL, and PostgreSQL — so only changed rows move, continuously, instead of nightly full extracts. Use it when the source is a live database and the goal is incremental freshness. The pipeline that lands those changes is Lakeflow Pipelines, into Delta or Iceberg." },
+      { level: "hard", title: "Clean Room vs OpenSharing — who sees the raw rows", text: "OpenSharing shares a live table the recipient reads, with no copy made and access revocable in one place — the recipient sees the data. A Clean Room runs agreed queries over combined data with neither side seeing the other's raw rows; only the results leave. The trap is treating them as interchangeable: sharing a table exposes it, while a Clean Room is the pattern for joint analysis without exposure." },
     ],
   },
   {
@@ -137,6 +147,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "VARIANT access", formula: "parse_json(string) → VARIANT · variant_get(variant, 'path') → value", note: "Cast only the fields you query — do not shred the whole document." },
       { name: "Window shape", formula: "OVER (PARTITION BY <group> ORDER BY <key> ROWS/RANGE ...)", note: "PARTITION BY spreads the work; without it, one partition does everything." },
     ],
+    concepts: [
+      { level: "easy", title: "Expectation actions — warn, drop, quarantine, fail", text: "An expectation in Lakeflow Pipelines can warn, drop the bad rows, quarantine them for inspection, or fail the pipeline. Fail is for data the downstream cannot live without; quarantine is for data a human must look at; drop is for data nobody will miss. Warn on its own is not a control — if gold must be clean, the expectation must act." },
+      { level: "medium", title: "VARIANT — store JSON, query fields lazily", text: "VARIANT stores semi-structured data natively, so a document's schema can evolve without a pipeline rewrite. parse_json turns a JSON string into a VARIANT value, and variant_get pulls a field out by path, casting only what a query needs. Use it when the incoming JSON changes often; shredding into fixed columns bakes the current schema into the pipeline." },
+      { level: "hard", title: "Window without PARTITION BY — the single-task trap", text: "A window function with no PARTITION BY puts all rows on one partition, so one task does the whole ranking no matter how big the cluster is. The fix is to partition by the group the ranking actually needs — region, day, or category — so the work spreads out. The bottleneck is the partitioning, not the window function, and it only shows up at scale." },
+    ],
   },
   {
     id: "db-monitoring",
@@ -178,6 +193,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "System table families", formula: "Billing → cost · Compute → usage · Access → audit · Lakeflow → pipeline/job runs", note: "Match the family to the question being asked." },
       { name: "Pipeline health sources", formula: "Event logs → why it behaved that way · Jobs UI/API → run status and performance · Lakehouse alerts → fire on conditions", note: "The event log is the diagnostic source; the Jobs UI is the status source." },
       { name: "Alert targets", formula: "Cost · Data quality · Anomalies · SQL warehouse health · Audit/security events · Job branching", note: "Lakehouse alerts cover governed metrics, quality signals, and operational health — not just failures." },
+    ],
+    concepts: [
+      { level: "easy", title: "System tables — four families, four questions", text: "Billing tables answer cost and spend by user and workspace; compute tables answer which clusters and warehouses ran and for how long; access tables answer who touched which object; Lakeflow tables answer pipeline and job runs. Each family answers one kind of question — match the table to the question being asked." },
+      { level: "medium", title: "Pipeline event logs — the diagnostic source", text: "Pipeline event logs record every run, expectation result, and error in order — the pipeline's diary. When quality drops or row counts change silently, the event log shows why, while the Jobs UI only shows that the run completed. Status and behaviour are different questions answered by different sources." },
+      { level: "hard", title: "Lakehouse alerts — metric first, alert second", text: "A Lakehouse alert fires on a condition over a governed metric or query result — cost, quality, anomalies, warehouse health, job branching, audit events. An alert on a raw count is weak because a count without a definition drifts; a governed metric has a fixed definition, an owner, and auditability. If the metric is wrong, the alert is wrong — define what 'bad' means before defining the alert." },
     ],
   },
   {
@@ -221,6 +241,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Delta optimisation set", formula: "Predictive Optimization → auto OPTIMIZE + VACUUM · Liquid Clustering → adaptive layout · Deletion vectors → cheap deletes/updates", note: "Each solves a different problem — do not present one as the fix for another." },
       { name: "Performance diagnosis", formula: "Query profile → skipping efficiency · join strategy · shuffle size/skew", note: "Fix the bottleneck the profile shows, not the one you assume." },
     ],
+    concepts: [
+      { level: "easy", title: "Liquid Clustering vs ZORDER — fixed sort vs adaptive", text: "ZORDER is a one-time sort that co-locates related columns but goes stale as new data arrives unsorted. Liquid Clustering adapts as query patterns change and needs no manual re-tuning. When the question mentions changing access patterns, the answer is Liquid Clustering — or CLUSTER BY AUTO, which lets the system decide." },
+      { level: "medium", title: "Predictive Optimization — the maintenance autopilot", text: "Predictive Optimization automatically runs OPTIMIZE and VACUUM on Unity Catalog managed tables where they pay off, based on observed usage. It removes the manual maintenance jobs teams used to schedule by hand. Combined with Liquid Clustering it also removes manual layout tuning — but it applies to managed tables, and it removes toil, not the need for SQL, quality checks, or access control." },
+      { level: "hard", title: "Deletion vectors vs Liquid Clustering — different problems", text: "Deletion vectors make deletes and updates cheap by marking rows as deleted instead of rewriting whole files; Liquid Clustering organises data so queries skip what they do not need. They are not alternatives — a table can need both. The trap is presenting one as the fix for the other's problem, or assuming either one removes the need for compaction when deletes accumulate." },
+    ],
   },
   {
     id: "db-security",
@@ -262,6 +287,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Access control ladder", formula: "Least-privilege ACLs (per object) → ABAC with governed tags (policy at scale) → Row filters + column masks (enforcement)", note: "Grants answer 'who can see this table'; ABAC answers 'who can see this kind of data, everywhere'." },
       { name: "Anonymisation methods", formula: "Hashing · Tokenization · Suppression · Generalization", note: "Tokenized/hashed data is pseudonymised (still personal data); only irreversible anonymisation escapes GDPR." },
       { name: "Compliant purge", formula: "DELETE current row + purge Delta history + purge downstream copies", note: "A row deleted from the current view but present in history is not erased." },
+    ],
+    concepts: [
+      { level: "easy", title: "Least privilege — the minimum for the work", text: "Least privilege means granting only the minimum access needed for the work, on the specific securable objects involved — no more, no less. Full admin 'for now', copying a senior engineer's access, or granting at the catalog when only three tables are needed all violate it. Extra permissions are silent, growing risk, not convenience." },
+      { level: "medium", title: "ABAC — tag once, enforce everywhere", text: "Governed tags carry an attribute such as 'contains PII'; ABAC policies attach row filters and column masks to the tag, and every table with the tag inherits the rule. When a rule must hold across hundreds of tables, govern the tag — individual grants do not scale and drift out of sync. One policy, hundreds of tables." },
+      { level: "hard", title: "Right to erasure — every copy, not just the row", text: "A GDPR erasure must remove the person's data from the current rows, from Delta history, and from downstream copies such as gold tables. A DELETE on the current row alone leaves the data in history and in derived tables — that is not compliant. Pseudonymised data is still personal data under GDPR, because a keyed hash or token can be reversed; only truly anonymised data, with the link irreversibly destroyed, escapes that." },
     ],
   },
   {
@@ -305,6 +335,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Metadata types", formula: "Tags = structured, machine-readable · Comments = human-readable explanation", note: "Tags drive policies and discovery; comments drive understanding." },
       { name: "Discoverability check", formula: "What is it? (tag) · Who owns it? (tag/owner) · May I use it? (permissions)", note: "If the catalog cannot answer all three, the data is not governed." },
     ],
+    concepts: [
+      { level: "easy", title: "Permission inheritance — down the tree", text: "Catalog → schema → table → view. A permission granted at any level flows to everything below it, including objects created after the grant was made. To find someone's effective access on a table, walk up the tree and collect every grant — the effective permission is the union of all of them." },
+      { level: "medium", title: "Tags vs comments — machine vs human", text: "Tags are structured, machine-readable metadata: ABAC policies, discovery, and compliance reporting all read them. Comments are human explanations of what data means or how it is calculated. Both improve discoverability, but only tags drive automation — a comment is not a policy." },
+      { level: "hard", title: "The untagged column — a governance gap", text: "An untagged PII column is invisible to the governance machinery: ABAC policies keyed on tags do not apply to it, discovery tools do not flag it, and audits miss it. The masking rules exist but do not reach the data, so the column is effectively ungoverned. The trap is assuming a rule written for a tag protects data that was never tagged — governance only works when the metadata that drives it is complete." },
+    ],
   },
   {
     id: "db-debugging",
@@ -347,6 +382,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Failed run fix", formula: "Repair run (failed tasks only) + parameter override", note: "Never re-run the whole job when a repair run will do." },
       { name: "Deployment path", formula: "Git folders (source) → Bundle validate → Bundle deploy (per environment)", note: "The bundle is the deployment unit; the Git folder is the source of truth." },
     ],
+    concepts: [
+      { level: "easy", title: "Repair runs — failed tasks only", text: "A repair run re-runs only the tasks that failed, with the option to override parameters for that run. The successful tasks keep their results. Re-running the whole job repeats successful work and can double-write downstream tables — repair, don't rerun." },
+      { level: "medium", title: "Diagnosis order — UI, logs, tables, profile", text: "Spark UI shows which stage is slow or skewed; cluster logs show what errored; system tables show whether the slowness is new or a trend; the query profile shows what the plan did — skipping, join strategy, shuffle. Each source answers a different question, and the order matters: where, what, whether it is new, and how." },
+      { level: "hard", title: "Bundles vs Git folders — what each owns", text: "Git folders sync the workspace with a repository, so code moves through branches, review, and CI/CD — they own the source of truth and the history. A Declarative Automation Bundle declares jobs, pipelines, and notebooks as code, validates the definition, and deploys it identically to each environment — it owns the repeatable deployment. The trap is deploying by copying notebooks between workspaces: no history, no review, no rollback, and no way to say which version is live." },
+    ],
   },
   {
     id: "db-modeling",
@@ -388,6 +428,11 @@ export const DATABRICKS_SECTIONS: Topic[] = [
       { name: "Table layout", formula: "Partition by grain + filters · Cluster by access pattern · Compact for balanced files", note: "Three decisions in order; each answers a different question." },
       { name: "Pre-computation choice", formula: "Pre-computed results → Materialized view · Governed reusable definition → Metric view", note: "Results vs definition — the need decides the object." },
       { name: "File balance", formula: "Too small → metadata overhead · Too large → no skipping · OPTIMIZE compacts toward the middle", note: "Compaction is maintenance, not a one-time fix." },
+    ],
+    concepts: [
+      { level: "easy", title: "Layout — grain, access, size", text: "Partition by the grain (what one row is) and by the low-cardinality columns queries actually filter on. Cluster by the access pattern — the columns filtered or joined together. Compact with OPTIMIZE to balance file sizes. Three decisions, in that order." },
+      { level: "medium", title: "Materialized view vs metric view — results vs definition", text: "A materialized view stores pre-computed results — the numbers, maintained incrementally — for dashboards that must avoid scanning billions of rows. A metric view stores a governed, reusable definition — the formula — so every dashboard computes the same number the same way. If five dashboards disagree on a metric, the fix is a metric view, not more pre-computed results." },
+      { level: "hard", title: "The small-files trap — maintenance, not a one-time fix", text: "Streaming and CDC writes create many small files, and every query then pays the metadata cost of listing and opening them — performance degrades even though the data is correct. OPTIMIZE compaction rewrites small files into balanced ones, but it is maintenance, not a one-off: writes keep creating small files, so the imbalance returns unless compaction runs regularly. Clustering does not compact, and partitioning by a high-cardinality column makes the problem worse." },
     ],
   },
 ];

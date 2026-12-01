@@ -346,7 +346,7 @@ function resetAnswer(): string {
   return steps("Here is how to reset your progress:", [
     "Find the 'Reset progress' button at the bottom of the left menu, under the Coverage and Readiness bars.",
     "Tap it once — it turns into 'Click again to confirm reset'. You have 6 seconds.",
-    "Tap it again to confirm. This clears your sections, hours, practice, mocks, bites and flashcards for all four exams — it cannot be undone.",
+    "Tap it again to confirm. This clears your sections, hours, practice, mocks, bites and flashcards for all five exams — it cannot be undone.",
   ]);
 }
 
@@ -435,13 +435,15 @@ const INTENTS: Intent[] = [
     keywords: ["full mock", "full simulation", "full exam", "full test"],
     answer: (ctx) =>
       steps(
-        `Here is exactly how to take the full simulation (Rung 4 — ${ctx.exam === "cfa" ? "two 135-minute sessions of 25 questions, the full exam format" : ctx.exam === "cpa" ? "a full 4-hour section simulation, MCQs plus a task-based simulation" : ctx.exam === "cism" ? "the full question bank in one 4-hour sitting" : "the full question bank in one 3-hour sitting"}):`,
+        `Here is exactly how to take the full simulation (Rung 4 — ${ctx.exam === "cfa" ? "two 135-minute sessions of 25 questions, the full exam format" : ctx.exam === "cpa" ? "a full 4-hour section simulation, MCQs plus a task-based simulation" : ctx.exam === "cism" ? "the full question bank in one 4-hour sitting" : ctx.exam === "databricks" ? "the full question bank in one 2-hour sitting" : "the full question bank in one 3-hour sitting"}):`,
         [
           "Open 'Practice & mock' in the left menu.",
           "Find the full-simulation card at the bottom (Rung 4). It unlocks after you pass a timed mock (Rung 3).",
           "Tap 'Start full mock' and sit it in one go, at exam pace — this rehearses the format, the stamina and the break.",
           `Review every wrong answer afterwards. Score at or above the ${ctx.benchmarkName} and you are exam-day ready${ctx.bestFull > 0 ? `. Your best full simulation so far is ${ctx.bestFull}%.` : "."}`,
-          "Note: a literal 180-question sitting needs a training provider's question bank — this app's bank rehearses the format with the questions it has.",
+          ctx.exam === "cfa"
+            ? "Note: a literal 180-question sitting needs a training provider's question bank — this app's bank rehearses the format with the questions it has."
+            : "Note: this app's bank rehearses the format with the questions it has — the real exam's question count is in the exam guide.",
         ],
       ),
   },

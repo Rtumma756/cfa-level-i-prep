@@ -14,6 +14,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Governance (1–5) ----
   {
     id: 1,
+    hint: "Ask which Governance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -30,6 +31,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 2,
+    hint: "Think about business case — what does it tell you about the facts in this question?",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -46,6 +48,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 3,
+    hint: "Ask which Governance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -62,6 +65,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 4,
+    hint: "Think about policy — what does it tell you about the facts in this question?",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -78,6 +82,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 5,
+    hint: "Ask which Governance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -95,6 +100,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Risk Management (6–10) ----
   {
     id: 6,
+    hint: "Think about ALE — what does it tell you about the facts in this question?",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -106,6 +112,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 7,
+    hint: "Think about Value of a control — what does it tell you about the facts in this question?",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -122,6 +129,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 8,
+    hint: "Think about Insurance — what does it tell you about the facts in this question?",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -138,6 +146,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 9,
+    hint: "Ask which Risk idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -154,6 +163,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 10,
+    hint: "Think about risk below appetite — what does it tell you about the facts in this question?",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -171,6 +181,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Program (11–15) ----
   {
     id: 11,
+    hint: "Ask which Program idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "program",
     topicName: "Program",
     question:
@@ -187,6 +198,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 12,
+    hint: "Think about control's type — what does it tell you about the facts in this question?",
     topic: "program",
     topicName: "Program",
     question:
@@ -203,6 +215,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 13,
+    hint: "Think about Third-party risk — what does it tell you about the facts in this question?",
     topic: "program",
     topicName: "Program",
     question:
@@ -219,6 +232,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 14,
+    hint: "Ask which Program idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "program",
     topicName: "Program",
     question:
@@ -235,6 +249,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 15,
+    hint: "Think about how often a programme should be reviewed, and by whom.",
     topic: "program",
     topicName: "Program",
     question:
@@ -252,6 +267,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Incident Management (16–20) ----
   {
     id: 16,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -268,6 +284,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 17,
+    hint: "Ask which Incident idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -284,6 +301,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 18,
+    hint: "Ask which Incident idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -300,6 +318,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 19,
+    hint: "Ask which Incident idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -316,6 +335,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 20,
+    hint: "Ask which Incident idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -333,6 +353,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Governance (21–25) ----
   {
     id: 21,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -349,6 +370,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 22,
+    hint: "Ask which Governance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -365,6 +387,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 23,
+    hint: "Think about why an organisation picks a recognised framework instead of building its own — what does it get from that choice?",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -381,6 +404,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 24,
+    hint: "Ask which Governance idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -397,6 +421,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 25,
+    hint: "Think about Governance — what does it tell you about the facts in this question?",
     topic: "governance",
     topicName: "Governance",
     question:
@@ -414,6 +439,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Risk Management (26–30) ----
   {
     id: 26,
+    hint: "Think about SLE — what does it tell you about the facts in this question?",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -425,6 +451,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 27,
+    hint: "Ask which Risk idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -441,6 +468,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 28,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -457,6 +485,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 29,
+    hint: "Ask which Risk idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -473,6 +502,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 30,
+    hint: "Ask which Risk idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "risk",
     topicName: "Risk",
     question:
@@ -490,6 +520,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Program (31–35) ----
   {
     id: 31,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "program",
     topicName: "Program",
     question:
@@ -506,6 +537,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 32,
+    hint: "Think about how to pick between two controls that cover the same risk — what do you weigh besides how strong each one is?",
     topic: "program",
     topicName: "Program",
     question:
@@ -522,6 +554,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 33,
+    hint: "Ask which Program idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "program",
     topicName: "Program",
     question:
@@ -538,6 +571,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 34,
+    hint: "Ask which Program idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "program",
     topicName: "Program",
     question:
@@ -554,6 +588,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 35,
+    hint: "Ask which Program idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "program",
     topicName: "Program",
     question:
@@ -571,6 +606,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Incident Management (36–40) ----
   {
     id: 36,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -587,6 +623,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 37,
+    hint: "Re-read the question slowly and ask what idea it turns on, then pick.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -603,6 +640,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 38,
+    hint: "Ask which Incident idea this question is really about, then judge each option against that idea rather than against what sounds familiar.",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -619,6 +657,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 39,
+    hint: "Think about what a post-incident review is for — what has to change so the same failure does not repeat?",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -635,6 +674,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 40,
+    hint: "Think about RTO — what does it tell you about the facts in this question?",
     topic: "incident",
     topicName: "Incident",
     question:
@@ -658,6 +698,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Governance (41–45) ----
   {
     id: 41,
+    hint: "Start from the Governance principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "governance",
     topicName: "Governance",
     type: "free",
@@ -677,6 +718,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 42,
+    hint: "Build your answer from business case: name the principle, explain how it works, then apply it to the facts here.",
     topic: "governance",
     topicName: "Governance",
     type: "free",
@@ -696,6 +738,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 43,
+    hint: "Build your answer from policy: name the principle, explain how it works, then apply it to the facts here.",
     topic: "governance",
     topicName: "Governance",
     type: "free",
@@ -716,6 +759,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 44,
+    hint: "Build your answer from Governance: name the principle, explain how it works, then apply it to the facts here.",
     topic: "governance",
     topicName: "Governance",
     type: "free",
@@ -736,6 +780,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 45,
+    hint: "Start from the Governance principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "governance",
     topicName: "Governance",
     type: "free",
@@ -757,6 +802,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Risk Management (46–50) ----
   {
     id: 46,
+    hint: "Work it from SLE, one step at a time — show each step so the method is clear, then state the result.",
     topic: "risk",
     topicName: "Risk",
     type: "free",
@@ -777,6 +823,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 47,
+    hint: "Work it from Value of a control, one step at a time — show each step so the method is clear, then state the result.",
     topic: "risk",
     topicName: "Risk",
     type: "free",
@@ -797,6 +844,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 48,
+    hint: "Build your answer from vulnerability: name the principle, explain how it works, then apply it to the facts here.",
     topic: "risk",
     topicName: "Risk",
     type: "free",
@@ -817,6 +865,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 49,
+    hint: "Think about what the data is actually worth to the business — and what that says about how much protection it justifies.",
     topic: "risk",
     topicName: "Risk",
     type: "free",
@@ -837,6 +886,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 50,
+    hint: "Start from the Risk principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "risk",
     topicName: "Risk",
     type: "free",
@@ -858,6 +908,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Information Security Program (51–55) ----
   {
     id: 51,
+    hint: "Think about what '2,000 staff completed training' actually proves — activity, or a change in behaviour?",
     topic: "program",
     topicName: "Program",
     type: "free",
@@ -878,6 +929,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 52,
+    hint: "Build your answer from Blocking USB drives: name the principle, explain how it works, then apply it to the facts here.",
     topic: "program",
     topicName: "Program",
     type: "free",
@@ -898,6 +950,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 53,
+    hint: "Start from the Program principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "program",
     topicName: "Program",
     type: "free",
@@ -918,6 +971,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 54,
+    hint: "Build your answer from Security architecture: name the principle, explain how it works, then apply it to the facts here.",
     topic: "program",
     topicName: "Program",
     type: "free",
@@ -938,6 +992,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 55,
+    hint: "Start from the Program principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "program",
     topicName: "Program",
     type: "free",
@@ -959,6 +1014,7 @@ export const CISM_QUESTIONS: Question[] = [
   // ---- Incident Management (56–60) ----
   {
     id: 56,
+    hint: "Start from the Incident principle this scenario turns on, then work from the principle to the facts — name it, explain it, then apply it.",
     topic: "incident",
     topicName: "Incident",
     type: "free",
@@ -979,6 +1035,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 57,
+    hint: "Build your answer from RPO: name the principle, explain how it works, then apply it to the facts here.",
     topic: "incident",
     topicName: "Incident",
     type: "free",
@@ -999,6 +1056,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 58,
+    hint: "Build your answer from Chain of custody: name the principle, explain how it works, then apply it to the facts here.",
     topic: "incident",
     topicName: "Incident",
     type: "free",
@@ -1019,6 +1077,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 59,
+    hint: "Think about what turns an event into an incident, and an incident into a breach — apply that line to each case.",
     topic: "incident",
     topicName: "Incident",
     type: "free",
@@ -1039,6 +1098,7 @@ export const CISM_QUESTIONS: Question[] = [
   },
   {
     id: 60,
+    hint: "Think about what testing a plan actually proves — and what an untested plan leaves you guessing at when it matters.",
     topic: "incident",
     topicName: "Incident",
     type: "free",

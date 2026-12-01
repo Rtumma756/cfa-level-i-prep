@@ -20,8 +20,9 @@ import { CISSP_QUESTIONS, CISSP_FLASHCARDS } from "./cissp-questions";
 import { CISSP_BITES } from "./cissp-bites";
 import { CISSP_PROVIDERS, CISSP_PROVIDER_NOTE, CISSP_METHOD, CISSP_METHOD_INTRO } from "./cissp-training";
 import { DATABRICKS_SECTIONS, DATABRICKS_FACTS } from "./databricks";
-import { DATABRICKS_QUESTIONS } from "./databricks-questions";
-import { DATABRICKS_PROVIDERS, DATABRICKS_PROVIDER_NOTE, DATABRICKS_METHOD, DATABRICKS_METHOD_INTRO } from "./databricks-training";
+import { DATABRICKS_QUESTIONS, DATABRICKS_FLASHCARDS } from "./databricks-questions";
+import { DATABRICKS_BITES } from "./databricks-bites";
+import { DATABRICKS_PROVIDERS, DATABRICKS_PROVIDER_NOTE, DATABRICKS_METHOD, DATABRICKS_METHOD_INTRO, DATABRICKS_RESOURCES } from "./databricks-training";
 import { BITES, type Bite } from "./bites";
 import {
   CFA_PROVIDERS,
@@ -92,6 +93,9 @@ export interface ExamConfig {
   fullMockNote: string;
   fullMockSeconds: number;
   facts: SecurityFacts | null;
+  // Optional: verified official + community resource links, shown on the
+  // Study Plan view. Only exams with verified links set this.
+  resources?: { label: string; url: string; note: string; kind: "official" | "community" }[];
 }
 
 export const CFA_CONFIG: ExamConfig = {
@@ -353,8 +357,8 @@ export const DATABRICKS_CONFIG: ExamConfig = {
     "Databricks does not publish a passing score — it is set statistically and can change when questions change. This app's 70% mock target is a practice yardstick only; it is not an official figure.",
   sections: DATABRICKS_SECTIONS,
   questions: DATABRICKS_QUESTIONS,
-  flashcards: [],
-  bites: [],
+  flashcards: DATABRICKS_FLASHCARDS,
+  bites: DATABRICKS_BITES,
   tbs: [],
   providers: DATABRICKS_PROVIDERS,
   providerNote: DATABRICKS_PROVIDER_NOTE,
@@ -395,9 +399,10 @@ export const DATABRICKS_CONFIG: ExamConfig = {
   fullMockJourneyName: "Full simulation — 60-question format",
   fullMockJourneyDetail: "Full question bank in one 2-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 135 questions from this app's bank in one 2-hour sitting, mirroring the real exam's structure. The real exam is 60 scored MCQs in 120 minutes; this bank's free-text knowledge checks ride along and are self-scored.",
+    "A full-bank timed simulation: all 162 questions from this app's bank in one 2-hour sitting, mirroring the real exam's structure. The real exam is 60 scored MCQs in 120 minutes; this bank's free-text knowledge checks ride along and are self-scored.",
   fullMockSeconds: 7200,
   facts: DATABRICKS_FACTS,
+  resources: DATABRICKS_RESOURCES,
 };
 
 export const EXAMS: Record<ExamId, ExamConfig> = {
