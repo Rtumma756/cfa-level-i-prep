@@ -233,6 +233,12 @@ const MOCK_MIX: Record<ExamId, { mcq: number; free: number }> = {
   cissp: { mcq: 14, free: 6 },
 };
 
+// Hours display: up to 1 decimal, trailing ".0" trimmed — 2.5 shows as
+// 2.5, not 3. (UAT #14: Math.round logged hours up.)
+function fmtHours(n: number): string {
+  return n.toFixed(1).replace(/\.0$/, "");
+}
+
 function fmtClock(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -360,6 +366,9 @@ export default function Home() {
   const [activeBite, setActiveBite] = useState<string | null>(null);
   const [biteFlipped, setBiteFlipped] = useState(false);
   const [dailyQs, setDailyQs] = useState<Question[] | null>(null);
+  // Daily-quiz result once finished (#6): MCQ graded + written items
+  // self-scored, shown as a score summary with the streak.
+  const [dailyDone, setDailyDone] = useState<{ score: number; total: number; pct: number } | null>(null);
 
   // Practice state — bank answers are namespaced by exam ("cfa:1") so an
   // answer given on one track can never show up as answered on another.
@@ -385,6 +394,8 @@ export default function Home() {
   const [mockSeconds, setMockSeconds] = useState(0);
   const [mockDone, setMockDone] = useState<MockResult | null>(null);
   const [mockReview, setMockReview] = useState(false);
+  // Full-mock wrong-answer review: open by default after submit (#11).
+  const [fullReview, setFullReview] = useState(true);
   // Drill
   const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
   // Keep the drill section in sync with the exam. drillTopic is initialized
@@ -500,6 +511,31 @@ export default function Home() {
       }
     }
     return { score, attempted, entries };
+  }
+  // #5 — feed a finished set (drill / mixed / timed mock / full mock /
+  // daily quiz) into the bank record, so dashboard coverage, readiness
+  // and per-topic accuracy move when a set is completed, not only when
+  // a question is answered in the open bank list. Only attempted
+  // questions are recorded; a question already in the bank record has
+  // its verdict updated but is not counted twice. `seen` and
+  // `attemptsAnswered` are NOT touched here — the finish handlers
+  // already record those — so nothing is double-counted.
+  function bankOutcomePatch(
+    entries: { id: number; attempted: boolean; wrong: boolean }[],
+    picked: Record<string | number, number>
+  ): { practice: Record<string, boolean>; practiceSelected: Record<string, number>; practiceAnswered: number } {
+    const practice = { ...state.practice };
+    const practiceSelected = { ...(state.practiceSelected ?? {}) };
+    let practiceAnswered = state.practiceAnswered;
+    for (const e of entries) {
+      if (!e.attempted) continue;
+      const key = String(e.id);
+      if (practice[key] === undefined) practiceAnswered += 1;
+      practice[key] = !e.wrong;
+      const p = picked[e.id];
+      if (p !== undefined) practiceSelected[key] = p;
+    }
+    return { practice, practiceSelected, practiceAnswered };
   }
   const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
   const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
@@ -646,13 +682,13 @@ export default function Home() {
   // progress expects a clean start everywhere, not a stale track hiding
   // behind the picker.
   // "Start fresh" shares the reset button's two-step confirm (arm, then
-  // click again within 6 seconds) — one confirm path, used by the
+  // click again within 30 seconds) — one confirm path, used by the
   // sidebar button, the header button and the found-progress banner.
   function handleStartFresh() {
     if (!resetArmed) {
       setResetArmed(true);
       if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
-      resetTimerRef.current = window.setTimeout(() => setResetArmed(false), 6000);
+      resetTimerRef.current = window.setTimeout(() => setResetArmed(false), 30000);
       return;
     }
     resetProgress();
@@ -684,6 +720,7 @@ export default function Home() {
     setMockSeconds(0);
     setMockDone(null);
     setMockReview(false);
+    setFullReview(true);
     setDrillTopic(cfg.sections[0]?.id ?? "");
     setDrillQs(null);
     setDrillAllSeen(false);
@@ -707,6 +744,7 @@ export default function Home() {
     setActiveBite(null);
     setBiteFlipped(false);
     setDailyQs(null);
+    setDailyDone(null);
     setPracticeTopic("all");
     setHoursInput("");
     setView("dashboard");
@@ -731,12 +769,19 @@ export default function Home() {
   }
 
   // External mocks — scores from mock tests taken on a provider's own
-  // site (Kaplan Schweser, UWorld, AnalystPrep, ...). Logged here, they
-  // feed readiness the same way in-app mocks do, and are always labelled
-  // External so nobody mistakes them for an in-app result.
+  // site. Logged here, they feed readiness the same way in-app mocks
+  // do, and are always labelled External so nobody mistakes them for
+  // an in-app result. The provider list is per-exam: cfg.extProviders
+  // when set, else the exam's training providers. Databricks lists
+  // only verified mock sellers (Udemy, Whizlabs — verified by web
+  // search Dec 1, 2026; Tutorials Dojo showed no DE Professional
+  // offering and is not listed; Databricks Academy sells courses,
+  // not mocks).
   const [extProvider, setExtProvider] = useState("");
   const [extScore, setExtScore] = useState("");
   const [extDate, setExtDate] = useState("");
+  // Per-exam mock providers for the log form (#13).
+  const extProviderOptions = cfg.extProviders ?? cfg.providers.map((p) => p.name);
   const externalMocks = state.mockResults.filter((m) => m.kind === "external");
 
   function logExternalMock() {
@@ -745,7 +790,7 @@ export default function Home() {
       toast("Enter a score between 0 and 100 to log an external mock.");
       return;
     }
-    const provider = extProvider || cfg.providers[0]?.name || "Other";
+    const provider = extProvider || extProviderOptions[0] || "Other";
     const date = extDate || new Date().toISOString().slice(0, 10);
     const result: MockResult = { date, score: pct, total: 100, pct, kind: "external", provider };
     update({ mockResults: [...state.mockResults, result] });
@@ -778,6 +823,7 @@ export default function Home() {
     setActiveTopic(null);
     setActiveBite(null);
     setDailyQs(null);
+    setDailyDone(null);
     setPracticeTopic("all");
     setSelected({});
     setRevealed({});
@@ -788,6 +834,8 @@ export default function Home() {
     setMockQs(null);
     setMockAnswers({});
     setMockDone(null);
+    setMockReview(false);
+    setFullReview(true);
     setDrillQs(null);
     setDrillAllSeen(false);
     setDrillAnswers({});
@@ -1043,8 +1091,8 @@ export default function Home() {
           <button className="btn btn-primary btn-sm" onClick={() => { setActiveTopic(t.id); setView("guides"); }}>
             Open guide →
           </button>
-          <button className="btn btn-outline-primary btn-sm" onClick={() => { setPracticeTopic(t.id); setView("practice"); }}>
-            Practise {t.short} questions →
+          <button className="btn btn-outline-primary btn-sm" onClick={() => { startDrillFor(t.id); setView("practice"); }}>
+            Start {t.short} drill (5 questions) →
           </button>
           <button className="btn btn-outline-primary btn-sm" onClick={() => setView("bites")}>
             Bite-size lessons →
@@ -1152,8 +1200,9 @@ export default function Home() {
     const { score, attempted, entries } = scoreSet(mockQs, mockAnswers, "mock");
     const pct = Math.round((score / mockQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct, kind: "timed" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries) });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries), ...bankOutcomePatch(entries, mockAnswers) });
     setMockDone(result);
+    setMockReview(true);
     toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
   }
 
@@ -1198,6 +1247,7 @@ export default function Home() {
       drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } },
       attemptsAnswered: state.attemptsAnswered + attempted,
       seen: recordSeenMixed(state.seen ?? {}, entries),
+      ...bankOutcomePatch(entries, drillAnswers),
     });
     setDrillDone({ score, total: drillQs.length, pct });
     toast(pct >= DRILL_PASS ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.` : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`);
@@ -1226,7 +1276,7 @@ export default function Home() {
     const { score, attempted, entries } = scoreSet(mixedQs, mixedAnswers, "mixed");
     const pct = Math.round((score / mixedQs.length) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mixedQs.length, pct, kind: "mixed" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries) });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries), ...bankOutcomePatch(entries, mixedAnswers) });
     setMixedDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Mixed set: ${score}/${mixedQs.length} (${pct}%) — at or above the ${cfg.benchmarkName}. The timed mock is unlocked.` : `Mixed set: ${score}/${mixedQs.length} (${pct}%). Review the wrong answers, then try again.`);
   }
@@ -1252,6 +1302,7 @@ export default function Home() {
       setFullSession(1);
       setFullSeconds(25 * 90);
       setFullDone(null);
+      setFullReview(true);
       fullSubmittedRef.current = false;
       toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
     } else if (exam === "cpa") {
@@ -1312,8 +1363,9 @@ export default function Home() {
     }
     const pct = Math.round((score / total) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
-    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries) });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries), ...bankOutcomePatch(fullScore.entries, fullAnswers) });
     setFullDone(result);
+    setFullReview(true);
     toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
   }
 
@@ -1482,6 +1534,8 @@ export default function Home() {
     return !s || s.nextDue <= Date.now();
   });
   const activeBiteObj = biteList.find((b) => b.id === activeBite) ?? null;
+  // #22 — position of the open bite in the exam's bite order.
+  const biteIdx = activeBiteObj ? biteList.findIndex((b) => b.id === activeBiteObj.id) : -1;
 
   function completeBite(biteId: string) {
     const prev = state.bitesDone[biteId];
@@ -1499,11 +1553,44 @@ export default function Home() {
     // Same 3 MCQ + 2 free-text mix as drills, drawn from the whole bank.
     const { picked: qs, allSeen } = pickMixed(cfg.questions, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("quiz:");
+    // A new quiz is a clean slate: last quiz's answers must never leak
+    // into it (same question ids can be drawn again).
+    setQuizSelected({});
+    setQuizRevealed({});
+    setDailyDone(null);
     setDailyQs(qs);
     toast(
       allSeen
         ? "Daily 5-minute quiz — 5 questions, untimed. You have seen the whole bank, so this reviews your weakest first."
         : "Daily 5-minute quiz — 5 questions, untimed. Five minutes a day beats a weekly cram."
+    );
+  }
+
+  // #6 — finish the daily quiz: score summary (MCQ graded, written
+  // items self-scored with the same nudge/gate as drills), feed the
+  // outcomes into the bank record like any other set, and update the
+  // streak. MCQ answers already counted toward attemptsAnswered when
+  // given (answerQuiz), so only the written attempts are added here.
+  function finishDailyQuiz() {
+    if (!dailyQs || dailyDone) return;
+    const qa: Record<number, number> = {};
+    for (const q of dailyQs) {
+      const v = quizSelected[`quiz:${exam}:${q.id}`];
+      if (v !== undefined) qa[q.id] = v;
+    }
+    const { score, attempted, entries } = scoreSet(dailyQs, qa, "practice", true);
+    const pct = Math.round((score / dailyQs.length) * 100);
+    const freeAttemptedCount = dailyQs.filter((q) => isFreeQ(q) && freeAttempted("practice", q, true)).length;
+    update({
+      ...bankOutcomePatch(entries, qa),
+      attemptsAnswered: state.attemptsAnswered + freeAttemptedCount,
+      seen: recordSeenMixed(state.seen ?? {}, entries),
+    });
+    setDailyDone({ score, total: dailyQs.length, pct });
+    toast(
+      pct >= 70
+        ? `Daily quiz: ${score}/${dailyQs.length} (${pct}%) — nice work. Your streak is alive for today.`
+        : `Daily quiz: ${score}/${dailyQs.length} (${pct}%). Review the explanations, then try tomorrow's quiz.`
     );
   }
 
@@ -1515,7 +1602,7 @@ export default function Home() {
     }
     update({ hoursLogged: state.hoursLogged + n });
     setHoursInput("");
-    toast(`Logged ${n} study hours — ${Math.round(state.hoursLogged + n)} of ${cfg.targetHoursLabel} so far. Keep going.`);
+    toast(`Logged ${n} study hours — ${fmtHours(state.hoursLogged + n)} of ${cfg.targetHoursLabel} so far. Keep going.`);
   }
 
   function markTopicDone(tid: string) {
@@ -1657,13 +1744,16 @@ export default function Home() {
     nextActions.push(`Work on your weakest ${cfg.sectionLabel.toLowerCase()}: ${weakestTopics[0].t.name} (readiness ${weakestTopics[0].r}%). Read its guide, then try its practice questions.`);
   if (dueBites.length > 0) nextActions.push(`Review ${dueBites.length} bite-size lesson${dueBites.length === 1 ? "" : "s"} due for spaced review.`);
   if (state.hoursLogged < TARGET_HOURS)
-    nextActions.push(`Log more study hours — you are at ${Math.round(state.hoursLogged)} of ${cfg.targetHoursLabel}. Even 30 focused minutes a day adds up.`);
+    nextActions.push(`Log more study hours — you are at ${fmtHours(state.hoursLogged)} of ${cfg.targetHoursLabel}. Even 30 focused minutes a day adds up.`);
   if (state.mockResults.length === 0) nextActions.push("Take your first timed mock — 20 questions at exam pace — to find your real weak spots.");
   else if (bestAnyMock < MOCK_BENCHMARK) nextActions.push(`Your best mock is ${bestAnyMock}% against the ${cfg.benchmarkName} — review the wrong answers and drill those ${cfg.sectionsLabel}.`);
   if (dueCards.length > 0) nextActions.push(`Review ${dueCards.length} flashcard${dueCards.length === 1 ? "" : "s"} due now.`);
   if (nextActions.length === 0) nextActions.push("You are in great shape — keep the mocks going and do a final spaced review the week before the exam.");
 
   const activeTopicObj = cfg.sections.find((t) => t.id === activeTopic) ?? null;
+  // #22 — position of the open guide in the exam's section order, for
+  // Previous / Next navigation at the bottom of the guide.
+  const guideIdx = activeTopicObj ? cfg.sections.findIndex((s) => s.id === activeTopicObj.id) : -1;
 
   // When a guide opens, bring it into view: the panel renders below the
   // table, so on a phone it otherwise opened off-screen and looked dead.
@@ -1683,6 +1773,12 @@ export default function Home() {
   useEffect(() => {
     if (view === "practice" && biteReturn) drillRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [view, biteReturn]);
+  // Same for a drill started from a guide or the dashboard (#9): the
+  // drill card sits below the ladder, so bring it into view.
+  useEffect(() => {
+    if (view === "practice" && drillQs) drillRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drillQs]);
 
   function donut(pct: number, size = 140) {
     const r = 58;
@@ -1889,6 +1985,110 @@ export default function Home() {
     );
   }
 
+
+  // #11 — wrong-answer review for a finished timed mock / full mock:
+  // every question answered wrong (or not answered), with the question,
+  // your answer, the correct answer and the explanation. Free-text
+  // items show your written text, the model answer and your self-score
+  // — never "Correct answer: undefined" (free items have no option
+  // list, so q.options[q.answer] is never read for them).
+  function renderWrongReview(qs: Question[], answers: Record<string | number, number>, mode: string, quiz?: boolean) {
+    const wrong = qs.filter((q) => {
+      if (isFreeQ(q)) return !freeCorrect(mode, q, quiz);
+      return answers[q.id] !== q.answer;
+    });
+    if (wrong.length === 0)
+      return <p className="text-success mb-0">A perfect run — every answer correct.</p>;
+    return (
+      <>
+        {wrong.map((q) => {
+          if (isFreeQ(q)) {
+            const e = freeEntry(mode, q.id, quiz);
+            const pts = freePoints(q);
+            const score = freeScore(mode, q, quiz);
+            const covered = pts.filter((_, i) => e.covered[i]).length;
+            return (
+              <div key={q.id} className="border rounded p-3 mb-2">
+                <p className="mb-1"><strong>Syllabus: {syllabusTopicName(q)}:</strong> {q.question}</p>
+                <p className="mb-1">Your answer: {e.text.trim() ? e.text : "No answer written — counts as 0."}</p>
+                <p className="mb-1">Model answer: {modelAnswerOf(q)}</p>
+                <p className="mb-1 small">
+                  You covered {covered} of {pts.length} key points
+                  {score !== null ? <> — <strong>{score}%</strong></> : " — not self-scored, so it counted as 0"}.
+                </p>
+                {q.explanation && <p className="mb-0 small"><strong>Explanation:</strong> {q.explanation}</p>}
+              </div>
+            );
+          }
+          return (
+            <div key={q.id} className="border rounded p-3 mb-2">
+              <p className="mb-1"><strong>Syllabus: {syllabusTopicName(q)}:</strong> {q.question}</p>
+              <p className="mb-1 text-danger">Your answer: {answers[q.id] !== undefined ? q.options[answers[q.id]] : "No answer"}</p>
+              <p className="mb-1 text-success">Correct answer: {q.options[q.answer]}</p>
+              <p className="mb-0 small">{q.explanation}</p>
+            </div>
+          );
+        })}
+      </>
+    );
+  }
+
+  // #6 — the daily quiz card, shared by the Bite-size, Dashboard and
+  // Practice & mock views: 3 MCQ + 2 free, a finish button gated the
+  // same way as drills (all answered, written items self-scored), and
+  // a score summary with the streak once finished.
+  function renderDailyQuiz() {
+    if (!dailyQs) return null;
+    const qa: Record<number, number> = {};
+    for (const q of dailyQs) {
+      const v = quizSelected[`quiz:${exam}:${q.id}`];
+      if (v !== undefined) qa[q.id] = v;
+    }
+    const quizScore = scoreSet(dailyQs, qa, "practice", true);
+    const quizUnscored = unscoredFreeCount(dailyQs, "practice", true);
+    return (
+      <div className="card p-3 mb-3 border-primary">
+        <div className="d-flex justify-content-between align-items-center">
+          <h3 className="h5 mb-0">Daily 5-minute quiz</h3>
+          <button className="btn btn-sm btn-outline-secondary" onClick={() => { setDailyQs(null); setDailyDone(null); }}>Close ✕</button>
+        </div>
+        <p className="small text-muted">Five questions, drawn at random. Answer them from memory — the effort of recalling is what makes it stick.</p>
+        {dailyQs.map((q, qi) =>
+          questionCard(q, qi, {
+            mode: "practice",
+            answers: quizSelected,
+            quiz: true,
+            onAnswer: (qid, oi) => answerQuiz(qid, oi),
+          })
+        )}
+        {!dailyDone && (
+          <div className="d-flex flex-wrap gap-2">
+            <button
+              className="btn btn-success"
+              onClick={finishDailyQuiz}
+              disabled={quizScore.attempted < dailyQs.length || quizUnscored > 0}
+            >
+              Finish daily quiz ({quizScore.attempted}/{dailyQs.length} answered{quizUnscored > 0 ? ` · ${quizUnscored} written answer${quizUnscored === 1 ? "" : "s"} still to self-score` : ""})
+            </button>
+            <button className="btn btn-outline-primary btn-sm" onClick={startDailyQuiz}>↻ New daily quiz</button>
+          </div>
+        )}
+        {dailyDone && (
+          <div className="alert alert-info mt-3 mb-0">
+            Daily quiz: {dailyDone.score}/{dailyDone.total} ({dailyDone.pct}%) —{" "}
+            {dailyDone.pct >= 70
+              ? "at or above the 70% mark. Well done."
+              : "below the 70% mark — review the explanations above and try again tomorrow."}
+            {state.streakCount > 0 && <> 🔥 Your streak is {state.streakCount} day{state.streakCount === 1 ? "" : "s"} — a quiz a day keeps it alive.</>}
+            <div className="mt-2">
+              <button className="btn btn-outline-primary btn-sm" onClick={startDailyQuiz}>↻ New daily quiz</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // ---- Genie helper context: the app's own live data, rebuilt on every
   // render so Genie's answers always use the current numbers. Nothing
   // here is invented — every figure comes from the state above.
@@ -2049,7 +2249,7 @@ export default function Home() {
               {resetArmed ? "Click again to confirm reset" : "Start fresh — reset progress"}
             </button>
             {resetArmed && (
-              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams.</p>
+              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams. Confirm within 30 seconds — after that, tap Start fresh again.</p>
             )}
           </div>
         </aside>
@@ -2075,7 +2275,7 @@ export default function Home() {
                 </button>
               </div>
               {resetArmed && (
-                <p className="small text-danger mt-2 mb-0">Start fresh clears your sections, hours, practice, mocks, bites and flashcards for all five exams.</p>
+                <p className="small text-danger mt-2 mb-0">Start fresh clears your sections, hours, practice, mocks, bites and flashcards for all five exams. Confirm within 30 seconds.</p>
               )}
             </div>
           )}
@@ -2149,6 +2349,7 @@ export default function Home() {
                     {donut(coveragePct, 170)}
                     <p className="small text-muted mb-0 mt-2">
                       {takenDoneCount} of {takenSectionIds.length} {cfg.sectionsLabel} guides complete · {practiceTotal} bank questions answered
+                      {exam === "cpa" && <> — you take 4 sections (3 Core + 1 Discipline); the bank covers all 6 sections so any Discipline can be chosen.</>}
                     </p>
                   </div>
                 </div>
@@ -2161,7 +2362,7 @@ export default function Home() {
                     <p className="mt-2 mb-3">{verdict.text}</p>
                     <div className="row g-2 text-center">
                       <div className="col-4">
-                        <div className="fw-bold fs-5">{Math.round(state.hoursLogged)} / {cfg.targetHoursLabel}</div>
+                        <div className="fw-bold fs-5">{fmtHours(state.hoursLogged)} / {cfg.targetHoursLabel}</div>
                         <small className="text-muted">study hours</small>
                       </div>
                       <div className="col-4">
@@ -2228,6 +2429,19 @@ export default function Home() {
                   </button>
                 </div>
               </div>
+
+              {/* #6 — daily quiz entry point on the Dashboard too, not just Bites */}
+              <div className="card p-3 mt-3">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <button className="btn btn-primary btn-sm" onClick={startDailyQuiz}>
+                    ▶ Daily 5-minute quiz
+                  </button>
+                  <span className="small text-muted">
+                    5 questions · untimed · every day — finishing it updates your streak{state.streakCount > 0 ? ` (🔥 ${state.streakCount}-day streak)` : ""}.
+                  </span>
+                </div>
+              </div>
+              {renderDailyQuiz()}
             </div>
           )}
 
@@ -2355,7 +2569,7 @@ export default function Home() {
                 <div className="progress progress-tall mt-3" role="progressbar" aria-valuenow={Math.round(hoursFrac * 100)} aria-valuemin={0} aria-valuemax={100}>
                   <div className="progress-bar" style={{ width: `${Math.round(hoursFrac * 100)}%` }} />
                 </div>
-                <small className="text-muted">{Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
+                <small className="text-muted">{fmtHours(state.hoursLogged)} of {cfg.targetHoursLabel} hours ({Math.round(hoursFrac * 100)}%)</small>
                 {state.streakCount > 0 && <div className="small mt-2">🔥 {state.streakCount}-day streak. A 5-minute quiz keeps it alive.</div>}
               </div>
               {cfg.resources && cfg.resources.length > 0 && (
@@ -2539,6 +2753,9 @@ export default function Home() {
                   </div>
                   <div className="col-md-3">
                     <div className="small text-muted">{filteredTopics.length} of {cfg.sections.length} {cfg.guideLabel.toLowerCase()} · {topicsDoneCount} complete</div>
+                    {exam === "cpa" && (
+                      <div className="small text-muted mt-1">The bank covers 6 sections (3 Core + 3 Disciplines) so any Discipline can be chosen — but you take 4 on exam day: the 3 Core sections plus the one Discipline you choose.</div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2669,9 +2886,9 @@ export default function Home() {
                     )}
                     <button
                       className="btn btn-outline-primary"
-                      onClick={() => { setPracticeTopic(activeTopicObj.id); setView("practice"); }}
+                      onClick={() => { startDrillFor(activeTopicObj.id); setView("practice"); }}
                     >
-                      Practise {activeTopicObj.short} questions →
+                      Start {activeTopicObj.short} drill (5 questions) →
                     </button>
                     <button
                       className="btn btn-outline-secondary"
@@ -2690,6 +2907,25 @@ export default function Home() {
                     ) : (
                       <p className="text-muted mb-0">No practice questions answered yet for this {cfg.sectionLabel.toLowerCase()}.</p>
                     )}
+                  </div>
+                  <div className="d-flex flex-wrap justify-content-between gap-2 mt-4 pt-3 border-top no-print">
+                    <button
+                      className="btn btn-outline-primary btn-sm"
+                      disabled={guideIdx <= 0}
+                      onClick={() => setActiveTopic(cfg.sections[guideIdx - 1].id)}
+                    >
+                      ← Previous guide
+                    </button>
+                    <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTopic(null)}>
+                      Close ✕
+                    </button>
+                    <button
+                      className="btn btn-primary btn-sm"
+                      disabled={guideIdx < 0 || guideIdx >= cfg.sections.length - 1}
+                      onClick={() => setActiveTopic(cfg.sections[guideIdx + 1].id)}
+                    >
+                      Next guide →
+                    </button>
                   </div>
                 </div>
               )}
@@ -2727,24 +2963,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {dailyQs && (
-                <div className="card p-3 mb-3 border-primary">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <h3 className="h5 mb-0">Daily 5-minute quiz</h3>
-                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setDailyQs(null)}>Close ✕</button>
-                  </div>
-                  <p className="small text-muted">Five questions, drawn at random. Answer them from memory — the effort of recalling is what makes it stick.</p>
-                  {dailyQs.map((q, qi) =>
-                    questionCard(q, qi, {
-                      mode: "practice",
-                      answers: quizSelected,
-                      quiz: true,
-                      onAnswer: (qid, oi) => answerQuiz(qid, oi),
-                    })
-                  )}
-                  <button className="btn btn-outline-primary btn-sm" onClick={startDailyQuiz}>↻ New daily quiz</button>
-                </div>
-              )}
+              {renderDailyQuiz()}
 
               {activeBiteObj ? (
                 <div className="card p-4 mb-3">
@@ -2789,6 +3008,25 @@ export default function Home() {
                     4 · Review — after completing a bite, it comes back for spaced review at 1 day, 3 days, 7 days, then 14 days.
                     {state.bitesDone[activeBiteObj.id] ? ` You have reviewed this bite ${state.bitesDone[activeBiteObj.id].reviews} time${state.bitesDone[activeBiteObj.id].reviews === 1 ? "" : "s"}.` : ""}
                   </p>
+                  <div className="d-flex flex-wrap justify-content-between gap-2 mt-4 pt-3 border-top no-print">
+                    <button
+                      className="btn btn-outline-primary btn-sm"
+                      disabled={biteIdx <= 0}
+                      onClick={() => { setActiveBite(biteList[biteIdx - 1].id); setBiteFlipped(false); }}
+                    >
+                      ← Previous bite
+                    </button>
+                    <button className="btn btn-outline-secondary btn-sm" onClick={() => { setActiveBite(null); setBiteFlipped(false); }}>
+                      Close ✕
+                    </button>
+                    <button
+                      className="btn btn-primary btn-sm"
+                      disabled={biteIdx < 0 || biteIdx >= biteList.length - 1}
+                      onClick={() => { setActiveBite(biteList[biteIdx + 1].id); setBiteFlipped(false); }}
+                    >
+                      Next bite →
+                    </button>
+                  </div>
                 </div>
               ) : null}
 
@@ -2835,6 +3073,19 @@ export default function Home() {
           {/* ============ PRACTICE ============ */}
           {view === "practice" && (
             <div>
+              {/* #6 — daily quiz entry point on the Practice & mock page too */}
+              <div className="card p-3 mb-3">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <button className="btn btn-primary btn-sm" onClick={startDailyQuiz}>
+                    ▶ Daily 5-minute quiz
+                  </button>
+                  <span className="small text-muted">
+                    5 questions · untimed · every day — finishing it updates your streak{state.streakCount > 0 ? ` (🔥 ${state.streakCount}-day streak)` : ""}.
+                  </span>
+                </div>
+              </div>
+              {renderDailyQuiz()}
+
               {/* Ladder */}
               <div className="card p-3 mb-3">
                 <h3 className="h5 mb-1">Progressive test ladder</h3>
@@ -2894,6 +3145,9 @@ export default function Home() {
                         </option>
                       ))}
                     </select>
+                    {exam === "cpa" && (
+                      <small className="text-muted d-block mt-1">Drills cover all 6 sections; you take 4 on exam day (3 Core + your Discipline).</small>
+                    )}
                   </div>
                   <div className="col-md-3">
                     <button className="btn btn-primary w-100" onClick={startDrill}>▶ Start drill</button>
@@ -2901,6 +3155,12 @@ export default function Home() {
                 </div>
                 {drillQs && (
                   <div className="mt-3">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                      <span className="small text-muted">Drill in progress — only these 5 questions are shown; the full question bank below is hidden until you exit the drill.</span>
+                      <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setDrillQs(null); setDrillDone(null); }}>
+                        ✕ Exit drill
+                      </button>
+                    </div>
                     {drillAllSeen && (
                       <div className="alert alert-warning py-2">
                         All questions in this section seen — reviewing weakest first.
@@ -2947,6 +3207,12 @@ export default function Home() {
                 </div>
                 {mixedQs && (
                   <div className="mt-3">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                      <span className="small text-muted">Mixed set in progress — only these 20 questions are shown; the full question bank below is hidden until you exit the set.</span>
+                      <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setMixedQs(null); setMixedDone(null); }}>
+                        ✕ Exit mixed set
+                      </button>
+                    </div>
                     {mixedQs.map((q, qi) =>
                       questionCard(q, qi, {
                         mode: "mixed",
@@ -3056,19 +3322,7 @@ export default function Home() {
                     )}
                     {mockReview && mockQs && (
                       <div className="mt-3">
-                        {mockQs
-                          .filter((q) => !isFreeQ(q) && mockAnswers[q.id] !== q.answer)
-                          .map((q) => (
-                            <div key={q.id} className="border rounded p-3 mb-2">
-                              <p className="mb-1"><strong>Syllabus: {syllabusTopicName(q)}:</strong> {q.question}</p>
-                              <p className="mb-1 text-danger">Your answer: {mockAnswers[q.id] !== undefined ? q.options[mockAnswers[q.id]] : "No answer"}</p>
-                              <p className="mb-1 text-success">Correct answer: {q.options[q.answer]}</p>
-                              <p className="mb-0 small">{q.explanation}</p>
-                            </div>
-                          ))}
-                        {mockQs.filter((q) => !isFreeQ(q) && mockAnswers[q.id] !== q.answer).length === 0 && (
-                          <p className="text-success mb-0">A perfect mock — every multiple-choice answer correct.</p>
-                        )}
+                        {renderWrongReview(mockQs, mockAnswers, "mock")}
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
@@ -3171,6 +3425,35 @@ export default function Home() {
                     </div>
                   </div>
                 )}
+                {fullDone && fullQs && (
+                  <div className="card p-3 mt-3">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h4 className="h6 mb-0">Wrong answers — review</h4>
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setFullReview((r) => !r)}>
+                        {fullReview ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                    {fullReview && (
+                      <div className="mt-3">
+                        {renderWrongReview(exam === "cfa" ? fullQs.slice(0, CFA_FULL_MOCK_SIZE) : fullQs, fullAnswers, "full")}
+                        {exam === "cpa" && (() => {
+                          const tbs = cfg.tbs.find((t) => t.section === fullSection);
+                          if (!tbs) return null;
+                          const wrongParts = tbs.parts.map((p, i) => ({ p, i })).filter(({ p, i }) => fullAnswers[`tbs-${tbs.id}-${i}`] !== p.answer);
+                          if (wrongParts.length === 0) return null;
+                          return wrongParts.map(({ p, i }) => (
+                            <div key={`tbs-${i}`} className="border rounded p-3 mb-2">
+                              <p className="mb-1"><strong>Task-based simulation — Part {i + 1}:</strong> {p.q}</p>
+                              <p className="mb-1 text-danger">Your answer: {fullAnswers[`tbs-${tbs.id}-${i}`] !== undefined ? p.options[fullAnswers[`tbs-${tbs.id}-${i}`]] : "No answer"}</p>
+                              <p className="mb-1 text-success">Correct answer: {p.options[p.answer]}</p>
+                              <p className="mb-0 small">{p.explanation}</p>
+                            </div>
+                          ));
+                        })()}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {fullDone && fullQs && fullQs.some((q) => isFreeQ(q)) && (
                   <div className="card p-3 mt-3">
                     <h4 className="h6">Your written answers</h4>
@@ -3190,14 +3473,14 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <h3 className="h5 mb-1">External mocks — taken on a provider's site</h3>
                 <p className="small text-muted mb-3">
-                  Mock tests from Kaplan Schweser, UWorld, AnalystPrep and the other providers on the Training sites page count here too. Log the score you got on their site — external mocks feed your readiness the same way in-app mocks do, and they are always labelled External.
+                  Mock tests taken on a provider's own site count here too — log the score you got on their site. External mocks feed your readiness the same way in-app mocks do, and they are always labelled External.
                 </p>
                 <div className="row g-2 align-items-end">
                   <div className="col-md-4">
                     <label className="form-label" htmlFor="ext-provider">Provider / site</label>
-                    <select id="ext-provider" className="form-select" value={extProvider || cfg.providers[0]?.name || "Other"} onChange={(e) => setExtProvider(e.target.value)}>
-                      {cfg.providers.map((pr) => (
-                        <option key={pr.name} value={pr.name}>{pr.name}</option>
+                    <select id="ext-provider" className="form-select" value={extProvider || extProviderOptions[0] || "Other"} onChange={(e) => setExtProvider(e.target.value)}>
+                      {extProviderOptions.map((name) => (
+                        <option key={name} value={name}>{name}</option>
                       ))}
                       <option value="Other">Other</option>
                     </select>
@@ -3339,12 +3622,29 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              {practiceList.map((q, qi) =>
-                questionCard(q, qi, {
-                  mode: "practice",
-                  answers: selected,
-                  onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
-                })
+              {(drillQs || mixedQs) ? (
+                <details className="card p-3 mb-3">
+                  <summary style={{ cursor: "pointer" }}>
+                    <strong>Full question bank ({cfg.questions.length} questions)</strong> — hidden while the {drillQs ? "drill" : "mixed set"} runs. Click to open it anyway.
+                  </summary>
+                  <div className="mt-3">
+                    {practiceList.map((q, qi) =>
+                      questionCard(q, qi, {
+                        mode: "practice",
+                        answers: selected,
+                        onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
+                      })
+                    )}
+                  </div>
+                </details>
+              ) : (
+                practiceList.map((q, qi) =>
+                  questionCard(q, qi, {
+                    mode: "practice",
+                    answers: selected,
+                    onAnswer: (qid, oi) => answerPractice(qid, oi, cfg.questions.find((x) => x.id === qid)?.answer === oi),
+                  })
+                )
               )}
             </div>
           )}
@@ -3459,7 +3759,7 @@ export default function Home() {
                     <h3 className="h6">How the score is built (0–100)</h3>
                     <ul className="mb-0 small">
                       <li>{cfg.sectionLabel} coverage: {takenDoneCount}/{takenSectionIds.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
-                      <li>Hours studied: {Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
+                      <li>Hours studied: {fmtHours(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
                       <li>Bank practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
                       <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{bestExternal > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
@@ -3470,6 +3770,9 @@ export default function Home() {
                   <div className="card p-3 mb-3">
                     <h3 className="h5">Per-{cfg.sectionLabel.toLowerCase()} readiness</h3>
                     <p className="small text-muted">50 points for completing the guide, 50 for practice accuracy on that {cfg.sectionLabel.toLowerCase()}.</p>
+                    {exam === "cpa" && (
+                      <p className="small text-muted">All 6 sections are listed because the bank covers every Discipline — you take 4: the 3 Core sections plus your chosen Discipline.</p>
+                    )}
                     {cfg.sections.map((t) => {
                       const r = topicReadiness(t.id);
                       return (

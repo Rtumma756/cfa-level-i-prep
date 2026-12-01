@@ -249,6 +249,7 @@ export default function VoiceInput({
           disabled={disabled}
           aria-pressed={listening}
           aria-label={listening ? "Stop voice input" : "Speak your answer"}
+          title={disabled ? "Voice answering is closed for this question — it is already answered." : "Speak your answer"}
         >
           {listening ? "■ Stop" : "🎙️ Speak answer"}
         </button>

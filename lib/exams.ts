@@ -92,6 +92,11 @@ export interface ExamConfig {
   fullMockJourneyDetail: string;
   fullMockNote: string;
   fullMockSeconds: number;
+  extProviders?: string[];
+  // Providers that actually sell timed mocks for this exam, offered in
+  // the external-mock log form. Defaults to the training providers when
+  // unset (CFA/CPA/CISM/CISSP). Databricks is set explicitly: its
+  // training list is courses and docs, not mock sellers.
   facts: SecurityFacts | null;
   // Optional: verified official + community resource links, shown on the
   // Study Plan view. Only exams with verified links set this.
@@ -151,10 +156,10 @@ export const CFA_CONFIG: ExamConfig = {
   guideAlertNote: "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel.",
   fullMockName: "Full mock",
   fullMockDetail: "2 sessions × 25 questions",
-  fullMockJourneyName: "Full mock — 180-question format",
+  fullMockJourneyName: "Full mock — 50-question rehearsal (2 sessions × 25)",
   fullMockJourneyDetail: "Two 135-minute sessions, as on exam day (this app's question bank)",
   fullMockNote:
-    "Two sessions of 25 questions at the real 90-second pace — the full exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break.",
+    "Two sessions of 25 questions at the real 90-second pace — a 50-question rehearsal of the 180-question exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break.",
   fullMockSeconds: 2250,
   facts: null,
 };
@@ -168,7 +173,7 @@ export const CPA_CONFIG: ExamConfig = {
   targetHours: 400,
   targetHoursLabel: "~350–450",
   mockBenchmark: 75,
-  benchmarkName: "75 passing score",
+  benchmarkName: "75% practice target",
   syllabusLabel: "AICPA Blueprint",
   benchmarkNote:
     "The passing score is 75 on a 0–99 scale — a scaled score, not a percentage of correct answers. This app's mock target of 75% correct is a practice yardstick only; it is not the same as the scaled passing score.",
@@ -272,11 +277,11 @@ export const CISM_CONFIG: ExamConfig = {
   formulaPlaceholder: "e.g. ALE, risk treatment, RACI…",
   guideAlertNote: "ISACA can change them — confirm every date and fee at isaca.org before you pay or book.",
   fullMockName: "Full simulation",
-  fullMockDetail: "Full question bank · 4 hours, timed",
-  fullMockJourneyName: "Full simulation — 150-question format",
+  fullMockDetail: "All 60 bank questions · 4 hours, timed — the real exam is 150 questions in 4 hours",
+  fullMockJourneyName: "Full simulation — 60-question bank rehearsal",
   fullMockJourneyDetail: "Full question bank in one 4-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 60 questions from this app's bank in one 4-hour sitting, mirroring the real exam's structure. A literal 150-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the pace.",
+    "A full-bank timed simulation: all 60 questions from this app's bank in one 4-hour sitting — a rehearsal of the real exam's 150-question, 4-hour structure, at the same pace. A literal 150-question mock needs a training provider's question bank.",
   fullMockSeconds: 14400,
   facts: CISM_FACTS,
 };
@@ -333,11 +338,11 @@ export const CISSP_CONFIG: ExamConfig = {
   formulaPlaceholder: "e.g. Bell-LaPadula, Kerberos, OSI…",
   guideAlertNote: "ISC2 can change them — confirm every date and fee at isc2.org before you pay or book. A new outline takes effect Apr 15, 2027 — check it if you book after that date.",
   fullMockName: "Full simulation",
-  fullMockDetail: "Full question bank · 3 hours, timed",
-  fullMockJourneyName: "Full simulation — CAT format",
+  fullMockDetail: "All 120 bank questions · 3 hours, timed — the real exam is a 100–150-item adaptive (CAT) sitting of up to 3 hours",
+  fullMockJourneyName: "Full simulation — 120-question bank rehearsal",
   fullMockJourneyDetail: "Full question bank in one 3-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 120 questions from this app's bank in one 3-hour sitting, mirroring the real exam's structure. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine; this rehearses the format, the stamina, and the pace.",
+    "A full-bank timed simulation: all 120 questions from this app's bank in one 3-hour sitting — a rehearsal of the real exam's adaptive (CAT) structure, at the same pace. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine.",
   fullMockSeconds: 10800,
   facts: CISSP_FACTS,
 };
@@ -395,14 +400,15 @@ export const DATABRICKS_CONFIG: ExamConfig = {
   formulaPlaceholder: "e.g. SCD Type 2, watermark, Liquid Clustering…",
   guideAlertNote: "Databricks can change them — confirm every date and fee at databricks.com before you pay or book. Check the exam guide again two weeks before your exam date.",
   fullMockName: "Full simulation",
-  fullMockDetail: "Full question bank · 2 hours, timed",
-  fullMockJourneyName: "Full simulation — 60-question format",
+  fullMockDetail: "All 162 bank questions · 2 hours, timed — the real exam is 60 scored MCQs in 120 minutes",
+  fullMockJourneyName: "Full-bank simulation — 162 questions in 2 hours",
   fullMockJourneyDetail: "Full question bank in one 2-hour sitting, as on exam day",
   fullMockNote:
-    "A full-bank timed simulation: all 162 questions from this app's bank in one 2-hour sitting, mirroring the real exam's structure. The real exam is 60 scored MCQs in 120 minutes; this bank's free-text knowledge checks ride along and are self-scored.",
+    "A full-bank timed simulation: all 162 questions from this app's bank in one 2-hour sitting — 2.7× the real exam's 60 scored MCQs in the same 120 minutes, and it includes 45 free-text knowledge checks the real MCQ-only exam does not have. It rehearses stamina and coverage, not exam pace.",
   fullMockSeconds: 7200,
   facts: DATABRICKS_FACTS,
   resources: DATABRICKS_RESOURCES,
+  extProviders: ["Udemy", "Whizlabs"],
 };
 
 export const EXAMS: Record<ExamId, ExamConfig> = {

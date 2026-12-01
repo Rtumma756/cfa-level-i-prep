@@ -1151,7 +1151,7 @@ export const CPA_QUESTIONS: Question[] = [
   // ---- FAR free-text (166–170) ----
   {
     id: 166,
-    hint: "Think about the finance-lease criteria under ASC 842 — check the lease against each one.",
+    hint: "Think about the five lease-classification tests — check the lease against each one, and see how many it meets.",
     topic: "far",
     topicName: "FAR",
     type: "free",

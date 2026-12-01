@@ -68,6 +68,34 @@ function fmtElapsed(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+// #8 — the Live configured check is shared across every voice button
+// on the page: one fetch, cached, instead of one per written question.
+// Per-component checks resolved in batches, so the first few buttons
+// enabled while the rest stayed greyed with no explanation — which read
+// as "only the first 3 voice buttons work". There is no per-question
+// limit in the code; all 50 bank buttons enable together once this
+// single check resolves.
+let configuredCache: boolean | null = null;
+let configuredPromise: Promise<boolean> | null = null;
+function checkLiveConfigured(): Promise<boolean> {
+  if (configuredCache !== null) return Promise.resolve(configuredCache);
+  if (!configuredPromise) {
+    configuredPromise = fetch("/api/live-token", { method: "GET" })
+      .then((res) => res.json().catch(() => ({})))
+      .then((data: unknown) => {
+        const ok =
+          !!data && typeof data === "object" && (data as { configured?: unknown }).configured === true;
+        configuredCache = ok;
+        return ok;
+      })
+      .catch(() => {
+        configuredCache = false;
+        return false;
+      });
+  }
+  return configuredPromise;
+}
+
 async function fetchLiveToken(): Promise<LiveFetchTokenResult> {
   try {
     const res = await fetch("/api/live-token", { method: "POST" });
@@ -130,35 +158,19 @@ export default function LiveVoiceAnswer({
   }
 
   // Lightweight configured check on mount — mints no token, so the
-  // Live path + free-tier note can show before mic permission.
+  // Live path + free-tier note can show before mic permission. Shared
+  // (see checkLiveConfigured above): every voice button on the page
+  // waits on the same single check and enables together.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/live-token", { method: "GET" });
-        const data: unknown = await res.json().catch(() => ({}));
-        if (cancelled) return;
-        const ok =
-          res.ok &&
-          !!data &&
-          typeof data === "object" &&
-          (data as { configured?: unknown }).configured === true;
-        setConfigured(ok);
-        if (!ok) {
-          setPath("browser");
-          setNotice(
-            "Live voice isn't set up yet, so answers use your browser's voice instead.",
-          );
-        }
-      } catch {
-        if (cancelled) return;
-        setConfigured(false);
+    checkLiveConfigured().then((ok) => {
+      if (cancelled) return;
+      setConfigured(ok);
+      if (!ok) {
         setPath("browser");
-        setNotice(
-          "Live voice couldn't be reached right now, so answers use your browser's voice instead.",
-        );
+        setNotice("Live voice isn't set up yet, so answers use your browser's voice instead.");
       }
-    })();
+    });
     return () => {
       cancelled = true;
     };
@@ -293,9 +305,24 @@ export default function LiveVoiceAnswer({
             disabled={disabled || configured === null}
             data-testid="exam-start"
             aria-label="Answer by voice (live)"
+            title={
+              disabled
+                ? "Voice answering is closed for this question — it is already answered."
+                : configured === null
+                  ? "Checking whether live voice is set up…"
+                  : "Answer by voice (live)"
+            }
           >
             🎙️ Answer by voice
           </button>
+        )}
+        {!liveActive && path === "live" && configured === null && (
+          <span className="text-muted small">Checking voice setup…</span>
+        )}
+        {!liveActive && disabled && (
+          <span className="text-muted small">
+            Voice answering is closed for this question — it is already answered.
+          </span>
         )}
         {liveActive && (
           <>
@@ -349,6 +376,11 @@ export default function LiveVoiceAnswer({
             onTranscript={(chunk) => onTranscriptRef.current(chunk)}
             disabled={disabled}
           />
+          {disabled && (
+            <span className="text-muted small">
+              Voice answering is closed for this question — it is already answered.
+            </span>
+          )}
         </div>
       )}
     </div>

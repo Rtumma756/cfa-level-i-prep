@@ -1411,7 +1411,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 182,
-    hint: "Build your answer from SLE: name the principle, explain how it works, then apply it to the facts here.",
+    hint: "Build your answer from the loss if the flood happens once: work out the one-incident loss first, then spread it over the years, then compare it with the barrier's cost.",
     topic: "risk-mgmt",
     topicName: "Risk Mgmt",
     type: "free",
@@ -1699,7 +1699,7 @@ export const CISSP_QUESTIONS: Question[] = [
   },
   {
     id: 195,
-    hint: "Build your answer from compromising-emanations (TEMPEST) attack: name the principle, explain how it works, then apply it to the facts here.",
+    hint: "Build your answer from how the screen gives itself away without any network connection: name the threat, explain how it works, then give one physical and one technical control.",
     topic: "architecture",
     topicName: "Architecture",
     type: "free",

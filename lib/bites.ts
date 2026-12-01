@@ -25,7 +25,7 @@ export const BITES: Bite[] = [
       "Everything in Ethics hangs on seven Standards, and the exam often asks which Standard a scenario breaches. Learn them in order, because the order is the map.",
       "Standard I is Professionalism, II is Integrity of Capital Markets, III is Duties to Clients, IV is Duties to Employers, V is Investment Analysis, VI is Conflicts of Interest, VII is Responsibilities as a Member or Candidate.",
     ],
-    keyPoints: ["Say them in order: P.I.L.O.R.C. — 'pillow-rock'.", "Client scenarios usually live in Standard III; market scenarios in Standard II.", "If two Standards could apply, the exam wants the more specific one."],
+    keyPoints: ["Say them in order by their initials: P.I.D.D.I.C.R. — Professionalism, Integrity, Duties to Clients, Duties to Employers, Investment Analysis, Conflicts of Interest, Responsibilities.", "Client scenarios usually live in Standard III; market scenarios in Standard II.", "If two Standards could apply, the exam wants the more specific one."],
     recallFront: "Name the seven Standards of Professional Conduct, in order.",
     recallBack: "I. Professionalism · II. Integrity of Capital Markets · III. Duties to Clients · IV. Duties to Employers · V. Investment Analysis, Recommendations & Actions · VI. Conflicts of Interest · VII. Responsibilities as a CFA Institute Member or Candidate.",
   },

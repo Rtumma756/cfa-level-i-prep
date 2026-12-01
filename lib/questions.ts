@@ -495,7 +495,7 @@ export const QUESTIONS: Question[] = [
   // ---- Extra questions (31–50): two more per topic, so every topic has 5 for the drill rung ----
   {
     id: 31,
-    hint: "Think about Standard I(C) — what does it tell you about the facts in this question?",
+    hint: "Ask what the analyst owes the original author — and what changes when the source is named.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -816,7 +816,7 @@ export const QUESTIONS: Question[] = [
   // ---- Expansion (51–100): five more per topic, so every topic has 10 ----
   {
     id: 51,
-    hint: "Think about Standard III(B) Fair — what does it tell you about the facts in this question?",
+    hint: "Ask who gets the recommendation first, and whether everyone entitled to it hears it at the same time.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -833,7 +833,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 52,
-    hint: "Think about Standard V(C) Record — what does it tell you about the facts in this question?",
+    hint: "Ask what would be left to show for the analysis if someone asked for the working papers a year from now.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -867,7 +867,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 54,
-    hint: "Think about Standard III(C) — what does it tell you about the facts in this question?",
+    hint: "Ask whether the recommendation fits this particular client — their goals, limits, and tolerance for risk — or just any client.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -884,7 +884,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 55,
-    hint: "Think about Standard VI(B) — what does it tell you about the facts in this question?",
+    hint: "Ask whose order should be filled first when the manager's own trade and a client's trade compete.",
     topic: "ethics",
     topicName: "Ethics",
     question:
@@ -937,7 +937,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 59,
-    hint: "Think about Type I error — what does it tell you about the facts in this question?",
+    hint: "Ask what went wrong: the test said yes when the truth was no — which kind of mistake is that?",
     topic: "quant",
     topicName: "Quantitative Methods",
     question:

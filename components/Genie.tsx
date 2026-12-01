@@ -604,10 +604,11 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         micDeniedRef.current = true;
         setMicDenied(true);
-        // A sticky fallback notice (Live failed, Talk is on the browser
-        // voice) must survive: the status line already says the mic is
-        // denied, and wiping the note would hide why Talk fell back.
-        if (!stickyNoteRef.current) setTalkNote("micDenied");
+        // The mic-denied note always wins over a sticky fallback note
+        // (#15): the status line says "Mic denied", so the note must
+        // say why instead of claiming Talk is listening again.
+        stickyNoteRef.current = false;
+        setTalkNote("micDenied");
         return;
       }
       if (e.error === "language-not-supported") {
@@ -713,12 +714,19 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
    * there is no typing fallback. */
   function handleLiveFailure(kind: LiveFailureKind) {
     liveSessionRef.current = null;
+    // A failed session is not listening and not speaking — clear both,
+    // or the pulsing circle keeps claiming it is live while the status
+    // line says otherwise (#15).
+    setListening(false);
+    setSpeaking(false);
     if (kind === "mic-denied") {
       micDeniedRef.current = true;
       setMicDenied(true);
-      // Keep a sticky fallback notice if one is showing — the status
-      // line already says the mic is denied.
-      if (!stickyNoteRef.current) setTalkNote("micDenied");
+      // The mic-denied note always wins over any sticky fallback note:
+      // the status line says "Mic denied", so the note must say why,
+      // not "Talk is using your browser's voice instead" (#15).
+      stickyNoteRef.current = false;
+      setTalkNote("micDenied");
       return; // talkEngineRef stays "live" — the circle retries Live
     }
     if (kind === "unsupported") {
@@ -881,6 +889,12 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
   // the status must say so — it used to keep saying "Listening…"
   // while the red banner said otherwise.
   const talkNoteText = talkNote ? TALK_NOTE_TEXT[talkNote] : "";
+  // One status, one source of truth (#15): "Listening…" only while the
+  // recogniser / Live session is actually listening. Before it starts
+  // (or between retries) the panel says "Connecting to voice…" instead
+  // of claiming to listen while the mic is still being set up — the old
+  // default made the panel say "Listening… · English" at the same time
+  // as the red "Microphone access was denied" note.
   const talkStatus = talkUnsupported
     ? talkNoteText
     : micDenied
@@ -891,7 +905,9 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
           ? UI_STRINGS.thinking
           : speaking
             ? "Speaking… · English"
-            : "Listening… · English";
+            : listening
+              ? "Listening… · English"
+              : "Connecting to voice…";
 
   return (
     <>

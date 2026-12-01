@@ -38,8 +38,8 @@ export const TOPICS: Topic[] = [
       "Loyalty, prudence, and care to clients comes first — and a violation can never be fixed by good intentions or by disclosing it after the fact without consent.",
     mnemonics: [
       {
-        title: "The seven Standards — “P.I.L.O.R.C.” (say “pillow-rock”)",
-        text: "I. Professionalism · II. Integrity of Capital Markets · III. Duties to Clients · IV. Duties to Employers · V. Investment Analysis, Recommendations & Actions · VI. Conflicts of Interest · VII. Responsibilities as a CFA Institute Member or Candidate. Learn them in order — exam questions often hinge on which Standard applies.",
+        title: "The seven Standards — in order: P.I.D.D.I.C.R.",
+        text: "P — Professionalism · I — Integrity of Capital Markets · D — Duties to Clients · D — Duties to Employers · I — Investment Analysis, Recommendations & Actions · C — Conflicts of Interest · R — Responsibilities as a CFA Institute Member or Candidate. Remember the initials P-I-D-D-I-C-R: Professionalism and Integrity first, then the two Duties (Clients, then Employers), then Investment Analysis, Conflicts, and Responsibilities.",
       },
       {
         title: "Duties to Clients — “L.F.C.”",

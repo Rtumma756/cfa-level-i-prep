@@ -540,7 +540,7 @@ export const DATABRICKS_QUESTIONS: Question[] = [
   {
     id: 29,
     difficulty: "hard",
-    hint: "The federated connection sits behind Unity Catalog. Ask which two mechanisms govern it — one deciding who may query, the other securing the link itself.",
+    hint: "Ask which two mechanisms govern the connection — one deciding who may query, the other securing the link itself.",
     topic: "db-ingestion",
     topicName: "Ingestion",
     type: "free",
