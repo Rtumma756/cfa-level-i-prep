@@ -1,8 +1,10 @@
-// Unified config so one app serves four exams.
+// Unified config so one app serves five exams.
 // CFA data lives in lib/data.ts + lib/questions.ts; CPA data in lib/cpa.ts +
 // lib/cpa-questions.ts; CISM data in lib/cism.ts + lib/cism-questions.ts +
 // lib/cism-bites.ts + lib/cism-training.ts; CISSP data in lib/cissp.ts +
-// lib/cissp-questions.ts + lib/cissp-bites.ts + lib/cissp-training.ts.
+// lib/cissp-questions.ts + lib/cissp-bites.ts + lib/cissp-training.ts;
+// Databricks data in lib/databricks.ts + lib/databricks-questions.ts +
+// lib/databricks-training.ts.
 // Bites for CFA/CPA live in lib/bites.ts; training in lib/training.ts.
 
 import { TOPICS, EXAM_WINDOWS, FACTS, type Topic, type ExamWindow } from "./data";
@@ -17,6 +19,9 @@ import { CISSP_SECTIONS, CISSP_FACTS } from "./cissp";
 import { CISSP_QUESTIONS, CISSP_FLASHCARDS } from "./cissp-questions";
 import { CISSP_BITES } from "./cissp-bites";
 import { CISSP_PROVIDERS, CISSP_PROVIDER_NOTE, CISSP_METHOD, CISSP_METHOD_INTRO } from "./cissp-training";
+import { DATABRICKS_SECTIONS, DATABRICKS_FACTS } from "./databricks";
+import { DATABRICKS_QUESTIONS } from "./databricks-questions";
+import { DATABRICKS_PROVIDERS, DATABRICKS_PROVIDER_NOTE, DATABRICKS_METHOD, DATABRICKS_METHOD_INTRO } from "./databricks-training";
 import { BITES, type Bite } from "./bites";
 import {
   CFA_PROVIDERS,
@@ -31,7 +36,7 @@ import {
   type MethodPhase,
 } from "./training";
 
-export type ExamId = "cfa" | "cpa" | "cism" | "cissp";
+export type ExamId = "cfa" | "cpa" | "cism" | "cissp" | "databricks";
 
 export interface ExamConfig {
   id: ExamId;
@@ -333,12 +338,75 @@ export const CISSP_CONFIG: ExamConfig = {
   facts: CISSP_FACTS,
 };
 
+export const DATABRICKS_CONFIG: ExamConfig = {
+  id: "databricks",
+  name: "Databricks Data Engineer Professional",
+  short: "Databricks",
+  tagline: "Your road to certification",
+  storageKey: "databricks-prep-v1",
+  targetHours: 100,
+  targetHoursLabel: "~100",
+  mockBenchmark: 70,
+  benchmarkName: "70% practice target",
+  syllabusLabel: "Databricks exam guide (Oct 2026)",
+  benchmarkNote:
+    "Databricks does not publish a passing score — it is set statistically and can change when questions change. This app's 70% mock target is a practice yardstick only; it is not an official figure.",
+  sections: DATABRICKS_SECTIONS,
+  questions: DATABRICKS_QUESTIONS,
+  flashcards: [],
+  bites: [],
+  tbs: [],
+  providers: DATABRICKS_PROVIDERS,
+  providerNote: DATABRICKS_PROVIDER_NOTE,
+  method: DATABRICKS_METHOD,
+  methodIntro: DATABRICKS_METHOD_INTRO,
+  sectionLabel: "Section",
+  sectionsLabel: "sections",
+  guideLabel: "Section guides",
+  formulaLabel: "Rules & formulas",
+  enrollLabel: "Registered for the exam",
+  enrollAction: "Mark myself registered",
+  footerNote:
+    "Databricks Data Engineer Professional Prep — independent study aid, not affiliated with or endorsed by Databricks. Exam facts verified Nov 30, 2026 — confirm dates, fees, and rules at databricks.com before registering. Your progress is stored only in this browser (localStorage); nothing is sent anywhere.",
+  sidebarBlurb:
+    "60 questions · 2 hours · ~100 study hours. Facts verified Nov 30, 2026 — confirm against Databricks before registering.",
+  journeyDestination: "certification",
+  enrollSub: "Registered with Databricks — online proctored or at a test centre",
+  examDaySub: "Booked online proctored or at a test centre — year-round scheduling",
+  mockPaceLabel: "20 questions at exam pace (2 minutes each on the real exam)",
+  endorsementLabel: "",
+  endorsementSub: "",
+  registerAction: "Register for the exam with Databricks.",
+  hoursBlurb:
+    "Databricks recommends about one year of hands-on experience; no official study-hours figure is published — ~100 hours is a rough planning estimate for a candidate with that experience.",
+  notProductNote:
+    "Not a Databricks product. This app is an independent study aid — verify exam dates, fees, and rules at databricks.com before registering.",
+  guideSearchPlaceholder: "e.g. streaming, CDC, Liquid Clustering…",
+  guideFootnote:
+    "Section weights are from the official Databricks exam guide published Oct 9, 2026. The Databricks exam page lists the same content as 10 sections with slightly different weights; the objectives are the same. Question counts are the weight applied to 60 questions. Study hours are the weight applied to the ~100-hour planning estimate.",
+  practiceSourceName: "Databricks",
+  trainingFreeNote: "Databricks Academy publishes the exam guide and free self-paced courses",
+  trainingTimeNote: "Aim for at least 1,000 practice questions in total — and build real pipelines in Databricks Free Edition, because the exam tests production experience.",
+  trainingChoose: "instructor-led (Advanced Data Engineering with Databricks, US$1,500) or self-paced (Databricks Academy)",
+  formulaPlaceholder: "e.g. SCD Type 2, watermark, Liquid Clustering…",
+  guideAlertNote: "Databricks can change them — confirm every date and fee at databricks.com before you pay or book. Check the exam guide again two weeks before your exam date.",
+  fullMockName: "Full simulation",
+  fullMockDetail: "Full question bank · 2 hours, timed",
+  fullMockJourneyName: "Full simulation — 60-question format",
+  fullMockJourneyDetail: "Full question bank in one 2-hour sitting, as on exam day",
+  fullMockNote:
+    "A full-bank timed simulation: all 135 questions from this app's bank in one 2-hour sitting, mirroring the real exam's structure. The real exam is 60 scored MCQs in 120 minutes; this bank's free-text knowledge checks ride along and are self-scored.",
+  fullMockSeconds: 7200,
+  facts: DATABRICKS_FACTS,
+};
+
 export const EXAMS: Record<ExamId, ExamConfig> = {
   cfa: CFA_CONFIG,
   cpa: CPA_CONFIG,
   cism: CISM_CONFIG,
   cissp: CISSP_CONFIG,
+  databricks: DATABRICKS_CONFIG,
 };
 
-export { TOPICS, EXAM_WINDOWS, FACTS, CPA_SECTIONS, CPA_FACTS, DISCIPLINES, CISM_SECTIONS, CISM_FACTS, CISSP_SECTIONS, CISSP_FACTS };
+export { TOPICS, EXAM_WINDOWS, FACTS, CPA_SECTIONS, CPA_FACTS, DISCIPLINES, CISM_SECTIONS, CISM_FACTS, CISSP_SECTIONS, CISSP_FACTS, DATABRICKS_SECTIONS, DATABRICKS_FACTS };
 export type { Topic, ExamWindow, CpaSection, Discipline, Question, Flashcard, TbsTask, Bite, Provider, MethodPhase, SecurityFacts };
