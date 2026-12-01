@@ -137,6 +137,30 @@ const DEFAULT_ROOT: RootState = {
   databricks: defaultExamState("databricks"),
 };
 
+// "Non-empty" stored progress: any real activity in one exam track —
+// bank answers, drill/mixed/mock attempts, a mock result, a guide,
+// bite, flashcard or TBS done, hours logged, a section passed, a plan
+// week ticked, or enrolment/plan set. Used on load to offer the
+// first-visit choice instead of silently showing a previous session's
+// progress as if it were the new guest's.
+function examHasActivity(s: ExamState): boolean {
+  return (
+    s.practiceAnswered > 0 ||
+    s.attemptsAnswered > 0 ||
+    s.mockResults.length > 0 ||
+    Object.keys(s.topicsDone).length > 0 ||
+    Object.keys(s.bitesDone).length > 0 ||
+    Object.keys(s.flash).length > 0 ||
+    s.hoursLogged > 0 ||
+    Object.keys(s.drill).length > 0 ||
+    Object.keys(s.tbs).length > 0 ||
+    Object.keys(s.sectionsPassed).length > 0 ||
+    Object.keys(s.planWeeksDone).length > 0 ||
+    s.enrolled ||
+    s.planSet
+  );
+}
+
 const NAV: { id: View; label: string; icon: string }[] = [
   { id: "dashboard", label: "Dashboard", icon: "⌂" },
   { id: "plan", label: "Study plan", icon: "▦" },
@@ -196,6 +220,10 @@ function modelAnswerOf(q: Question): string {
 // CPA mocks include simulation-style constructed response and CISSP
 // mocks include scenario-based items.
 const DRILL_MIX = { mcq: 3, free: 2 };
+// CFA full mock: 2 sessions x 25 questions = 50 presented. The bank is
+// 150 questions — the mock must draw exactly the 50 it presents, so the
+// result is scored out of 50, never out of the whole bank.
+const CFA_FULL_MOCK_SIZE = 50;
 const MIXED_MIX = { mcq: 12, free: 8 };
 const MOCK_MIX: Record<ExamId, { mcq: number; free: number }> = {
   cfa: { mcq: 20, free: 0 },
@@ -307,6 +335,12 @@ export default function Home() {
   // inert — the confirm never returned true, so nothing was ever cleared.
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
+  // Progress from a previous session found in this browser on load:
+  // { questions answered across all exams, best mock % }. Shown as a
+  // first-visit choice (Continue / Start fresh) — never silently wiped,
+  // never silently adopted. Null when storage was empty or the user
+  // has already chosen.
+  const [priorProgress, setPriorProgress] = useState<{ questions: number; bestMock: number } | null>(null);
 
   const exam = root.exam;
   const cfg = EXAMS[exam];
@@ -419,6 +453,19 @@ export default function Home() {
     const s = freeScore(mode, q, quiz);
     return s !== null && s >= FREE_TEXT_PASS_PCT;
   }
+  // Whether a free-text item has been self-scored: the model answer
+  // revealed and at least one key point ticked (a revealed item with
+  // nothing ticked scores 0% — scored, not unscored). Items with no key
+  // points have nothing to score against, so they count as scored.
+  // Unscored written answers count as 0, so a set must not be submitted
+  // while any written item is still unscored.
+  function freeScored(mode: string, q: Question, quiz?: boolean): boolean {
+    if (freePoints(q).length === 0) return true;
+    return freeScore(mode, q, quiz) !== null;
+  }
+  function unscoredFreeCount(qs: Question[], mode: string, quiz?: boolean): number {
+    return qs.filter((q) => isFreeQ(q) && !freeScored(mode, q, quiz)).length;
+  }
   // Label for a free-text item. Where the real exam is MCQ-only
   // (CFA / CISM / Databricks) it is labelled a knowledge check and never presented
   // as the exam's format; CPA / CISSP items are labelled by their real
@@ -493,22 +540,39 @@ export default function Home() {
           if (saved.attemptsAnswered === undefined) merged.attemptsAnswered = saved.practiceAnswered ?? 0;
           return merged;
         };
-        setRoot({
+        const nextRoot: RootState = {
           exam: parsed.exam ?? "cfa",
           cfa: mergeExam("cfa"),
           cpa: mergeExam("cpa"),
           cism: mergeExam("cism"),
           cissp: mergeExam("cissp"),
           databricks: mergeExam("databricks"),
-        });
+        };
+        setRoot(nextRoot);
+        // Stored progress from a previous session: offer the choice
+        // instead of silently adopting it. Nothing is wiped here — the
+        // banner's "Start fresh" asks for confirmation first.
+        const ids: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
+        if (ids.some((id) => examHasActivity(nextRoot[id]))) {
+          const questions = ids.reduce((n, id) => n + (nextRoot[id].attemptsAnswered ?? 0), 0);
+          const bestMock = Math.max(0, ...ids.flatMap((id) => nextRoot[id].mockResults.map((m) => m.pct)));
+          setPriorProgress({ questions, bestMock });
+        }
       } else {
         const legacy = localStorage.getItem(LEGACY_KEY);
         if (legacy) {
           const old = JSON.parse(legacy) as Partial<ExamState>;
-          setRoot((r) => ({
-            ...r,
-            cfa: { ...r.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 },
-          }));
+          const nextRoot: RootState = {
+            ...DEFAULT_ROOT,
+            cfa: { ...DEFAULT_ROOT.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 },
+          };
+          setRoot(nextRoot);
+          if (examHasActivity(nextRoot.cfa)) {
+            setPriorProgress({
+              questions: nextRoot.cfa.attemptsAnswered ?? 0,
+              bestMock: Math.max(0, ...nextRoot.cfa.mockResults.map((m) => m.pct)),
+            });
+          }
         }
       }
       const t = localStorage.getItem("cfa-theme");
@@ -581,12 +645,26 @@ export default function Home() {
   // root). Reset is deliberately app-wide, not per-exam: a user clearing
   // progress expects a clean start everywhere, not a stale track hiding
   // behind the picker.
+  // "Start fresh" shares the reset button's two-step confirm (arm, then
+  // click again within 6 seconds) — one confirm path, used by the
+  // sidebar button, the header button and the found-progress banner.
+  function handleStartFresh() {
+    if (!resetArmed) {
+      setResetArmed(true);
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => setResetArmed(false), 6000);
+      return;
+    }
+    resetProgress();
+  }
+
   function resetProgress() {
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
       resetTimerRef.current = null;
     }
     setResetArmed(false);
+    setPriorProgress(null);
     setRoot((r) => ({
       exam: r.exam,
       cfa: defaultExamState("cfa"),
@@ -939,7 +1017,7 @@ export default function Home() {
               />
             </div>
             <small className="text-muted">
-              Guide {guideDone ? "complete ✓" : "not read yet"} · {answeredQ} of {totalQ} practice questions answered · {doneB} of {totalB} bite-size lessons done
+              Guide {guideDone ? "complete ✓" : "not read yet"} · {answeredQ} of {totalQ} bank questions answered · {doneB} of {totalB} bite-size lessons done · Drill {state.drill[t.id]?.passed ? `passed ✓ (best ${state.drill[t.id].best}%)` : state.drill[t.id] ? `best ${state.drill[t.id].best}% — not passed yet` : "not attempted"}
             </small>
           </div>
           <div className="col-md-6">
@@ -987,6 +1065,12 @@ export default function Home() {
 
   // ---- ladder ----
   const drillPassedCount = Object.values(state.drill).filter((d) => d.passed).length;
+  // Written items still waiting for a self-score in the running drill /
+  // mixed set. The submit buttons stay disabled while any is unscored —
+  // an unscored written answer counts as 0, so the set must not go in
+  // before the user has scored their written work.
+  const drillUnscored = drillQs ? unscoredFreeCount(drillQs, "drill") : 0;
+  const mixedUnscored = mixedQs ? unscoredFreeCount(mixedQs, "mixed") : 0;
   // Drills passed on the sections the candidate actually takes (for CPA:
   // 3 Core + the chosen Discipline, not all 6 guides) — the ladder and
   // sidebar count taken sections everywhere, so this must match.
@@ -1148,15 +1232,21 @@ export default function Home() {
   }
 
   // ---- full mock (rung 4) ----
-  // Full mocks take the whole bank (or, for CPA, the whole section), so
-  // rotation only reorders: unseen first, then wrong, then least-recently
-  // seen — the first session still starts on the freshest material.
+  // Full mocks present the whole bank (or, for CPA, the whole section) —
+  // except CFA, which presents 2 sessions x 25 questions (50) from its
+  // 150-question bank. Rotation only reorders: unseen first, then wrong,
+  // then least-recently seen — the first session still starts on the
+  // freshest material.
   function startFull() {
     // The whole bank (or section) reordered fresh-first — free-text
     // items ride along in freshness order, scored by self-score.
     clearFreeMode("full:");
     if (exam === "cfa") {
-      const { picked: qs } = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice);
+      // Draw exactly the 50 questions the two sessions present (25
+      // each). Drawing the whole 150-question bank while presenting 50
+      // scored a perfect run 50/150 — the denominator must be the
+      // questions presented, never the bank.
+      const { picked: qs } = pickFresh(cfg.questions, CFA_FULL_MOCK_SIZE, state.seen ?? {}, state.practice);
       setFullQs(qs);
       setFullAnswers({});
       setFullSession(1);
@@ -1197,13 +1287,20 @@ export default function Home() {
     }
     if (fullSubmittedRef.current) return;
     fullSubmittedRef.current = true;
-    const fullScore = scoreSet(fullQs, fullAnswers, "full");
+    // Score only the questions actually presented. CFA presents 50 (25
+    // per session) from a 150-question bank — scoring out of the whole
+    // bank made a perfect run 50/150. The other exams present the whole
+    // bank (CISM 60, CISSP 120, Databricks 162) or the whole section
+    // plus its TBS parts (CPA: 15 MCQs + 3 TBS parts = 18), so presented
+    // === fullQs there and the denominator is unchanged.
+    const presentedQs = exam === "cfa" ? fullQs.slice(0, CFA_FULL_MOCK_SIZE) : fullQs;
+    const fullScore = scoreSet(presentedQs, fullAnswers, "full");
     let score = fullScore.score;
     let attempted = fullScore.attempted;
     let total = 0;
     if (exam === "cpa") {
       const tbs = cfg.tbs.find((t) => t.section === fullSection);
-      total = fullQs.length + (tbs ? tbs.parts.length : 0);
+      total = presentedQs.length + (tbs ? tbs.parts.length : 0);
       if (tbs) {
         tbs.parts.forEach((p, i) => {
           if (fullAnswers[`tbs-${tbs.id}-${i}`] !== undefined) attempted += 1;
@@ -1211,7 +1308,7 @@ export default function Home() {
         });
       }
     } else {
-      total = fullQs.length;
+      total = presentedQs.length;
     }
     const pct = Math.round((score / total) * 100);
     const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
@@ -1684,6 +1781,12 @@ export default function Home() {
               disabled={done}
             />
           </div>
+          {!done && score === null && (opts.mode !== "practice" || opts.quiz) && (
+            <div className={`alert py-2 px-3 mb-2 ${e.text.trim() ? "alert-warning" : "alert-info"}`}>
+              {e.text.trim() ? "⚠ You have written an answer but have not scored it yet. " : ""}
+              Write your answer, then reveal the model answer and tick the key points you covered — unscored written answers count as 0.
+            </div>
+          )}
           {!showModel ? (
             <button className="btn btn-outline-primary btn-sm" onClick={() => setFreeEntry(opts.mode, q.id, { revealed: true }, opts.quiz)}>
               Reveal model answer
@@ -1941,17 +2044,9 @@ export default function Home() {
             )}
             <button
               className={`btn btn-sm w-100 mt-2 no-print ${resetArmed ? "btn-danger" : "btn-outline-secondary"}`}
-              onClick={() => {
-                if (!resetArmed) {
-                  setResetArmed(true);
-                  if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
-                  resetTimerRef.current = window.setTimeout(() => setResetArmed(false), 6000);
-                  return;
-                }
-                resetProgress();
-              }}
+              onClick={handleStartFresh}
             >
-              {resetArmed ? "Click again to confirm reset" : "Reset progress"}
+              {resetArmed ? "Click again to confirm reset" : "Start fresh — reset progress"}
             </button>
             {resetArmed && (
               <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams.</p>
@@ -1961,10 +2056,33 @@ export default function Home() {
 
         {/* Main */}
         <main className="col-lg-9 col-xl-10 p-3 p-md-4 order-1 order-lg-2">
+          {priorProgress && (
+            <div className="alert alert-warning" role="status">
+              <strong>Progress from a previous session was found in this browser</strong>
+              <p className="mb-2 mt-1">
+                {priorProgress.questions > 0
+                  ? `${priorProgress.questions} question${priorProgress.questions === 1 ? "" : "s"} answered`
+                  : "No questions answered yet"}
+                {priorProgress.bestMock > 0 ? `, best mock ${priorProgress.bestMock}%` : ", no mock taken yet"}.
+                This browser has no sign-in — progress is saved here only, as Guest. Continue with it, or start fresh?
+              </p>
+              <div className="d-flex flex-wrap gap-2">
+                <button className="btn btn-primary btn-sm" onClick={() => setPriorProgress(null)}>
+                  Continue with this progress
+                </button>
+                <button className={`btn btn-sm ${resetArmed ? "btn-danger" : "btn-outline-danger"}`} onClick={handleStartFresh}>
+                  {resetArmed ? "Click again to confirm — clears all progress" : "Start fresh"}
+                </button>
+              </div>
+              {resetArmed && (
+                <p className="small text-danger mt-2 mb-0">Start fresh clears your sections, hours, practice, mocks, bites and flashcards for all five exams.</p>
+              )}
+            </div>
+          )}
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 no-print">
             <div>
               <h1 className="h4 mb-0">{NAV.find((n) => n.id === view)?.id === "guides" ? cfg.guideLabel : NAV.find((n) => n.id === view)?.id === "formulas" ? cfg.formulaLabel : NAV.find((n) => n.id === view)?.label}</h1>
-              <small className="text-muted">{cfg.name} · progress saves in your browser, separately per exam</small>
+              <small className="text-muted">{cfg.name} · Guest — progress saved in this browser only, separately per exam</small>
             </div>
             <div className="d-flex gap-2 align-items-center flex-wrap">
               <div className="btn-group" role="group" aria-label="Choose exam">
@@ -2015,6 +2133,9 @@ export default function Home() {
               <button className="btn btn-outline-secondary btn-sm" onClick={() => window.print()}>
                 ⎙ Print
               </button>
+              <button className={`btn btn-sm ${resetArmed ? "btn-danger" : "btn-outline-secondary"}`} onClick={handleStartFresh}>
+                {resetArmed ? "Click again to confirm reset" : "Start fresh"}
+              </button>
             </div>
           </div>
 
@@ -2027,7 +2148,7 @@ export default function Home() {
                     <h2 className="h5">Coverage — {cfg.name}</h2>
                     {donut(coveragePct, 170)}
                     <p className="small text-muted mb-0 mt-2">
-                      {takenDoneCount} of {takenSectionIds.length} {cfg.sectionsLabel} guides complete · {practiceTotal} practice questions answered
+                      {takenDoneCount} of {takenSectionIds.length} {cfg.sectionsLabel} guides complete · {practiceTotal} bank questions answered
                     </p>
                   </div>
                 </div>
@@ -2052,6 +2173,9 @@ export default function Home() {
                         <small className="text-muted">best mock{bestExternal > 0 ? " (incl. external)" : ""}</small>
                       </div>
                     </div>
+                    <p className="small text-muted mt-3 mb-0">
+                      Topic drills passed: {drillPassedTakenCount} of {takenSectionIds.length} — the same drill passes the ladder on the Practice &amp; mock page counts, so the two can never disagree.
+                    </p>
                     <p className="small text-muted mt-3 mb-0">
                       {exam === "cfa"
                         ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
@@ -2775,7 +2899,7 @@ export default function Home() {
                     <button className="btn btn-primary w-100" onClick={startDrill}>▶ Start drill</button>
                   </div>
                 </div>
-                {drillQs && !drillDone && (
+                {drillQs && (
                   <div className="mt-3">
                     {drillAllSeen && (
                       <div className="alert alert-warning py-2">
@@ -2791,9 +2915,11 @@ export default function Home() {
                         },
                       })
                     )}
-                    <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length}>
-                      Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered)
-                    </button>
+                    {!drillDone && (
+                      <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length || drillUnscored > 0}>
+                        Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered{drillUnscored > 0 ? ` · ${drillUnscored} written answer${drillUnscored === 1 ? "" : "s"} still to self-score` : ""})
+                      </button>
+                    )}
                   </div>
                 )}
                 {drillDone && drillQs && (
@@ -2819,7 +2945,7 @@ export default function Home() {
                     </button>
                   </div>
                 </div>
-                {mixedQs && !mixedDone && (
+                {mixedQs && (
                   <div className="mt-3">
                     {mixedQs.map((q, qi) =>
                       questionCard(q, qi, {
@@ -2830,9 +2956,11 @@ export default function Home() {
                         },
                       })
                     )}
-                    <button className="btn btn-success" onClick={finishMixed} disabled={scoreSet(mixedQs, mixedAnswers, "mixed").attempted < mixedQs.length}>
-                      Submit mixed set ({scoreSet(mixedQs, mixedAnswers, "mixed").attempted}/{mixedQs.length} answered)
-                    </button>
+                    {!mixedDone && (
+                      <button className="btn btn-success" onClick={finishMixed} disabled={scoreSet(mixedQs, mixedAnswers, "mixed").attempted < mixedQs.length || mixedUnscored > 0}>
+                        Submit mixed set ({scoreSet(mixedQs, mixedAnswers, "mixed").attempted}/{mixedQs.length} answered{mixedUnscored > 0 ? ` · ${mixedUnscored} written answer${mixedUnscored === 1 ? "" : "s"} still to self-score` : ""})
+                      </button>
+                    )}
                   </div>
                 )}
                 {mixedDone && (
@@ -2913,10 +3041,23 @@ export default function Home() {
                         Back to practice
                       </button>
                     </div>
+                    {mockDone && mockQs && mockQs.some((q) => isFreeQ(q)) && (
+                      <div className="mt-3">
+                        <h4 className="h6">Your written answers</h4>
+                        <p className="small text-muted mb-2">Written answers are self-scored — your text, the model answer and your score are kept here after submit.</p>
+                        {mockQs.filter((q) => isFreeQ(q)).map((q) =>
+                          questionCard(q, mockQs.indexOf(q), {
+                            mode: "mock",
+                            answers: mockAnswers,
+                            onAnswer: (qid, oi) => setMockAnswers((a) => ({ ...a, [qid]: oi })),
+                          })
+                        )}
+                      </div>
+                    )}
                     {mockReview && mockQs && (
                       <div className="mt-3">
                         {mockQs
-                          .filter((q) => mockAnswers[q.id] !== q.answer)
+                          .filter((q) => !isFreeQ(q) && mockAnswers[q.id] !== q.answer)
                           .map((q) => (
                             <div key={q.id} className="border rounded p-3 mb-2">
                               <p className="mb-1"><strong>Syllabus: {syllabusTopicName(q)}:</strong> {q.question}</p>
@@ -2925,8 +3066,8 @@ export default function Home() {
                               <p className="mb-0 small">{q.explanation}</p>
                             </div>
                           ))}
-                        {mockQs.filter((q) => mockAnswers[q.id] !== q.answer).length === 0 && (
-                          <p className="text-success mb-0">A perfect mock — every answer correct.</p>
+                        {mockQs.filter((q) => !isFreeQ(q) && mockAnswers[q.id] !== q.answer).length === 0 && (
+                          <p className="text-success mb-0">A perfect mock — every multiple-choice answer correct.</p>
                         )}
                       </div>
                     )}
@@ -3028,6 +3169,19 @@ export default function Home() {
                     <div className="mt-2">
                       <button className="btn btn-outline-primary btn-sm" onClick={() => { setFullQs(null); setFullDone(null); startFull(); }}>Take another full mock</button>
                     </div>
+                  </div>
+                )}
+                {fullDone && fullQs && fullQs.some((q) => isFreeQ(q)) && (
+                  <div className="card p-3 mt-3">
+                    <h4 className="h6">Your written answers</h4>
+                    <p className="small text-muted mb-2">Written answers are self-scored — your text, the model answer and your score are kept here after submit.</p>
+                    {fullQs.filter((q) => isFreeQ(q)).map((q) =>
+                      questionCard(q, fullQs.indexOf(q), {
+                        mode: "full",
+                        answers: fullAnswers,
+                        onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                      })
+                    )}
                   </div>
                 )}
               </div>
@@ -3306,7 +3460,7 @@ export default function Home() {
                     <ul className="mb-0 small">
                       <li>{cfg.sectionLabel} coverage: {takenDoneCount}/{takenSectionIds.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
                       <li>Hours studied: {Math.round(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
-                      <li>Practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
+                      <li>Bank practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
                       <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{bestExternal > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
                     <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
@@ -3324,6 +3478,7 @@ export default function Home() {
                             <span>
                               {t.name}
                               {state.topicsDone[t.id] ? " ✓" : ""}
+                              {state.drill[t.id]?.passed ? " · drill passed ✓" : ""}
                               {exam === "cpa" && state.sectionsPassed[t.id] ? ` · passed ${state.sectionsPassed[t.id]} 🎉` : ""}
                             </span>
                             <strong>{r}%</strong>
