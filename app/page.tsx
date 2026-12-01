@@ -90,6 +90,7 @@ interface RootState {
   cpa: ExamState;
   cism: ExamState;
   cissp: ExamState;
+  databricks: ExamState;
 }
 
 const STORAGE_KEY = "exam-prep-v3";
@@ -102,7 +103,7 @@ function defaultExamState(exam: ExamId): ExamState {
     examWindowId: exam === "cfa" ? "may2027" : "far",
     discipline: "",
     sectionOrder: exam === "cpa" ? ["far", "aud", "reg"] : [],
-    hoursPerWeek: exam === "cism" || exam === "cissp" ? 10 : 12,
+    hoursPerWeek: exam === "cism" || exam === "cissp" || exam === "databricks" ? 10 : 12,
     planSet: false,
     topicsDone: {},
     hoursLogged: 0,
@@ -133,6 +134,7 @@ const DEFAULT_ROOT: RootState = {
   cpa: defaultExamState("cpa"),
   cism: defaultExamState("cism"),
   cissp: defaultExamState("cissp"),
+  databricks: defaultExamState("databricks"),
 };
 
 const NAV: { id: View; label: string; icon: string }[] = [
@@ -189,7 +191,7 @@ function modelAnswerOf(q: Question): string {
 
 // Set mixes (MCQ + free-text). Drills and the daily set draw 3 + 2 in
 // every exam; mixed sets keep the same 3:2 ratio at 20 questions.
-// Mocks follow each exam's real format: CFA and CISM are MCQ-only in
+// Mocks follow each exam's real format: CFA, CISM, and Databricks are MCQ-only in
 // real life, so their mocks are MCQ-only (20 MCQ, no free-text);
 // CPA mocks include simulation-style constructed response and CISSP
 // mocks include scenario-based items.
@@ -198,6 +200,7 @@ const MIXED_MIX = { mcq: 12, free: 8 };
 const MOCK_MIX: Record<ExamId, { mcq: number; free: number }> = {
   cfa: { mcq: 20, free: 0 },
   cism: { mcq: 20, free: 0 },
+  databricks: { mcq: 20, free: 0 },
   cpa: { mcq: 14, free: 6 },
   cissp: { mcq: 14, free: 6 },
 };
@@ -404,7 +407,7 @@ export default function Home() {
     return s !== null && s >= FREE_TEXT_PASS_PCT;
   }
   // Label for a free-text item. Where the real exam is MCQ-only
-  // (CFA / CISM) it is labelled a knowledge check and never presented
+  // (CFA / CISM / Databricks) it is labelled a knowledge check and never presented
   // as the exam's format; CPA / CISSP items are labelled by their real
   // constructed-response format.
   function freeLabel(): { badge: string; note: string } {
@@ -483,6 +486,7 @@ export default function Home() {
           cpa: mergeExam("cpa"),
           cism: mergeExam("cism"),
           cissp: mergeExam("cissp"),
+          databricks: mergeExam("databricks"),
         });
       } else {
         const legacy = localStorage.getItem(LEGACY_KEY);
@@ -576,6 +580,7 @@ export default function Home() {
       cpa: defaultExamState("cpa"),
       cism: defaultExamState("cism"),
       cissp: defaultExamState("cissp"),
+      databricks: defaultExamState("databricks"),
     }));
     setSelected({});
     setRevealed({});
@@ -1021,11 +1026,11 @@ export default function Home() {
   function startMock() {
     // Rotation + mix: unseen first, then wrong, then least-recently-seen
     // within each type, drawn from the live bank size. The mix follows
-    // the exam's real format (see MOCK_MIX): CFA/CISM mocks are MCQ-only,
+    // the exam's real format (see MOCK_MIX): CFA/CISM/Databricks mocks are MCQ-only,
     // CPA includes simulation-style items, CISSP scenario-based items.
     // No cross-type fill for MCQ-only mocks: if the MCQ pool ever ran
     // short, the mock comes up short honestly instead of substituting
-    // free-text (with 100 CFA / 40 CISM MCQs in the bank, a 20-question
+    // free-text (with 100 CFA / 40 CISM / 90 Databricks MCQs in the bank, a 20-question
     // mock cannot run short in practice).
     const mix = MOCK_MIX[exam];
     const { picked: qs, allSeen } = pickMixed(cfg.questions, mix.mcq, mix.free, state.seen ?? {}, state.practice, isFreeQ, mix.free > 0);
@@ -1239,8 +1244,8 @@ export default function Home() {
       const totalHours = rows.length * hpw;
       return { weeks: rows.length, totalHours, rows, totalDays: rows.length * 7 };
     }
-    if (exam === "cism" || exam === "cissp") {
-      // 12-week plan, weeks shared out by domain weight (largest remainder,
+    if (exam === "cism" || exam === "cissp" || exam === "databricks") {
+      // 12-week plan, weeks shared out by section weight (largest remainder,
       // so the weeks always add up to exactly 12).
       const hpw = state.hoursPerWeek;
       const start = new Date();
@@ -1886,7 +1891,7 @@ export default function Home() {
               {resetArmed ? "Click again to confirm reset" : "Reset progress"}
             </button>
             {resetArmed && (
-              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all four exams.</p>
+              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams.</p>
             )}
           </div>
         </aside>
@@ -1931,6 +1936,14 @@ export default function Home() {
                   aria-pressed={exam === "cissp"}
                 >
                   CISSP
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${exam === "databricks" ? "btn-primary" : "btn-outline-primary"}`}
+                  onClick={() => switchExam("databricks")}
+                  aria-pressed={exam === "databricks"}
+                >
+                  Databricks
                 </button>
               </div>
               <button className="btn btn-outline-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle dark mode">
