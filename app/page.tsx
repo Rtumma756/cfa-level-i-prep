@@ -5,6 +5,7 @@ import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type S
 import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, MASTERY_MASTERED_PCT, type TopicMastery, type NextSession } from "@/lib/mastery";
 import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, type ReviewMap } from "@/lib/spaced-repetition";
 import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
+import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -19,6 +20,7 @@ type View =
   | "guides"
   | "bites"
   | "practice"
+  | "mistakes"
   | "flashcards"
   | "readiness"
   | "training"
@@ -77,6 +79,13 @@ interface ExamState {
   // re-test advances the interval; a wrong answer resets it to 1 day
   // and marks the item as a failed re-test. Graduated items are removed.
   reviews: ReviewMap;
+  // Mistake notebook (Priority 4): how many times each question was
+  // missed, keyed by question id. Every wrong answer in a finished set
+  // (drill, mixed, mock, daily quiz) counts once; a wrong bank answer
+  // counts once per verdict change to wrong, so re-scoring the same
+  // written answer never inflates it. A question already wrong before
+  // the notebook arrived counts once via the fallback in lib/notebook.
+  missCounts: MissCounts;
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
   planWeeksDone: Record<string, boolean>;
@@ -121,6 +130,7 @@ function defaultExamState(exam: ExamId): ExamState {
     attemptsAnswered: 0,
     seen: {},
     reviews: {},
+    missCounts: {},
     mockResults: [],
     flash: {},
     planWeeksDone: {},
@@ -176,6 +186,7 @@ const NAV: { id: View; label: string; icon: string }[] = [
   { id: "guides", label: "Guides", icon: "▤" },
   { id: "bites", label: "Bite-size lessons", icon: "◐" },
   { id: "practice", label: "Practice & mock", icon: "✎" },
+  { id: "mistakes", label: "Mistake notebook", icon: "✗" },
   { id: "flashcards", label: "Flashcards", icon: "▣" },
   { id: "readiness", label: "Readiness", icon: "◎" },
   { id: "training", label: "Training sites", icon: "⧉" },
@@ -410,13 +421,22 @@ export default function Home() {
   // "topic" = the usual 5-question drill on one section; "review" = a
   // spaced-repetition drill drawn from the questions due for re-test;
   // "weakness" = a Priority 3 drill drawn from the questions missed in
-  // one weak area, weakest first.
-  const [drillMode, setDrillMode] = useState<"topic" | "review" | "weakness">("topic");
+  // one weak area, weakest first; "notebook" = a Priority 4 drill
+  // drawn from the mistake notebook (one question for "Review this", up
+  // to 5 for a group). The filtered modes write no per-section drill
+  // record and cannot unlock the mixed set; the bank record, the review
+  // schedule and the miss counts still move through bankOutcomePatch.
+  const [drillMode, setDrillMode] = useState<"topic" | "review" | "weakness" | "notebook">("topic");
   // Priority 3 — dashboard toggles: which weak area's breakdown is open
   // (one at a time, so the screen stays short), and whether the Due for
   // review card lists the scheduled questions with their due dates.
   const [weakOpenTopic, setWeakOpenTopic] = useState<string | null>(null);
   const [showReviewList, setShowReviewList] = useState(false);
+  // Priority 4 — mistake notebook toggles: how the notebook groups its
+  // entries, and which entry's answer is open (one at a time, so the
+  // screen stays short).
+  const [notebookGroupBy, setNotebookGroupBy] = useState<NotebookGroupBy>("topic");
+  const [notebookOpenId, setNotebookOpenId] = useState<number | null>(null);
   // Keep the drill section in sync with the exam. drillTopic is initialized
   // once from the default exam, so after a reload that hydrates a different
   // persisted exam it would otherwise hold a stale section id from the old
@@ -542,7 +562,7 @@ export default function Home() {
   function bankOutcomePatch(
     entries: { id: number; attempted: boolean; wrong: boolean }[],
     picked: Record<string | number, number>
-  ): { practice: Record<string, boolean>; practiceSelected: Record<string, number>; practiceAnswered: number; reviews: ReviewMap } {
+  ): { practice: Record<string, boolean>; practiceSelected: Record<string, number>; practiceAnswered: number; reviews: ReviewMap; missCounts: MissCounts } {
     const practice = { ...state.practice };
     const practiceSelected = { ...(state.practiceSelected ?? {}) };
     let practiceAnswered = state.practiceAnswered;
@@ -560,7 +580,10 @@ export default function Home() {
     // answer on a scheduled question advances it; a right answer after
     // the 7-day stage graduates it off the schedule.
     const reviews = applyReviewOutcomes(state.reviews ?? {}, entries);
-    return { practice, practiceSelected, practiceAnswered, reviews };
+    // Mistake notebook (Priority 4): every wrong answer in a finished
+    // set is a genuine separate attempt, so each one counts.
+    const missCounts = bumpMissCounts(state.missCounts ?? {}, entries);
+    return { practice, practiceSelected, practiceAnswered, reviews, missCounts };
   }
   const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
   const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
@@ -1084,6 +1107,30 @@ export default function Home() {
     [areaList, weaknessByTopic, masteryByTopic]
   );
 
+  // ---- mistake notebook (Priority 4) ----
+  // Every question answered wrong, with what was got wrong, the correct
+  // answer / model answer, and why — derived from the bank record, the
+  // picked options, the review schedule, the rotation history and the
+  // miss counts. Nothing new is stored beyond missCounts.
+  const notebookEntries: NotebookEntry[] = useMemo(
+    () =>
+      buildNotebook(
+        cfg.questions,
+        state.practice,
+        state.practiceSelected ?? {},
+        state.reviews ?? {},
+        state.missCounts ?? {},
+        state.seen ?? {}
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.practice, state.practiceSelected, state.reviews, state.missCounts, state.seen, exam]
+  );
+  const notebookSum = useMemo(() => notebookSummary(notebookEntries), [notebookEntries]);
+  const notebookGroups = useMemo(
+    () => groupNotebook(notebookEntries, notebookGroupBy),
+    [notebookEntries, notebookGroupBy]
+  );
+
   // The next session is directed at the weakest measured area. Areas
   // with too few answers do not count as weak — they count as unmeasured.
   const nextSessionRec: NextSession = useMemo(() => {
@@ -1405,7 +1452,49 @@ export default function Home() {
   function startDrill() {
     if (drillMode === "review") startReviewDrill();
     else if (drillMode === "weakness") startWeaknessDrill(drillTopic);
+    else if (drillMode === "notebook") startNotebookDrill((drillQs ?? []).map((q) => q.id));
     else startDrillFor(drillTopic);
+  }
+
+  // ---- Priority 4 — notebook drill: the questions missed in the
+  // mistake notebook, most persistent miss first. One question for
+  // "Review this" on a single entry, up to 5 for a group. Same shape
+  // as the weakness drill — a filtered pool, so it writes no
+  // per-section drill record and cannot unlock the mixed set; the bank
+  // record and the review schedule still move through bankOutcomePatch
+  // below. Answering one right here is a spaced re-test, so it moves
+  // to its next review date exactly like the review drill.
+  function startNotebookDrill(ids: number[]) {
+    const pool = ids
+      .map((id) => cfg.questions.find((q) => q.id === id))
+      .filter((q): q is Question => !!q)
+      .slice(0, 5);
+    if (pool.length === 0) {
+      toast("Nothing missed yet — answer a few questions first and the mistakes will show up here.");
+      return;
+    }
+    clearFreeMode("drill:");
+    setDrillMode("notebook");
+    setDrillTopic(pool[0].topic);
+    drillStartMasteryRef.current = null;
+    setDrillQs(pool);
+    setDrillAllSeen(false);
+    setDrillAnswers({});
+    setDrillDone(null);
+    drillSubmittedRef.current = false;
+    toast(
+      pool.length === 1
+        ? "Notebook drill started — 1 question you missed. Answer it right and it moves to its next review date."
+        : `Notebook drill started — ${pool.length} questions you missed, most persistent first. Answer them right and they move to their next review dates.`
+    );
+  }
+
+  // "Drill this topic" from a notebook entry: the weakness drill when
+  // the topic is weak (it draws from the same missed questions), the
+  // plain topic drill otherwise.
+  function startNotebookTopicDrill(topic: string) {
+    if (weaknessByTopic[topic]?.missed.length) startWeaknessDrill(topic);
+    else startDrillFor(topic);
   }
 
   // ---- Priority 3 — weakness drill: the questions missed in one weak
@@ -1507,9 +1596,11 @@ export default function Home() {
         ? `Review drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed come back tomorrow.`
         : drillMode === "weakness"
           ? `Weakness drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed stay on the weak list.`
-          : pct >= DRILL_PASS
-            ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.`
-            : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`
+          : drillMode === "notebook"
+            ? `Notebook drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed stay in the notebook.`
+            : pct >= DRILL_PASS
+              ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.`
+              : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`
     );
   }
 
@@ -1913,6 +2004,8 @@ export default function Home() {
     const selectedPatch = { practiceSelected: { ...(state.practiceSelected ?? {}), [key]: opt } };
     // A wrong bank answer schedules a spaced re-test, like any other miss.
     const reviews = applyReviewOutcomes(state.reviews ?? {}, [{ id: qid, attempted: true, wrong: !correct }]);
+    // Mistake notebook (Priority 4): one wrong bank answer is one miss.
+    const missCounts = bumpMissCountForBankAnswer(state.missCounts ?? {}, state.practice, qid, !correct);
     if (state.practice[key] === undefined) {
       update({
         practice: { ...state.practice, [key]: correct },
@@ -1920,9 +2013,10 @@ export default function Home() {
         practiceAnswered: state.practiceAnswered + 1,
         attemptsAnswered: state.attemptsAnswered + 1,
         reviews,
+        missCounts,
       });
     } else {
-      update({ practice: { ...state.practice, [key]: correct }, ...selectedPatch, reviews });
+      update({ practice: { ...state.practice, [key]: correct }, ...selectedPatch, reviews, missCounts });
     }
   }
 
@@ -1951,15 +2045,20 @@ export default function Home() {
     const correct = pct >= FREE_TEXT_PASS_PCT;
     // A wrong bank answer schedules a spaced re-test, like any other miss.
     const reviews = applyReviewOutcomes(state.reviews ?? {}, [{ id: qid, attempted: true, wrong: !correct }]);
+    // Mistake notebook (Priority 4): counts only when the verdict
+    // changes to wrong, so re-scoring the same written answer never
+    // inflates the count.
+    const missCounts = bumpMissCountForBankAnswer(state.missCounts ?? {}, state.practice, qid, !correct);
     if (state.practice[key] === undefined) {
       update({
         practice: { ...state.practice, [key]: correct },
         practiceAnswered: state.practiceAnswered + 1,
         attemptsAnswered: state.attemptsAnswered + 1,
         reviews,
+        missCounts,
       });
     } else {
-      update({ practice: { ...state.practice, [key]: correct }, reviews });
+      update({ practice: { ...state.practice, [key]: correct }, reviews, missCounts });
     }
   }
 
@@ -2492,6 +2591,9 @@ export default function Home() {
                 {n.id === "bites" && dueBites.length > 0 && (
                   <span className="badge rounded-pill text-bg-warning ms-auto">{dueBites.length} due</span>
                 )}
+                {n.id === "mistakes" && notebookSum.total > 0 && (
+                  <span className="badge rounded-pill text-bg-danger ms-auto">{notebookSum.total}</span>
+                )}
                 {n.id === "guides" && (
                   <span className="badge rounded-pill badge-soft ms-auto">
                     {takenDoneCount}/{takenSectionIds.length}
@@ -2755,6 +2857,28 @@ export default function Home() {
                 </div>
               )}
 
+              {/* Priority 4 — mistake notebook summary: the pattern in
+                  one line, with a way in. Only when anything is missed. */}
+              {notebookSum.total > 0 && (
+                <div className="card p-3 p-md-4 mb-3">
+                  <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <h2 className="h5 mb-0">Mistake notebook — {notebookSum.total} mistake{notebookSum.total === 1 ? "" : "s"}</h2>
+                    <button className="btn btn-primary btn-sm" onClick={() => setView("mistakes")}>
+                      Open notebook →
+                    </button>
+                  </div>
+                  <p className="small text-muted mb-0 mt-2">
+                    {notebookSum.byTopic.length > 0 && (
+                      <>Most in {notebookSum.byTopic[0].topicName} ({notebookSum.byTopic[0].count}){notebookSum.byTopic.length > 1 ? `, then ${notebookSum.byTopic[1].topicName} (${notebookSum.byTopic[1].count})` : ""}. </>
+                    )}
+                    {notebookSum.missedAgain > 0 && <>{notebookSum.missedAgain} missed again after a re-test. </>}
+                    {notebookSum.multiMiss > 0 && <>{notebookSum.multiMiss} missed more than once. </>}
+                    {notebookSum.dueNow > 0 && <>{notebookSum.dueNow} due for review now. </>}
+                    Each entry shows what you got wrong, the right answer, and why — review one, or drill the whole topic.
+                  </p>
+                </div>
+              )}
+
               {/* Concept mastery by area — mastered vs weak, per area */}
               <div className="card p-3 p-md-4 mb-3">
                 <h2 className="h5 mb-1">Concept mastery — {cfg.name}</h2>
@@ -2982,6 +3106,194 @@ export default function Home() {
                 </div>
               </div>
               {renderDailyQuiz()}
+            </div>
+          )}
+
+          {/* ============ MISTAKE NOTEBOOK (Priority 4) ============ */}
+          {view === "mistakes" && (
+            <div>
+              <div className="card p-3 p-md-4 mb-3">
+                <h2 className="h5 mb-1">Mistake notebook</h2>
+                <p className="small text-muted mb-0">
+                  Every question you have answered wrong, in one place — what you got wrong, the right answer, and why. Separate from the question bank: this is the list to clear, not the list to work through.
+                  Miss counts count every wrong answer in drills, mocks, the daily quiz and the bank; re-scoring the same written answer does not count twice. A question already wrong before the notebook arrived counts once.
+                </p>
+              </div>
+
+              {notebookSum.total === 0 ? (
+                <div className="card p-3 p-md-4 mb-3">
+                  <p className="mb-0">
+                    No mistakes yet — the notebook fills up as you miss questions. Answer a few and the patterns will show up here.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* The pattern, in one place. */}
+                  <div className="card p-3 p-md-4 mb-3">
+                    <h3 className="h6 mb-2">The pattern — {notebookSum.total} mistake{notebookSum.total === 1 ? "" : "s"}</h3>
+                    <div className="small mb-1">
+                      <strong>By topic: </strong>
+                      {notebookSum.byTopic.map((t, i) => (
+                        <span key={t.topic}>
+                          {t.topicName} {t.count}
+                          {i < notebookSum.byTopic.length - 1 ? " · " : ""}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="small mb-1">
+                      <strong>By type: </strong>
+                      Multiple choice {notebookSum.byType.mcq}
+                      {notebookSum.byType.free > 0 && <> · Free-text {notebookSum.byType.free}</>}
+                    </div>
+                    <div className="small mb-1">
+                      <strong>By difficulty: </strong>
+                      {(["easy", "medium", "hard", "untagged"] as const)
+                        .filter((lv) => notebookSum.byDifficulty[lv] > 0)
+                        .map((lv, i, arr) => (
+                          <span key={lv}>
+                            {DIFFICULTY_LABELS[lv]} {notebookSum.byDifficulty[lv]}
+                            {i < arr.length - 1 ? " · " : ""}
+                          </span>
+                        ))}
+                    </div>
+                    <div className="small mb-0">
+                      {notebookSum.missedAgain > 0 && <>{notebookSum.missedAgain} missed again after a re-test. </>}
+                      {notebookSum.multiMiss > 0 && <>{notebookSum.multiMiss} missed more than once. </>}
+                      {notebookSum.dueNow > 0 && <>{notebookSum.dueNow} due for review now.</>}
+                      {notebookSum.missedAgain === 0 && notebookSum.multiMiss === 0 && notebookSum.dueNow === 0 && (
+                        <>Every mistake here is a first miss — clear them with a review drill before they come back.</>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Grouping — the patterns, one view at a time. */}
+                  <div className="card p-3 p-md-4 mb-3">
+                    <div className="d-flex flex-wrap gap-2 align-items-center mb-3" role="group" aria-label="Group mistakes by">
+                      <span className="small text-muted">Group by:</span>
+                      {(
+                        [
+                          ["topic", "Topic"],
+                          ["type", "Type"],
+                          ["difficulty", "Difficulty"],
+                          ["misses", "Times missed"],
+                        ] as [NotebookGroupBy, string][]
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          className={`btn btn-sm ${notebookGroupBy === key ? "btn-primary" : "btn-outline-secondary"}`}
+                          onClick={() => setNotebookGroupBy(key)}
+                          aria-pressed={notebookGroupBy === key}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {notebookGroups.map((group) => (
+                      <div key={group.key} className="mb-3">
+                        <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
+                          <h3 className="h6 mb-0">
+                            {group.label} — {group.entries.length} mistake{group.entries.length === 1 ? "" : "s"}
+                          </h3>
+                          <button
+                            className="btn btn-outline-primary btn-sm"
+                            onClick={() => {
+                              startNotebookDrill(group.entries.map((e) => e.id));
+                              setView("practice");
+                            }}
+                          >
+                            Review this group →
+                          </button>
+                        </div>
+                        <ul className="list-unstyled mb-0">
+                          {group.entries.map((entry) => {
+                            const open = notebookOpenId === entry.id;
+                            return (
+                              <li key={entry.id} className="border-top py-2">
+                                <div>{entry.question}</div>
+                                <div className="small text-muted">
+                                  {entry.topicName} · {entry.type === "free" ? "Free-text" : "Multiple choice"} · {DIFFICULTY_LABELS[entry.difficulty]}
+                                  {entry.missCount > 1 ? ` · Missed ${entry.missCount}×` : " · Missed once"}
+                                  {entry.failedRetest ? " · Missed again" : ""}
+                                  {entry.due ? " · Due now" : entry.dueAt ? ` · ${formatDueIn(entry.dueAt)}` : ""}
+                                </div>
+                                <button
+                                  className="btn btn-sm btn-outline-secondary mt-1"
+                                  onClick={() => setNotebookOpenId(open ? null : entry.id)}
+                                  aria-expanded={open}
+                                >
+                                  {open ? "Hide the answer ▲" : "Show the answer ▼"}
+                                </button>
+                                {open && (
+                                  <div className="alert alert-info mt-2 mb-2 small">
+                                    {entry.type === "free" ? (
+                                      <>
+                                        <div>
+                                          <strong>Your last answer scored below the 60% mark.</strong>
+                                        </div>
+                                        {entry.modelAnswer && (
+                                          <div className="mt-1">
+                                            <strong>Model answer:</strong> {entry.modelAnswer}
+                                          </div>
+                                        )}
+                                        {entry.keyPoints.length > 0 && (
+                                          <div className="mt-1">
+                                            <strong>Key points it should cover:</strong>
+                                            <ul className="mb-0">
+                                              {entry.keyPoints.map((kp, i) => (
+                                                <li key={i}>{kp}</li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <>
+                                        {entry.pickedOption && (
+                                          <div>
+                                            <strong>You picked:</strong> {entry.pickedOption}
+                                          </div>
+                                        )}
+                                        {entry.correctOption && (
+                                          <div className="mt-1">
+                                            <strong>Correct answer:</strong> {entry.correctOption}
+                                          </div>
+                                        )}
+                                      </>
+                                    )}
+                                    <div className="mt-2">
+                                      <strong>Why — this tests {entry.topicName}:</strong> {entry.explanation}
+                                    </div>
+                                  </div>
+                                )}
+                                <div className="d-flex flex-wrap gap-2 mt-1">
+                                  <button
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => {
+                                      startNotebookDrill([entry.id]);
+                                      setView("practice");
+                                    }}
+                                  >
+                                    Review this →
+                                  </button>
+                                  <button
+                                    className="btn btn-outline-primary btn-sm"
+                                    onClick={() => {
+                                      startNotebookTopicDrill(entry.topic);
+                                      setView("practice");
+                                    }}
+                                  >
+                                    Drill this topic →
+                                  </button>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -3678,14 +3990,18 @@ export default function Home() {
                         ? "Review drill — spaced repetition"
                         : drillMode === "weakness"
                           ? `Weakness drill — ${cfg.sections.find((t) => t.id === drillTopic)?.name ?? ""}`
-                          : "Rung 1 — Topic drill"}
+                          : drillMode === "notebook"
+                            ? "Notebook drill — your mistakes"
+                            : "Rung 1 — Topic drill"}
                     </h3>
                     <p className="small text-muted mb-0">
                       {drillMode === "review"
                         ? "Questions due for their spaced re-test, weakest area first. Answer one right and it moves to its next review date; miss it and it comes back tomorrow."
                         : drillMode === "weakness"
                           ? "The questions you missed in this section, weakest first. Answer one right and it moves to its next review date; miss it and it stays on the weak list."
-                          : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
+                          : drillMode === "notebook"
+                            ? "The questions you missed from the mistake notebook, most persistent first. Answer one right and it moves to its next review date; miss it and it stays in the notebook."
+                            : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
                     </p>
                   </div>
                   <div className="col-md-4">
@@ -3709,6 +4025,10 @@ export default function Home() {
                         Weakness drill: {weaknessByTopic[drillTopic]?.missed.length ?? 0} missed in{" "}
                         {cfg.sections.find((t) => t.id === drillTopic)?.name} — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
                       </small>
+                    ) : drillMode === "notebook" ? (
+                      <small className="text-muted d-block mt-1">
+                        Notebook drill: {notebookSum.total} mistake{notebookSum.total === 1 ? "" : "s"} in the notebook — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
+                      </small>
                     ) : (
                       <small className="text-muted d-block mt-1">
                         Due now: {reviewInfo.counts.due} question{reviewInfo.counts.due === 1 ? "" : "s"} — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
@@ -3716,7 +4036,7 @@ export default function Home() {
                     )}
                   </div>
                   <div className="col-md-3">
-                    <button className="btn btn-primary w-100" onClick={startDrill}>{drillMode === "review" ? "▶ Start review drill" : drillMode === "weakness" ? "▶ Start weakness drill" : "▶ Start drill"}</button>
+                    <button className="btn btn-primary w-100" onClick={startDrill}>{drillMode === "review" ? "▶ Start review drill" : drillMode === "weakness" ? "▶ Start weakness drill" : drillMode === "notebook" ? "▶ Start notebook drill" : "▶ Start drill"}</button>
                   </div>
                 </div>
                 {drillQs && (
@@ -3755,9 +4075,13 @@ export default function Home() {
                       ? drillDone.score === drillDone.total
                         ? "all of them right ✓ — nothing missed left in this area."
                         : "the ones you missed stay on the weak list — drill them again."
-                      : drillDone.pct >= DRILL_PASS
-                        ? "passed ✓. The mixed set is unlocked."
-                        : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
+                      : drillMode === "notebook"
+                        ? drillDone.score === drillDone.total
+                          ? "all of them right ✓ — the notebook is clear for these questions."
+                          : "the ones you missed stay in the notebook — review them again."
+                        : drillDone.pct >= DRILL_PASS
+                          ? "passed ✓. The mixed set is unlocked."
+                          : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
                     {drillStartMasteryRef.current && drillStartMasteryRef.current.topic === drillTopic && masteryByTopic[drillTopic] && (
                       <div className="mt-1 small">
                         {cfg.sections.find((t) => t.id === drillTopic)?.name} mastery: {drillStartMasteryRef.current.pct}% → {masteryByTopic[drillTopic].pct}% on {masteryByTopic[drillTopic].total} answers.
@@ -3771,6 +4095,11 @@ export default function Home() {
                     {drillMode === "weakness" && (
                       <div className="mt-1 small">
                         These were the questions you missed in {cfg.sections.find((t) => t.id === drillTopic)?.name} — right answers move to their next review date.
+                      </div>
+                    )}
+                    {drillMode === "notebook" && (
+                      <div className="mt-1 small">
+                        These were questions from your mistake notebook — right answers move to their next review date; any you missed stay in the notebook.
                       </div>
                     )}
                     <div className="mt-2">
