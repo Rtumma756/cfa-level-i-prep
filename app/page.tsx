@@ -909,7 +909,15 @@ export default function Home() {
           : { label: "Not yet ready", cls: "danger", text: "You are at the start of the road, and that is fine — every candidate starts here. Set your plan, pick your window, and finish your first section this week." };
 
   const examWindow = EXAM_WINDOWS.find((w) => w.id === state.examWindowId) ?? EXAM_WINDOWS[1];
-  const daysToExam = exam === "cfa" ? daysUntil(examWindow.examStart) : 0;
+  // Date-dependent text must render client-side only. The page is
+  // prerendered at build time, so a server-baked "N days to go" goes
+  // stale the next day and React throws hydration error #418 on
+  // every load after the build date (the stale value was baked in
+  // twice — the dashboard shows it in two places). Until `loaded`
+  // flips in the mount effect, render a static placeholder
+  // identical on server and client; the real count appears
+  // immediately after.
+  const daysToExam = exam === "cfa" && loaded ? daysUntil(examWindow.examStart) : null;
 
   // CPA only: the selected state board of accountancy (Washington by default).
   // CFA never reads these — the CFA track has no state rules.
@@ -1119,6 +1127,17 @@ export default function Home() {
   // before the user has scored their written work.
   const drillUnscored = drillQs ? unscoredFreeCount(drillQs, "drill") : 0;
   const mixedUnscored = mixedQs ? unscoredFreeCount(mixedQs, "mixed") : 0;
+  // Full mock: the guard counts only the questions actually
+  // presented (CFA presents 50 of a 150-question bank, 25 per
+  // session; the other exams present the whole bank). "Finish
+  // Session 1" is gated on session 1's written answers — once you
+  // leave session 1 you cannot go back to self-score them — while
+  // "Submit full mock" is gated on every presented written
+  // answer, mirroring the drill guard above.
+  const fullPresentedQs = fullQs ? (exam === "cfa" ? fullQs.slice(0, CFA_FULL_MOCK_SIZE) : fullQs) : null;
+  const fullSessionQs = exam === "cfa" && fullQs ? fullQs.slice((fullSession - 1) * 25, fullSession * 25) : fullPresentedQs;
+  const fullUnscored = fullPresentedQs ? unscoredFreeCount(fullPresentedQs, "full") : 0;
+  const fullSessionUnscored = fullSessionQs ? unscoredFreeCount(fullSessionQs, "full") : 0;
   // Drills passed on the sections the candidate actually takes (for CPA:
   // 3 Core + the chosen Discipline, not all 6 guides) — the ladder and
   // sidebar count taken sections everywhere, so this must match.
@@ -2232,7 +2251,7 @@ export default function Home() {
             </div>
             <div className="small text-muted mt-2">
               {exam === "cfa"
-                ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
+                ? `${examWindow.label}: ${daysToExam === null ? "—" : daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
                 : exam === "cpa"
                   ? creditDaysLeft
                     ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
@@ -2379,7 +2398,7 @@ export default function Home() {
                     </p>
                     <p className="small text-muted mt-3 mb-0">
                       {exam === "cfa"
-                        ? `${examWindow.label}: ${daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
+                        ? `${examWindow.label}: ${daysToExam === null ? "—" : daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
                         : exam === "cpa"
                           ? creditDaysLeft
                             ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
@@ -3360,7 +3379,7 @@ export default function Home() {
                       <h3 className="h5 mb-0">{exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : exam === "cpa" ? `Full simulation — ${cfg.sections.find((s) => s.id === fullSection)?.short}` : `Full simulation — ${cfg.short}`}</h3>
                       <div className="d-flex align-items-center gap-3">
                         <span className={`fs-5 fw-bold ${fullSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(fullSeconds)}</span>
-                        <button className="btn btn-success btn-sm" onClick={finishFullSession}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}</button>
+                        <button className="btn btn-success btn-sm" onClick={finishFullSession} disabled={(exam === "cfa" && fullSession === 1 ? fullSessionUnscored : fullUnscored) > 0}>{exam === "cfa" && fullSession === 1 ? `Finish Session 1 (${scoreSet(fullSessionQs ?? [], fullAnswers, "full").attempted}/${fullSessionQs?.length ?? 0} answered${fullSessionUnscored > 0 ? ` · ${fullSessionUnscored} written answer${fullSessionUnscored === 1 ? "" : "s"} still to self-score` : ""})` : `Submit full mock (${scoreSet(fullPresentedQs ?? [], fullAnswers, "full").attempted}/${fullPresentedQs?.length ?? 0} answered${fullUnscored > 0 ? ` · ${fullUnscored} written answer${fullUnscored === 1 ? "" : "s"} still to self-score` : ""})`}</button>
                       </div>
                     </div>
                     <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : cfg.fullMockSeconds}>
@@ -3414,7 +3433,7 @@ export default function Home() {
                         })()}
                       </div>
                     )}
-                    <button className="btn btn-success mt-2" onClick={finishFullSession}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}</button>
+                    <button className="btn btn-success mt-2" onClick={finishFullSession} disabled={(exam === "cfa" && fullSession === 1 ? fullSessionUnscored : fullUnscored) > 0}>{exam === "cfa" && fullSession === 1 ? `Finish Session 1 (${scoreSet(fullSessionQs ?? [], fullAnswers, "full").attempted}/${fullSessionQs?.length ?? 0} answered${fullSessionUnscored > 0 ? ` · ${fullSessionUnscored} written answer${fullSessionUnscored === 1 ? "" : "s"} still to self-score` : ""})` : `Submit full mock (${scoreSet(fullPresentedQs ?? [], fullAnswers, "full").attempted}/${fullPresentedQs?.length ?? 0} answered${fullUnscored > 0 ? ` · ${fullUnscored} written answer${fullUnscored === 1 ? "" : "s"} still to self-score` : ""})`}</button>
                   </div>
                 )}
                 {fullDone && (
