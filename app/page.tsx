@@ -272,6 +272,28 @@ function fmtClock(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+// "Time almost up" warning for timed mocks (timed mock + full mock):
+// amber at 5 minutes remaining, red final-countdown state in the last
+// minute. Warning only — auto-submit at 0:00 is unchanged.
+function TimeAlmostUpWarning({ seconds }: { seconds: number }) {
+  if (seconds <= 0) return null;
+  if (seconds <= 60) {
+    return (
+      <div className="alert alert-danger mt-2 mb-0" role="alert" data-testid="time-final-countdown" aria-live="assertive">
+        ⏰ Final minute — {fmtClock(seconds)} left. Your mock will auto-submit when the timer reaches 0:00, so submit now if you are done.
+      </div>
+    );
+  }
+  if (seconds <= 300) {
+    return (
+      <div className="alert alert-warning mt-2 mb-0" role="alert" data-testid="time-almost-up-warning" aria-live="polite">
+        ⏰ Time almost up — {fmtClock(seconds)} left. Your mock will auto-submit when the timer reaches 0:00.
+      </div>
+    );
+  }
+  return null;
+}
+
 const CPA_SECTION_HOURS_MID: Record<string, number> = {
   far: 135, aud: 110, reg: 110, bar: 90, isc: 90, tcp: 90,
 };
@@ -4785,6 +4807,7 @@ export default function Home() {
                     <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={mockSeconds} aria-valuemin={0} aria-valuemax={1800}>
                       <div className="progress-bar" style={{ width: `${(mockSeconds / 1800) * 100}%` }} />
                     </div>
+                    <TimeAlmostUpWarning seconds={mockSeconds} />
                     {mockQs.map((q, qi) =>
                       questionCard(q, qi, {
                         mode: "mock",
@@ -4878,6 +4901,7 @@ export default function Home() {
                     <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : cfg.fullMockSeconds}>
                       <div className="progress-bar" style={{ width: `${(fullSeconds / (exam === "cfa" ? 2250 : cfg.fullMockSeconds)) * 100}%` }} />
                     </div>
+                    <TimeAlmostUpWarning seconds={fullSeconds} />
                     {exam === "cfa" ? (
                       fullQs.slice((fullSession - 1) * 25, fullSession * 25).map((q, qi) =>
                         questionCard(q, (fullSession - 1) * 25 + qi, {
