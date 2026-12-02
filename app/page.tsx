@@ -7,6 +7,7 @@ import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, o
 import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
 import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
 import { buildStudySchedule, forecastReadiness, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
+import { simulationSessionCount, simulationBreakSeconds, simulationSessionSeconds, simulationWeakTopics, buildSimulationReport, SIMULATION_CFA_SESSION_SIZE, SIMULATION_PACE_SECONDS, SIMULATION_CPA_SESSION_SECONDS, type SimulationReport, type SimulationTopicOutcome } from "@/lib/simulation";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -36,6 +37,8 @@ interface MockResult {
   pct: number;
   kind: "timed" | "mixed" | "full" | "external";
   provider?: string;
+  /** Set when this result came from an exam-condition simulation (Priority 6) — a full mock sat under exam rules. */
+  simulation?: boolean;
 }
 
 interface FlashState {
@@ -410,6 +413,7 @@ export default function Home() {
   const mixedSubmittedRef = useRef(false);
   const drillSubmittedRef = useRef(false);
   const fullSubmittedRef = useRef(false);
+  const simSubmittedRef = useRef(false);
   const [mockQs, setMockQs] = useState<Question[] | null>(null);
   const [mockAnswers, setMockAnswers] = useState<Record<number, number>>({});
   const [mockSeconds, setMockSeconds] = useState(0);
@@ -600,6 +604,29 @@ export default function Home() {
   const [fullSeconds, setFullSeconds] = useState(0);
   const [fullDone, setFullDone] = useState<MockResult | null>(null);
   const [fullSection, setFullSection] = useState("far");
+  // Exam simulation (Priority 6): the full mock sat under exam
+  // conditions — session timing at the real pace, no hints, no
+  // answers until the clock stops, a break between CFA sessions.
+  // Own state so the full mock is untouched. simSeconds is the
+  // running session clock; simBreakSeconds counts the 30-minute
+  // break (CFA only, null otherwise); simScoring is the
+  // post-clock step where written answers are self-scored — the
+  // model answer stays hidden until the clock stops, so a written
+  // answer cannot be scored mid-session.
+  const [simQs, setSimQs] = useState<Question[] | null>(null);
+  const [simAnswers, setSimAnswers] = useState<Record<string, number>>({});
+  const [simSession, setSimSession] = useState(1);
+  const [simSeconds, setSimSeconds] = useState(0);
+  const [simBreakSeconds, setSimBreakSeconds] = useState<number | null>(null);
+  const [simScoring, setSimScoring] = useState(false);
+  const [simSessionTimes, setSimSessionTimes] = useState<number[]>([]);
+  const [simSessionCounts, setSimSessionCounts] = useState<number[]>([]);
+  const [simDone, setSimDone] = useState<MockResult | null>(null);
+  const [simReport, setSimReport] = useState<SimulationReport | null>(null);
+  const [simIntro, setSimIntro] = useState(false);
+  const [simReview, setSimReview] = useState(true);
+  const [simSection, setSimSection] = useState("far");
+  const [simSessionTotal, setSimSessionTotal] = useState(0);
   // TBS
   const [activeTbs, setActiveTbs] = useState<TbsTask | null>(null);
   const [tbsAnswers, setTbsAnswers] = useState<Record<number, number>>({});
@@ -1383,6 +1410,35 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fullQs, fullSeconds, fullDone]);
 
+  // ---- exam simulation timers (Priority 6) ----
+  // The session clock never pauses: the effect only stops when the
+  // simulation is done, on break, or in the post-clock scoring step
+  // (the clock has already stopped by then). When the clock hits
+  // zero the session ends, as on exam day.
+  useEffect(() => {
+    if (!simQs || simDone || simBreakSeconds !== null || simScoring) return;
+    if (simSeconds <= 0) {
+      endSimSession();
+      return;
+    }
+    const id = window.setInterval(() => setSimSeconds((s) => s - 1), 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simQs, simSeconds, simDone, simBreakSeconds, simScoring]);
+
+  // The break clock (CFA only): session 2 starts automatically when
+  // it expires, as on exam day.
+  useEffect(() => {
+    if (simBreakSeconds === null || simDone) return;
+    if (simBreakSeconds <= 0) {
+      startSimSession2();
+      return;
+    }
+    const id = window.setInterval(() => setSimBreakSeconds((s) => (s === null ? null : s - 1)), 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simBreakSeconds, simDone]);
+
   function startMock() {
     // Rotation + mix: unseen first, then wrong, then least-recently-seen
     // within each type, drawn from the live bank size. The mix follows
@@ -1720,6 +1776,180 @@ export default function Home() {
     setFullDone(result);
     setFullReview(true);
     toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
+  }
+
+  // ---- exam simulation (Priority 6) ----
+  // The questions presented in the running simulation, and the slice
+  // for the current session (CFA: 25 per session).
+  const simPresentedQs = simQs ? (exam === "cfa" ? simQs.slice(0, SIMULATION_CFA_SESSION_SIZE * 2) : simQs) : null;
+  const simSessionQs = exam === "cfa" && simQs ? simQs.slice((simSession - 1) * SIMULATION_CFA_SESSION_SIZE, simSession * SIMULATION_CFA_SESSION_SIZE) : simPresentedQs;
+  const simSessionFreeQs = simSessionQs ? simSessionQs.filter(isFreeQ) : [];
+  const simSessionUnscored = simSessionFreeQs.length > 0 ? unscoredFreeCount(simSessionFreeQs, "sim") : 0;
+  const simTbs = exam === "cpa" ? cfg.tbs.find((t) => t.section === simSection) : undefined;
+  const simAllowedPerQuestion = exam === "cpa"
+    ? Math.round(SIMULATION_CPA_SESSION_SECONDS / Math.max(1, (simPresentedQs?.length ?? 0) + (simTbs ? simTbs.parts.length : 0)))
+    : SIMULATION_PACE_SECONDS[exam];
+  // Questions the simulation presents — the honesty line states the
+  // real exam's count next to it, never pretending the bank is the
+  // exam. (CPA counts the whole section: MCQs plus written items.)
+  const simMcqCount = exam === "cfa" ? SIMULATION_CFA_SESSION_SIZE * 2 : exam === "cpa" ? cfg.questions.filter((q) => q.topic === simSection).length : cfg.questions.filter((q) => !isFreeQ(q)).length;
+  const simDetail = exam === "cfa"
+    ? "Two 25-question sessions at the real 90-second pace, with a 30-minute break between them — as on exam day."
+    : exam === "cpa"
+      ? "One 4-hour sitting: the section's questions plus the task-based simulation, as on exam day."
+      : `One sitting at the real per-question pace — ${simMcqCount} MCQs, no hints, no answers until the clock stops.`;
+  const simHonesty = exam === "cfa"
+    ? `The real exam is 180 questions — this simulation presents ${simMcqCount} MCQs from the app's bank, at the same 90-second pace. The Prometric centre, ID check, tutorial and survey are not part of this simulation.`
+    : exam === "cism"
+      ? `The real exam is 150 questions in 4 hours — this simulation presents the app's ${simMcqCount} MCQs at the same 96-second pace.`
+      : exam === "cissp"
+        ? `The real exam is a 100–150-item adaptive sitting of up to 3 hours — this simulation presents the app's ${simMcqCount} MCQs at a 90-second guide pace; the adaptive format is not replicated.`
+        : exam === "databricks"
+          ? `The real exam is 60 scored MCQs in 120 minutes — this simulation presents the app's ${simMcqCount} MCQs at the same 2-minute pace.`
+          : `The real section is 4 hours of MCQs plus task-based simulations — this simulation runs the app's ${simMcqCount} section questions plus its simulation task in one 4-hour sitting.`;
+
+  function startSimulation() {
+    // The draw mirrors the full mock, with one exam-real difference:
+    // exams whose real format is MCQ-only (CFA, CISM, CISSP,
+    // Databricks) draw MCQs only — the written "knowledge check"
+    // items are not the exam's format. CPA keeps the whole section
+    // — MCQs plus the written constructed-response items — plus the
+    // task-based simulation, as the real section does.
+    clearFreeMode("sim:");
+    let qs: Question[];
+    if (exam === "cfa") {
+      qs = pickMixed(cfg.questions, SIMULATION_CFA_SESSION_SIZE * 2, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
+    } else if (exam === "cpa") {
+      // The whole section, as the full mock draws it — MCQs plus the
+      // written constructed-response items, plus the TBS task below.
+      // The real section has constructed response, so the written
+      // items stay; the other exams are MCQ-only by their real format.
+      const sectionQs = cfg.questions.filter((q) => q.topic === simSection);
+      qs = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice).picked;
+    } else {
+      qs = pickMixed(cfg.questions, cfg.questions.length, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
+    }
+    const sessionCount = exam === "cfa" ? SIMULATION_CFA_SESSION_SIZE : qs.length;
+    const sessionSeconds = simulationSessionSeconds(exam, sessionCount);
+    setSimQs(qs);
+    setSimAnswers({});
+    setSimSession(1);
+    setSimSeconds(sessionSeconds);
+    setSimSessionTotal(sessionSeconds);
+    setSimSessionTimes([]);
+    setSimSessionCounts([]);
+    setSimBreakSeconds(null);
+    setSimScoring(false);
+    setSimDone(null);
+    setSimReport(null);
+    setSimIntro(false);
+    setSimReview(true);
+    simSubmittedRef.current = false;
+    toast(
+      exam === "cfa"
+        ? "Simulation started — Session 1 of 2 (25 MCQs, 37:30). No hints, no answers until the clock stops, no pausing."
+        : exam === "cpa"
+          ? `Simulation started — ${qs.length} questions plus the simulation task, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing.`
+          : `Simulation started — ${qs.length} MCQs, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing.`
+    );
+  }
+
+  // Ends the running session — by the Finish button or by the clock
+  // hitting zero. The clock has stopped either way: written answers
+  // are scored now, against the model answers, because the model
+  // answer stays hidden mid-session and cannot be scored before the
+  // clock stops. Times and counts are threaded through as arguments
+  // because the state setters above have not flushed yet when the
+  // session advances without a scoring step.
+  function endSimSession() {
+    if (!simQs || simDone || simScoring || simBreakSeconds !== null) return;
+    const used = Math.max(0, simSessionTotal - simSeconds);
+    let answered = scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted;
+    // CPA: the TBS parts are answered in the same sitting, so they
+    // count toward the session's answered total too.
+    if (exam === "cpa" && simTbs) {
+      simTbs.parts.forEach((p, i) => {
+        if (simAnswers[`tbs-${simTbs.id}-${i}`] !== undefined) answered += 1;
+      });
+    }
+    const times = [...simSessionTimes, used];
+    const counts = [...simSessionCounts, answered];
+    setSimSessionTimes(times);
+    setSimSessionCounts(counts);
+    if (simSessionUnscored > 0) {
+      setSimScoring(true);
+      toast("The clock has stopped — this session is closed. Score your written answers against the model answers, then continue.");
+    } else {
+      advanceAfterSimSession(times, counts);
+    }
+  }
+
+  function advanceAfterSimSession(times: number[], counts: number[]) {
+    setSimScoring(false);
+    if (exam === "cfa" && simSession === 1) {
+      setSimBreakSeconds(simulationBreakSeconds("cfa"));
+      toast("Session 1 done — the 30-minute break starts now. Session 2 begins when it ends, or sooner if you end the break early.");
+    } else {
+      finalizeSimulation(times, counts);
+    }
+  }
+
+  function startSimSession2() {
+    const sessionSeconds = simulationSessionSeconds("cfa", SIMULATION_CFA_SESSION_SIZE);
+    setSimBreakSeconds(null);
+    setSimSession(2);
+    setSimSeconds(sessionSeconds);
+    setSimSessionTotal(sessionSeconds);
+    toast("Session 2 begins — 25 MCQs, 37:30. Session 1 is closed; you cannot go back.");
+  }
+
+  function finalizeSimulation(times: number[], counts: number[]) {
+    if (!simQs || simSubmittedRef.current) return;
+    simSubmittedRef.current = true;
+    const presentedQs = exam === "cfa" ? simQs.slice(0, SIMULATION_CFA_SESSION_SIZE * 2) : simQs;
+    const simScore = scoreSet(presentedQs, simAnswers, "sim");
+    let score = simScore.score;
+    let attempted = simScore.attempted;
+    let total = presentedQs.length;
+    if (exam === "cpa" && simTbs) {
+      total = presentedQs.length + simTbs.parts.length;
+      simTbs.parts.forEach((p, i) => {
+        if (simAnswers[`tbs-${simTbs.id}-${i}`] !== undefined) attempted += 1;
+        if (simAnswers[`tbs-${simTbs.id}-${i}`] === p.answer) score += 1;
+      });
+    }
+    const pct = Math.round((score / total) * 100);
+    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full", simulation: true };
+    // Weakest topics from this simulation alone. A blank counts as a
+    // miss — on exam day a blank is a miss.
+    const outcomes: SimulationTopicOutcome[] = presentedQs.map((q) => ({
+      topicId: q.topic,
+      topicName: syllabusTopicName(q),
+      correct: isFreeQ(q) ? freeCorrect("sim", q) : simAnswers[q.id] === q.answer,
+    }));
+    const weakTopics = simulationWeakTopics(outcomes);
+    const sessionInputs = times.map((used, i) => ({
+      index: i + 1,
+      questions: exam === "cfa" ? SIMULATION_CFA_SESSION_SIZE : exam === "cpa" ? presentedQs.length + (simTbs ? simTbs.parts.length : 0) : presentedQs.length,
+      answered: counts[i] ?? 0,
+      timeUsedSeconds: used,
+      allowedSecondsPerQuestion: simAllowedPerQuestion,
+    }));
+    const report = buildSimulationReport({
+      score,
+      total,
+      pct,
+      benchmark: MOCK_BENCHMARK,
+      benchmarkName: cfg.benchmarkName,
+      sessions: sessionInputs,
+      weakTopics,
+      unanswered: total - attempted,
+    });
+    update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, simScore.entries), ...bankOutcomePatch(simScore.entries, simAnswers) });
+    setSimDone(result);
+    setSimReport(report);
+    setSimReview(true);
+    toast(report.verdictLine);
   }
 
   // ---- study plan ----
@@ -2292,14 +2522,14 @@ export default function Home() {
     );
   }
 
-  function questionCard(q: Question, qi: number, opts: { mode: "practice" | "drill" | "mixed" | "mock" | "full"; answers: Record<string | number, number>; onAnswer: (qid: number, oi: number) => void; quiz?: boolean }) {
+  function questionCard(q: Question, qi: number, opts: { mode: "practice" | "drill" | "mixed" | "mock" | "full" | "sim"; answers: Record<string | number, number>; onAnswer: (qid: number, oi: number) => void; quiz?: boolean; allowReveal?: boolean; locked?: boolean }) {
     // Practice answers are namespaced by exam; the daily quiz uses its own
     // namespace so quiz answers never touch the bank. Drill / mixed / mock
-    // / full use their own per-attempt maps, keyed by bare question id.
+    // / full / sim use their own per-attempt maps, keyed by bare question id.
     const nsKey = opts.quiz ? `quiz:${exam}:${q.id}` : `${exam}:${q.id}`;
     const sel = opts.mode === "practice" ? opts.answers[nsKey] : opts.answers[q.id];
     const revealedMap = opts.quiz ? quizRevealed : revealed;
-    const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : false;
+    const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : opts.mode === "sim" ? simDone !== null : false;
     // 💡 Idea hints + difficulty tags: practice modes only (practice /
     // drill / mixed — the daily quiz rides on mode "practice"). Timed
     // mocks (mode "mock") and the full simulation (mode "full") never
@@ -2360,7 +2590,7 @@ export default function Home() {
             placeholder="Write your answer in your own words…"
             aria-label={`Your answer to question ${qi + 1}`}
             value={e.text}
-            disabled={done}
+            disabled={done || !!opts.locked}
             onChange={(ev) => setFreeEntry(opts.mode, q.id, { text: ev.target.value }, opts.quiz)}
           />
           <div className="mb-2">
@@ -2368,19 +2598,28 @@ export default function Home() {
               key={`${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}`}
               question={q}
               onTranscript={(chunk) => appendFreeText(opts.mode, q.id, chunk, opts.quiz)}
-              disabled={done}
+              disabled={done || !!opts.locked}
             />
           </div>
-          {!done && score === null && (opts.mode !== "practice" || opts.quiz) && (
+          {!done && score === null && (opts.mode !== "practice" || opts.quiz) && opts.allowReveal !== false && (
             <div className={`alert py-2 px-3 mb-2 ${e.text.trim() ? "alert-warning" : "alert-info"}`}>
               {e.text.trim() ? "⚠ You have written an answer but have not scored it yet. " : ""}
               Write your answer, then reveal the model answer and tick the key points you covered — unscored written answers count as 0.
             </div>
           )}
+          {!done && score === null && opts.allowReveal === false && e.text.trim() && (
+            <div className="alert alert-info py-2 px-3 mb-2">
+              Written — you will score it against the model answer after the clock stops.
+            </div>
+          )}
           {!showModel ? (
-            <button className="btn btn-outline-primary btn-sm" onClick={() => setFreeEntry(opts.mode, q.id, { revealed: true }, opts.quiz)}>
-              Reveal model answer
-            </button>
+            opts.allowReveal === false ? (
+              <p className="small text-muted mb-0">The model answer stays hidden until the clock stops — exam conditions.</p>
+            ) : (
+              <button className="btn btn-outline-primary btn-sm" onClick={() => setFreeEntry(opts.mode, q.id, { revealed: true }, opts.quiz)}>
+                Reveal model answer
+              </button>
+            )
           ) : (
             <div className="alert alert-info mt-2 mb-0">
               <div><strong>Model answer:</strong> {modelAnswerOf(q)}</div>
@@ -2460,7 +2699,7 @@ export default function Home() {
               <button
                 key={oi}
                 className={`btn text-start ${cls}`}
-                disabled={show || (opts.mode === "practice" && !!revealedMap[nsKey])}
+                disabled={show || !!opts.locked || (opts.mode === "practice" && !!revealedMap[nsKey])}
                 onClick={() => opts.onAnswer(q.id, oi)}
               >
                 {String.fromCharCode(65 + oi)}. {opt}
@@ -4448,7 +4687,7 @@ export default function Home() {
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
-                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
+                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : m.simulation ? "Exam simulation" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
                     </p>
                   </div>
                 )}
@@ -4585,6 +4824,202 @@ export default function Home() {
                         mode: "full",
                         answers: fullAnswers,
                         onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Exam simulation — Priority 6: the full mock sat under exam conditions */}
+              <div className="card p-3 mb-3">
+                <div className="row g-3 align-items-end">
+                  <div className="col-md-8">
+                    <h3 className="h5 mb-1">Exam simulation — under real exam conditions</h3>
+                    <p className="small text-muted mb-0">{simDetail}</p>
+                    <p className="small text-muted mb-0">{simHonesty}</p>
+                  </div>
+                  <div className="col-md-4">
+                    {exam === "cpa" && (
+                      <select className="form-select mb-2" value={simSection} onChange={(e) => setSimSection(e.target.value)} aria-label="Section for exam simulation" disabled={!!simQs && !simDone}>
+                        {cfg.sections.map((s) => (
+                          <option key={s.id} value={s.id}>{s.short} — {s.name}</option>
+                        ))}
+                      </select>
+                    )}
+                    {!simQs && !simIntro && (
+                      <button className="btn btn-primary w-100" onClick={() => setSimIntro(true)} disabled={!ladderUnlocked.full}>
+                        {ladderUnlocked.full ? "▶ Start exam simulation" : "🔒 Pass a timed mock first"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {simIntro && !simQs && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <h4 className="h6">Exam conditions — read before you begin</h4>
+                    <ul className="small mb-3">
+                      <li>The clock never pauses — not even if you switch views. If you leave or refresh this page, the simulation ends.</li>
+                      <li>No hints, no difficulty labels, and no answers until the clock stops.</li>
+                      {exam === "cfa" && <li>Two sessions with a 30-minute break between them. Session 2 starts when the break ends — or sooner if you end the break early. Once Session 2 starts you cannot go back to Session 1.</li>}
+                      {exam === "cpa" && <li>Written answers are scored after the clock stops, against the model answers.</li>}
+                      <li>Your result counts as a full mock in readiness and mock history.</li>
+                    </ul>
+                    <div className="d-flex gap-2 flex-wrap">
+                      <button className="btn btn-primary" onClick={startSimulation}>{exam === "cfa" ? "▶ Begin Session 1" : "▶ Begin simulation"}</button>
+                      <button className="btn btn-outline-secondary" onClick={() => setSimIntro(false)}>Cancel</button>
+                    </div>
+                  </div>
+                )}
+                {simQs && !simDone && simBreakSeconds === null && !simScoring && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h3 className="h5 mb-0">{exam === "cfa" ? `Exam simulation — Session ${simSession} of 2` : exam === "cpa" ? `Exam simulation — ${cfg.sections.find((s) => s.id === simSection)?.short}` : `Exam simulation — ${cfg.short}`}</h3>
+                      <div className="d-flex align-items-center gap-3">
+                        <span className={`fs-5 fw-bold ${simSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(simSeconds)}</span>
+                        <button className="btn btn-success btn-sm" onClick={endSimSession}>{exam === "cfa" && simSession === 1 ? `Finish Session 1 (${scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted}/${simSessionQs?.length ?? 0} answered)` : `Submit simulation (${scoreSet(simPresentedQs ?? [], simAnswers, "sim").attempted}/${simPresentedQs?.length ?? 0} answered)`}</button>
+                      </div>
+                    </div>
+                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={simSeconds} aria-valuemin={0} aria-valuemax={simSessionTotal}>
+                      <div className="progress-bar" style={{ width: `${simSessionTotal > 0 ? (simSeconds / simSessionTotal) * 100 : 0}%` }} />
+                    </div>
+                    <p className="small text-muted mt-2 mb-0">The clock keeps running — there is no pause button. Answers stay hidden until the clock stops.</p>
+                    {(simSessionQs ?? []).map((q, qi) =>
+                      questionCard(q, (simPresentedQs ?? []).indexOf(q), {
+                        mode: "sim",
+                        answers: simAnswers,
+                        onAnswer: (qid, oi) => setSimAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                        allowReveal: false,
+                      })
+                    )}
+                    {exam === "cpa" && simTbs && (
+                      <div className="border rounded p-3 mb-3">
+                        <p className="fw-bold mb-1">Task-based simulation — {simTbs.title}</p>
+                        <p className="small">{simTbs.exhibit}</p>
+                        {simTbs.parts.map((p, pi) => (
+                          <div key={pi} className="border rounded p-3 mb-2">
+                            <p className="mb-2"><strong>Part {pi + 1}.</strong> {p.q}</p>
+                            <div className="d-grid gap-2">
+                              {p.options.map((opt, oi) => (
+                                <button
+                                  key={oi}
+                                  className={`btn text-start ${simAnswers[`tbs-${simTbs.id}-${pi}`] === oi ? "btn-primary" : "btn-outline-secondary"}`}
+                                  onClick={() => setSimAnswers((a) => ({ ...a, [`tbs-${simTbs.id}-${pi}`]: oi }))}
+                                >
+                                  {String.fromCharCode(65 + oi)}. {opt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <button className="btn btn-success mt-2" onClick={endSimSession}>{exam === "cfa" && simSession === 1 ? `Finish Session 1 (${scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted}/${simSessionQs?.length ?? 0} answered)` : `Submit simulation (${scoreSet(simPresentedQs ?? [], simAnswers, "sim").attempted}/${simPresentedQs?.length ?? 0} answered)`}</button>
+                  </div>
+                )}
+                {simQs && !simDone && simScoring && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <h4 className="h6">Score your written answers — the clock has stopped</h4>
+                    <p className="small text-muted">The model answer is visible now. Tick the key points your answer covered for each question. The session is finalised only when every written answer is scored — your answers themselves are locked.</p>
+                    {simSessionFreeQs.map((q) =>
+                      questionCard(q, (simPresentedQs ?? []).indexOf(q), {
+                        mode: "sim",
+                        answers: simAnswers,
+                        onAnswer: (qid, oi) => setSimAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                        allowReveal: true,
+                        locked: true,
+                      })
+                    )}
+                    <button className="btn btn-success" onClick={() => advanceAfterSimSession(simSessionTimes, simSessionCounts)} disabled={simSessionUnscored > 0}>
+                      {exam === "cfa" && simSession === 1 ? `Finalize Session 1${simSessionUnscored > 0 ? ` — ${simSessionUnscored} written answer${simSessionUnscored === 1 ? "" : "s"} still to score` : ""}` : `Finalize result${simSessionUnscored > 0 ? ` — ${simSessionUnscored} written answer${simSessionUnscored === 1 ? "" : "s"} still to score` : ""}`}
+                    </button>
+                  </div>
+                )}
+                {simQs && !simDone && simBreakSeconds !== null && (
+                  <div className="card p-3 mt-3 border-primary text-center">
+                    <h4 className="h5">☕ Break — Session 1 is closed</h4>
+                    <p className="fs-4 fw-bold mb-1" aria-live="polite">Session 2 starts in {fmtClock(simBreakSeconds)}</p>
+                    <p className="small text-muted">Eat, drink water, and reset — not to cram. Session 2 starts automatically when the break ends.</p>
+                    <button className="btn btn-primary" onClick={startSimSession2}>End break early — start Session 2</button>
+                  </div>
+                )}
+                {simDone && simReport && (
+                  <div className="card p-3 mt-3">
+                    <h4 className="h6 mb-2">Exam simulation — your result</h4>
+                    <p className="mb-2"><strong>{simReport.verdictLine}</strong></p>
+                    <div className="table-responsive">
+                      <table className="table table-sm mb-2">
+                        <thead><tr><th>Session</th><th>Questions</th><th>Answered</th><th>Time used</th><th>Pace</th></tr></thead>
+                        <tbody>
+                          {simReport.sessions.map((s) => (
+                            <tr key={s.index}>
+                              <td>Session {s.index}</td>
+                              <td>{s.questions}</td>
+                              <td>{s.answered}</td>
+                              <td>{fmtClock(s.timeUsedSeconds)}</td>
+                              <td>{s.pace.note}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {simReport.weakest.length > 0 && (
+                      <div className="mb-2">
+                        <strong className="small">Weakest in this simulation:</strong>
+                        <ul className="small mb-0">
+                          {simReport.weakest.slice(0, 3).map((t) => (
+                            <li key={t.topicId}>{t.topicName} — {t.pct}% ({t.correct} of {t.total} right)</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <div>
+                      <strong className="small">What to do next:</strong>
+                      <ul className="small mb-0">
+                        {simReport.nextSteps.map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="mt-2">
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => { setSimQs(null); setSimDone(null); setSimReport(null); startSimulation(); }}>Take another simulation</button>
+                    </div>
+                  </div>
+                )}
+                {simDone && simQs && (
+                  <div className="card p-3 mt-3">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h4 className="h6 mb-0">Wrong answers — review</h4>
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setSimReview((r) => !r)}>
+                        {simReview ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                    {simReview && (
+                      <div className="mt-3">
+                        {renderWrongReview(simPresentedQs ?? [], simAnswers, "sim")}
+                        {exam === "cpa" && simTbs && (() => {
+                          const wrongParts = simTbs.parts.map((p, i) => ({ p, i })).filter(({ p, i }) => simAnswers[`tbs-${simTbs.id}-${i}`] !== p.answer);
+                          if (wrongParts.length === 0) return null;
+                          return wrongParts.map(({ p, i }) => (
+                            <div key={`tbs-${i}`} className="border rounded p-3 mb-2">
+                              <p className="mb-1"><strong>Task-based simulation — Part {i + 1}:</strong> {p.q}</p>
+                              <p className="mb-1 text-danger">Your answer: {simAnswers[`tbs-${simTbs.id}-${i}`] !== undefined ? p.options[simAnswers[`tbs-${simTbs.id}-${i}`]] : "No answer"}</p>
+                              <p className="mb-1 text-success">Correct answer: {p.options[p.answer]}</p>
+                              <p className="mb-0 small">{p.explanation}</p>
+                            </div>
+                          ));
+                        })()}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {simDone && simQs && simQs.some((q) => isFreeQ(q)) && (
+                  <div className="card p-3 mt-3">
+                    <h4 className="h6">Your written answers</h4>
+                    <p className="small text-muted mb-2">Written answers are self-scored — your text, the model answer and your score are kept here after submit.</p>
+                    {simQs.filter((q) => isFreeQ(q)).map((q) =>
+                      questionCard(q, simQs.indexOf(q), {
+                        mode: "sim",
+                        answers: simAnswers,
+                        onAnswer: (qid, oi) => setSimAnswers((a) => ({ ...a, [String(qid)]: oi })),
                       })
                     )}
                   </div>
