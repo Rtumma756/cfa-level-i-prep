@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
+import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, type TopicMastery, type NextSession } from "@/lib/mastery";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -952,6 +953,25 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.topicsDone, state.practice, exam]);
 
+  // ---- concept mastery (Priority 1) ----
+  // Mastery, not completion: per-area accuracy across attempts, damped
+  // until enough answers exist (5 to measure, counts fully at 10), so a
+  // lucky 2/2 never reads as mastered. Derived from the bank record —
+  // nothing new is stored. CPA measures the areas the candidate takes.
+  const masteryByTopic = useMemo(() => {
+    const out: Record<string, TopicMastery> = {};
+    for (const t of cfg.sections) {
+      const acc = perTopicAcc[t.id] ?? { correct: 0, total: 0 };
+      out[t.id] = topicMastery(t.id, acc.correct, acc.total);
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perTopicAcc, exam]);
+
+  // Mastery snapshot taken when a drill starts, so the drill result can
+  // show the movement (42% → 55%) instead of only the new number.
+  const drillStartMasteryRef = useRef<{ topic: string; pct: number; total: number } | null>(null);
+
   // ---- coverage & area carousel (dashboard) ----
   // Areas the candidate actually takes (CPA: 3 Core + chosen Discipline).
   const areaList = takenSectionIds
@@ -973,6 +993,15 @@ export default function Home() {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.practice, exam]);
+
+  // The next session is directed at the weakest measured area. Areas
+  // with too few answers do not count as weak — they count as unmeasured.
+  const nextSessionRec: NextSession = useMemo(() => {
+    const unanswered: Record<string, number> = {};
+    for (const t of areaList) unanswered[t.id] = (questionsByTopic[t.id] ?? 0) - (answeredByTopic[t.id] ?? 0);
+    return nextSession(areaList, masteryByTopic, unanswered);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masteryByTopic, areaList, questionsByTopic, answeredByTopic]);
 
   const bitesByTopic = useMemo(() => {
     const out: Record<string, number> = {};
@@ -1029,6 +1058,29 @@ export default function Home() {
       e.preventDefault();
       prevArea();
     }
+  }
+
+  // One-line mastery summary for a topic, used in the area card, the
+  // readiness rows and the drill card — one wording everywhere, so the
+  // three views can never disagree about what a topic's mastery is.
+  function masterySummary(tid: string): string {
+    const m = masteryByTopic[tid];
+    if (!m) return "";
+    return m.measured
+      ? `${m.label} · ${m.pct}% (${m.correct} of ${m.total} right)`
+      : `not enough data yet (${m.total} answered, ${MASTERY_MIN_ANSWERS - m.total} more to measure it)`;
+  }
+
+  function masteryBadgeClass(band: TopicMastery["band"]): string {
+    return band === "mastered"
+      ? "text-bg-success"
+      : band === "nearly"
+        ? "text-bg-primary"
+        : band === "building"
+          ? "text-bg-warning"
+          : band === "weak"
+            ? "text-bg-danger"
+            : "badge-soft";
   }
 
   // One area card: completion + readiness, what remains, what to do next.
@@ -1089,6 +1141,9 @@ export default function Home() {
             </div>
             <small className="text-muted">
               50 points for the guide, 50 for practice accuracy on this {cfg.sectionLabel.toLowerCase()}.
+            </small>
+            <small className="text-muted d-block mt-1">
+              Mastery: {masterySummary(t.id)}
             </small>
           </div>
         </div>
@@ -1238,6 +1293,10 @@ export default function Home() {
     const { picked: qs, allSeen } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("drill:");
     setDrillTopic(topic);
+    // Snapshot mastery before the drill, so the result can show the
+    // movement (42% → 55%) instead of only the new number.
+    const m0 = masteryByTopic[topic];
+    drillStartMasteryRef.current = m0 ? { topic, pct: m0.pct, total: m0.total } : null;
     setDrillQs(qs);
     setDrillAllSeen(allSeen);
     setDrillAnswers({});
@@ -1759,7 +1818,19 @@ export default function Home() {
   if (exam === "cpa" && !state.nts) nextActions.push("Once your board approves you, NASBA issues your Notice to Schedule — mark it received in your study plan.");
   if (exam === "cpa" && !state.discipline) nextActions.push("Choose your Discipline (BAR, ISC or TCP) — compare them in the Section guides and pick the one after its Core section.");
   if (!state.planSet) nextActions.push("Set your study plan: pick a window and weekly hours, then follow the week-by-week schedule.");
-  if (weakestTopics.length && weakestTopics[0].r < 100)
+  // Mastery directs the next session (Priority 1): the weakest measured
+  // area, not the lowest readiness — readiness mixes guide completion
+  // with accuracy, mastery is accuracy alone. Falls back to the old
+  // readiness line only when nothing can be measured yet and there is
+  // no unmeasured area to point at.
+  if (nextSessionRec.kind !== "warmup" && nextSessionRec.topicId) {
+    const m = masteryByTopic[nextSessionRec.topicId];
+    nextActions.push(
+      nextSessionRec.kind === "drill"
+        ? `Next session: ${nextSessionRec.topicName} — mastery ${m.pct}% on ${m.total} answers (${m.correct} right). Start a 5-question drill there.`
+        : `Next session: ${nextSessionRec.topicName} — no area has enough answers to measure mastery yet. Answer ${MASTERY_MIN_ANSWERS - m.total} more question${MASTERY_MIN_ANSWERS - m.total === 1 ? "" : "s"} there and mastery will appear.`
+    );
+  } else if (weakestTopics.length && weakestTopics[0].r < 100)
     nextActions.push(`Work on your weakest ${cfg.sectionLabel.toLowerCase()}: ${weakestTopics[0].t.name} (readiness ${weakestTopics[0].r}%). Read its guide, then try its practice questions.`);
   if (dueBites.length > 0) nextActions.push(`Review ${dueBites.length} bite-size lesson${dueBites.length === 1 ? "" : "s"} due for spaced review.`);
   if (state.hoursLogged < TARGET_HOURS)
@@ -2407,6 +2478,60 @@ export default function Home() {
                     </p>
                   </div>
                 </div>
+              </div>
+
+              {/* Priority 1 — mastery directs the next session. Readiness
+                  stays as the headline score; this card says what to do
+                  next, and why, from accuracy alone. */}
+              <div className="card p-3 p-md-4 mb-3 border-primary">
+                <h2 className="h5 mb-1">{nextSessionRec.headline}</h2>
+                <p className="mb-2">
+                  {nextSessionRec.reason}
+                  {nextSessionRec.kind === "drill" && practiceTotal > 0
+                    ? ` You have answered ${practiceTotal} bank question${practiceTotal === 1 ? "" : "s"} overall — but answering is not the same as knowing.`
+                    : ""}
+                </p>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    if (nextSessionRec.topicId) {
+                      startDrillFor(nextSessionRec.topicId);
+                      setView("practice");
+                    }
+                  }}
+                >
+                  {nextSessionRec.actionLabel}
+                </button>
+              </div>
+
+              {/* Concept mastery by area — mastered vs weak, per area */}
+              <div className="card p-3 p-md-4 mb-3">
+                <h2 className="h5 mb-1">Concept mastery — {cfg.name}</h2>
+                <p className="small text-muted mb-3">
+                  Mastery is accuracy across attempts, damped until enough answers exist — {MASTERY_MIN_ANSWERS} answers to measure, counts fully at 10. A lucky 2/2 never reads as mastered, and an area with too few answers says so instead of guessing.
+                </p>
+                {areaList.map((t) => {
+                  const m = masteryByTopic[t.id];
+                  return (
+                    <div key={t.id} className="mb-2">
+                      <div className="d-flex justify-content-between small gap-2">
+                        <span>
+                          {t.name} <span className={`badge ${masteryBadgeClass(m.band)}`}>{m.label}</span>
+                        </span>
+                        <strong>{m.measured ? `${m.pct}%` : "—"}</strong>
+                      </div>
+                      <div className="progress progress-thin" role="progressbar" aria-valuenow={m.measured ? m.pct : 0} aria-valuemin={0} aria-valuemax={100}>
+                        <div
+                          className={`progress-bar ${m.band === "mastered" ? "bg-success" : m.band === "nearly" ? "bg-primary" : m.band === "building" ? "bg-warning" : m.band === "weak" ? "bg-danger" : "bg-secondary"}`}
+                          style={{ width: `${m.measured ? m.pct : 0}%` }}
+                        />
+                      </div>
+                      <small className="text-muted">
+                        {m.measured ? `${m.correct} of ${m.total} right` : `${m.total} answered — ${MASTERY_MIN_ANSWERS - m.total} more to measure mastery`}
+                      </small>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Area carousel — one area at a time, no long scroll */}
@@ -3167,6 +3292,9 @@ export default function Home() {
                     {exam === "cpa" && (
                       <small className="text-muted d-block mt-1">Drills cover all 6 sections; you take 4 on exam day (3 Core + your Discipline).</small>
                     )}
+                    <small className="text-muted d-block mt-1">
+                      Mastery: {masterySummary(drillTopic)}
+                    </small>
                   </div>
                   <div className="col-md-3">
                     <button className="btn btn-primary w-100" onClick={startDrill}>▶ Start drill</button>
@@ -3204,6 +3332,11 @@ export default function Home() {
                 {drillDone && drillQs && (
                   <div className="alert alert-info mt-3 mb-0">
                     Drill result: {drillDone.score}/{drillDone.total} ({drillDone.pct}%) — {drillDone.pct >= DRILL_PASS ? "passed ✓. The mixed set is unlocked." : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
+                    {drillStartMasteryRef.current && drillStartMasteryRef.current.topic === drillTopic && masteryByTopic[drillTopic] && (
+                      <div className="mt-1 small">
+                        {cfg.sections.find((t) => t.id === drillTopic)?.name} mastery: {drillStartMasteryRef.current.pct}% → {masteryByTopic[drillTopic].pct}% on {masteryByTopic[drillTopic].total} answers.
+                      </div>
+                    )}
                     <div className="mt-2">
                       <button className="btn btn-outline-primary btn-sm" onClick={() => { setDrillQs(null); setDrillDone(null); startDrill(); }}>Retry drill</button>
                     </div>
@@ -3802,6 +3935,7 @@ export default function Home() {
                               {state.topicsDone[t.id] ? " ✓" : ""}
                               {state.drill[t.id]?.passed ? " · drill passed ✓" : ""}
                               {exam === "cpa" && state.sectionsPassed[t.id] ? ` · passed ${state.sectionsPassed[t.id]} 🎉` : ""}
+                              <span className="text-muted"> · Mastery: {masterySummary(t.id)}</span>
                             </span>
                             <strong>{r}%</strong>
                           </div>
