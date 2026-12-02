@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
-import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, type TopicMastery, type NextSession } from "@/lib/mastery";
+import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, MASTERY_MASTERED_PCT, type TopicMastery, type NextSession } from "@/lib/mastery";
 import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, type ReviewMap } from "@/lib/spaced-repetition";
+import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -407,8 +408,15 @@ export default function Home() {
   // Drill
   const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
   // "topic" = the usual 5-question drill on one section; "review" = a
-  // spaced-repetition drill drawn from the questions due for re-test.
-  const [drillMode, setDrillMode] = useState<"topic" | "review">("topic");
+  // spaced-repetition drill drawn from the questions due for re-test;
+  // "weakness" = a Priority 3 drill drawn from the questions missed in
+  // one weak area, weakest first.
+  const [drillMode, setDrillMode] = useState<"topic" | "review" | "weakness">("topic");
+  // Priority 3 — dashboard toggles: which weak area's breakdown is open
+  // (one at a time, so the screen stays short), and whether the Due for
+  // review card lists the scheduled questions with their due dates.
+  const [weakOpenTopic, setWeakOpenTopic] = useState<string | null>(null);
+  const [showReviewList, setShowReviewList] = useState(false);
   // Keep the drill section in sync with the exam. drillTopic is initialized
   // once from the default exam, so after a reload that hydrates a different
   // persisted exam it would otherwise hold a stale section id from the old
@@ -1021,9 +1029,60 @@ export default function Home() {
     const counts = reviewCounts(reviews, now);
     const topicOf = (qid: string) => cfg.questions.find((q) => String(q.id) === qid)?.topic;
     const byTopic = reviewStatusByTopic(reviews, topicOf, now);
-    return { reviews, dueIds, counts, byTopic, topicOf };
+    // Priority 3 — the P2 gap fix: the scheduled questions themselves,
+    // with their due dates, so the card is not just an aggregate count.
+    // Due now first, then the soonest scheduled.
+    const reviewItems = Object.entries(reviews)
+      .map(([qid, item]) => {
+        const q = cfg.questions.find((x) => String(x.id) === qid);
+        if (!q) return null;
+        return {
+          id: q.id,
+          text: q.question,
+          topicId: q.topic,
+          topicName: cfg.sections.find((t) => t.id === q.topic)?.short ?? q.topic,
+          stage: item.stage,
+          dueAt: item.dueAt,
+          failedRetest: item.failedRetest,
+          due: item.dueAt <= now,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x)
+      .sort((a, b) => (a.due === b.due ? a.dueAt - b.dueAt : a.due ? -1 : 1));
+    return { reviews, dueIds, counts, byTopic, topicOf, reviewItems };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.reviews, exam]);
+
+  // ---- topic weakness analysis (Priority 3) ----
+  // WHY each weak area is weak, from the records P1/P2 already keep:
+  // bank verdicts, rotation history, review schedule. Only measured
+  // areas below mastered count as weak — a mastered area has nothing
+  // to diagnose, and an unmeasured one has nothing to diagnose with.
+  const weaknessByTopic = useMemo(() => {
+    const out: Record<string, TopicWeakness> = {};
+    for (const t of cfg.sections) {
+      const m = masteryByTopic[t.id];
+      if (!m?.measured || m.pct >= MASTERY_MASTERED_PCT) continue;
+      out[t.id] = analyzeTopicWeakness(
+        cfg.questions.filter((q) => q.topic === t.id),
+        state.practice,
+        state.seen ?? {},
+        state.reviews ?? {}
+      );
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masteryByTopic, state.practice, state.seen, state.reviews, exam]);
+
+  // Weakest measured area first — the list is the diagnosis order.
+  const weakTopics = useMemo(
+    () =>
+      areaList
+        .filter((t) => weaknessByTopic[t.id])
+        .sort((a, b) => (masteryByTopic[a.id]?.pct ?? 0) - (masteryByTopic[b.id]?.pct ?? 0)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [areaList, weaknessByTopic, masteryByTopic]
+  );
 
   // The next session is directed at the weakest measured area. Areas
   // with too few answers do not count as weak — they count as unmeasured.
@@ -1345,7 +1404,44 @@ export default function Home() {
 
   function startDrill() {
     if (drillMode === "review") startReviewDrill();
+    else if (drillMode === "weakness") startWeaknessDrill(drillTopic);
     else startDrillFor(drillTopic);
+  }
+
+  // ---- Priority 3 — weakness drill: the questions missed in one weak
+  // area, weakest (most persistent miss) first. Same shape as the
+  // review drill — a filtered pool, so it writes no per-section drill
+  // record and cannot unlock the mixed set; the bank record and the
+  // review schedule still move through bankOutcomePatch below.
+  function startWeaknessDrill(topic: string) {
+    const weak = weaknessByTopic[topic];
+    if (!weak || weak.missed.length === 0) {
+      toast("Nothing missed in this area yet — answer a few questions first and the weak spots will show up here.");
+      return;
+    }
+    const pool = weak.missed
+      .slice(0, 5)
+      .map((m) => cfg.questions.find((q) => q.id === m.id))
+      .filter((q): q is Question => !!q);
+    if (pool.length === 0) {
+      toast("Nothing missed in this area yet — answer a few questions first and the weak spots will show up here.");
+      return;
+    }
+    clearFreeMode("drill:");
+    setDrillMode("weakness");
+    setDrillTopic(topic);
+    // Snapshot mastery before the drill, so the result can show the
+    // movement (42% → 83%) instead of only the new number.
+    const m0 = masteryByTopic[topic];
+    drillStartMasteryRef.current = m0 ? { topic, pct: m0.pct, total: m0.total } : null;
+    setDrillQs(pool);
+    setDrillAllSeen(false);
+    setDrillAnswers({});
+    setDrillDone(null);
+    drillSubmittedRef.current = false;
+    toast(
+      `Weakness drill started — ${pool.length} question${pool.length === 1 ? "" : "s"} you missed in ${cfg.sections.find((t) => t.id === topic)?.name}, weakest first.`
+    );
   }
 
   // ---- spaced-repetition review drill (Priority 2) ----
@@ -1409,9 +1505,11 @@ export default function Home() {
     toast(
       drillMode === "review"
         ? `Review drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed come back tomorrow.`
-        : pct >= DRILL_PASS
-          ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.`
-          : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`
+        : drillMode === "weakness"
+          ? `Weakness drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed stay on the weak list.`
+          : pct >= DRILL_PASS
+            ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.`
+            : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`
     );
   }
 
@@ -2628,6 +2726,32 @@ export default function Home() {
                       ? ` ${reviewInfo.counts.scheduled} more scheduled${reviewInfo.counts.nextDueAt ? ` — next ${formatDueIn(reviewInfo.counts.nextDueAt)}` : ""}.`
                       : " Nothing else scheduled."}
                   </p>
+                  {/* Priority 3 — the P2 gap fix: the scheduled questions
+                      themselves, with their due dates, not just a count. */}
+                  <button
+                    className="btn btn-sm btn-outline-secondary mt-2"
+                    onClick={() => setShowReviewList((v) => !v)}
+                    aria-expanded={showReviewList}
+                  >
+                    {showReviewList ? "Hide scheduled questions ▲" : `Show scheduled questions (${reviewInfo.reviewItems.length}) ▼`}
+                  </button>
+                  {showReviewList && (
+                    <ul className="list-unstyled small mt-2 mb-0">
+                      {reviewInfo.reviewItems.map((item) => (
+                        <li key={item.id} className="border-top py-2">
+                          <div>
+                            {item.text.length > 110 ? `${item.text.slice(0, 110)}…` : item.text}
+                          </div>
+                          <div className="text-muted">
+                            {item.topicName} ·{" "}
+                            {item.stage === 0 ? "Review in 1 day" : item.stage === 1 ? "Review in 3 days" : "Review in 7 days"} ·{" "}
+                            {item.due ? "due today" : `${formatDueIn(item.dueAt)} — ${new Date(item.dueAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}
+                            {item.failedRetest ? " · Missed again" : ""}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -2666,6 +2790,145 @@ export default function Home() {
                   );
                 })}
               </div>
+
+              {/* Priority 3 — topic weakness analysis: WHY each weak area
+                  is weak, weakest first. Only measured areas below
+                  mastered appear — a mastered area has nothing to
+                  diagnose, and an unmeasured one has nothing to
+                  diagnose with. */}
+              {weakTopics.length > 0 && (
+                <div className="card p-3 p-md-4 mb-3">
+                  <h2 className="h5 mb-1">Where you're weakest — and why</h2>
+                  <p className="small text-muted mb-3">
+                    Weakest areas first. The missed questions are ranked by how persistent the miss is — a failed re-test outranks a first miss. The bank has no per-concept tag, so the missed questions themselves are the concepts to fix.
+                  </p>
+                  {weakTopics.map((t) => {
+                    const m = masteryByTopic[t.id];
+                    const wk = weaknessByTopic[t.id];
+                    const open = weakOpenTopic === t.id;
+                    const levelLabel: Record<WeaknessDifficulty, string> = {
+                      easy: "Easy (foundations)",
+                      medium: "Medium (application)",
+                      hard: "Hard (edge cases and traps)",
+                      untagged: "Untagged",
+                    };
+                    const failedCount = wk.missed.filter((x) => x.failedRetest).length;
+                    const whyParts: string[] = [];
+                    if (wk.weakestLevel && wk.weakestLevel.level !== "untagged") {
+                      whyParts.push(`${levelLabel[wk.weakestLevel.level]} ${wk.weakestLevel.correct} of ${wk.weakestLevel.total} right`);
+                    }
+                    if (
+                      wk.byType.free.total > 0 &&
+                      wk.byType.free.pct !== null &&
+                      wk.byType.mcq.pct !== null &&
+                      wk.byType.free.pct < wk.byType.mcq.pct
+                    ) {
+                      whyParts.push(`free-text ${wk.byType.free.correct} of ${wk.byType.free.total} right`);
+                    }
+                    if (wk.missed.length > 0) {
+                      whyParts.push(`${wk.missed.length} missed${failedCount > 0 ? `, ${failedCount} missed again` : ""}`);
+                    }
+                    const why =
+                      whyParts.length > 0
+                        ? whyParts.join(" · ")
+                        : "Few answers so far — the reading firms up as you answer more.";
+                    return (
+                      <div key={t.id} className="mb-2">
+                        <div className="d-flex justify-content-between small gap-2">
+                          <span>
+                            {t.name} <span className={`badge ${masteryBadgeClass(m.band)}`}>{m.label}</span>
+                          </span>
+                          <strong>{m.pct}%</strong>
+                        </div>
+                        <small className="text-muted d-block">{why}</small>
+                        <button
+                          className="btn btn-sm btn-outline-secondary mt-1"
+                          onClick={() => setWeakOpenTopic(open ? null : t.id)}
+                          aria-expanded={open}
+                        >
+                          {open ? "Hide the detail ▲" : "Why is this weak? ▼"}
+                        </button>
+                        {open && (
+                          <div className="mt-2 small">
+                            <div className="mb-1">
+                              <strong>By question type: </strong>
+                              {wk.byType.mcq.total > 0 && (
+                                <>Multiple choice {wk.byType.mcq.correct} of {wk.byType.mcq.total} right ({wk.byType.mcq.pct}%)</>
+                              )}
+                              {wk.byType.mcq.total > 0 && wk.byType.free.total > 0 && " · "}
+                              {wk.byType.free.total > 0 && (
+                                <>Free-text {wk.byType.free.correct} of {wk.byType.free.total} right ({wk.byType.free.pct}%)</>
+                              )}
+                            </div>
+                            <div className="mb-1">
+                              <strong>By difficulty: </strong>
+                              {(["easy", "medium", "hard", "untagged"] as const)
+                                .filter((lv) => wk.byDifficulty[lv].total > 0)
+                                .map((lv, i, arr) => (
+                                  <span key={lv}>
+                                    {levelLabel[lv]} {wk.byDifficulty[lv].correct} of {wk.byDifficulty[lv].total} right (
+                                    {wk.byDifficulty[lv].pct}%)
+                                    {i < arr.length - 1 ? " · " : ""}
+                                  </span>
+                                ))}
+                            </div>
+                            <div className="mb-1">
+                              <strong>Trend: </strong>
+                              {wk.trend
+                                ? wk.trend.direction === "improving"
+                                  ? `Improving — ${wk.trend.recentPct}% on your last ${wk.trend.recentN} vs ${wk.trend.earlierPct}% before.`
+                                  : wk.trend.direction === "worsening"
+                                    ? `Getting worse — ${wk.trend.recentPct}% on your last ${wk.trend.recentN} vs ${wk.trend.earlierPct}% before.`
+                                    : `Flat — ${wk.trend.recentPct}% on your last ${wk.trend.recentN} vs ${wk.trend.earlierPct}% before.`
+                                : "Not enough history to show a trend yet."}
+                            </div>
+                            {wk.weakestLevel && wk.weakestLevel.level !== "untagged" && (
+                              <div className="mb-1">
+                                <strong>Weakest level: </strong>
+                                {levelLabel[wk.weakestLevel.level]} — {wk.weakestLevel.correct} of {wk.weakestLevel.total} right.
+                                Start here.
+                              </div>
+                            )}
+                            {wk.missed.length > 0 ? (
+                              <>
+                                <div className="mb-1">
+                                  <strong>Missed most:</strong>
+                                </div>
+                                <ul className="list-unstyled mb-2">
+                                  {wk.missed.slice(0, 5).map((item) => (
+                                    <li key={item.id} className="border-top py-1">
+                                      <div>{item.question.length > 110 ? `${item.question.slice(0, 110)}…` : item.question}</div>
+                                      <div className="text-muted">
+                                        {item.type === "free" ? "Free-text" : "Multiple choice"} · {levelLabel[item.difficulty]}
+                                        {item.failedRetest ? " · Missed again" : ""}
+                                        {item.due ? " · Due now" : item.dueAt ? ` · ${formatDueIn(item.dueAt)}` : ""}
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                                <button
+                                  className="btn btn-primary btn-sm"
+                                  onClick={() => {
+                                    startWeaknessDrill(t.id);
+                                    setView("practice");
+                                  }}
+                                >
+                                  Drill the weakest →
+                                </button>
+                              </>
+                            ) : (
+                              <p className="text-muted mb-0">
+                                Nothing missed yet — this area reads weak only because it has few answers; answer more and the
+                                reading firms up.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Area carousel — one area at a time, no long scroll */}
               <div className="card p-3 p-md-4">
@@ -3410,11 +3673,19 @@ export default function Home() {
                 )}
                 <div className="row g-3 align-items-end">
                   <div className="col-md-5">
-                    <h3 className="h5 mb-1">{drillMode === "review" ? "Review drill — spaced repetition" : "Rung 1 — Topic drill"}</h3>
+                    <h3 className="h5 mb-1">
+                      {drillMode === "review"
+                        ? "Review drill — spaced repetition"
+                        : drillMode === "weakness"
+                          ? `Weakness drill — ${cfg.sections.find((t) => t.id === drillTopic)?.name ?? ""}`
+                          : "Rung 1 — Topic drill"}
+                    </h3>
                     <p className="small text-muted mb-0">
                       {drillMode === "review"
                         ? "Questions due for their spaced re-test, weakest area first. Answer one right and it moves to its next review date; miss it and it comes back tomorrow."
-                        : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
+                        : drillMode === "weakness"
+                          ? "The questions you missed in this section, weakest first. Answer one right and it moves to its next review date; miss it and it stays on the weak list."
+                          : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
                     </p>
                   </div>
                   <div className="col-md-4">
@@ -3433,6 +3704,11 @@ export default function Home() {
                       <small className="text-muted d-block mt-1">
                         Mastery: {masterySummary(drillTopic)}
                       </small>
+                    ) : drillMode === "weakness" ? (
+                      <small className="text-muted d-block mt-1">
+                        Weakness drill: {weaknessByTopic[drillTopic]?.missed.length ?? 0} missed in{" "}
+                        {cfg.sections.find((t) => t.id === drillTopic)?.name} — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
+                      </small>
                     ) : (
                       <small className="text-muted d-block mt-1">
                         Due now: {reviewInfo.counts.due} question{reviewInfo.counts.due === 1 ? "" : "s"} — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
@@ -3440,7 +3716,7 @@ export default function Home() {
                     )}
                   </div>
                   <div className="col-md-3">
-                    <button className="btn btn-primary w-100" onClick={startDrill}>{drillMode === "review" ? "▶ Start review drill" : "▶ Start drill"}</button>
+                    <button className="btn btn-primary w-100" onClick={startDrill}>{drillMode === "review" ? "▶ Start review drill" : drillMode === "weakness" ? "▶ Start weakness drill" : "▶ Start drill"}</button>
                   </div>
                 </div>
                 {drillQs && (
@@ -3474,7 +3750,14 @@ export default function Home() {
                 )}
                 {drillDone && drillQs && (
                   <div className="alert alert-info mt-3 mb-0">
-                    Drill result: {drillDone.score}/{drillDone.total} ({drillDone.pct}%) — {drillDone.pct >= DRILL_PASS ? "passed ✓. The mixed set is unlocked." : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
+                    Drill result: {drillDone.score}/{drillDone.total} ({drillDone.pct}%) —{" "}
+                    {drillMode === "weakness"
+                      ? drillDone.score === drillDone.total
+                        ? "all of them right ✓ — nothing missed left in this area."
+                        : "the ones you missed stay on the weak list — drill them again."
+                      : drillDone.pct >= DRILL_PASS
+                        ? "passed ✓. The mixed set is unlocked."
+                        : `below the ${DRILL_PASS}% pass mark. Review the explanations above and try again.`}
                     {drillStartMasteryRef.current && drillStartMasteryRef.current.topic === drillTopic && masteryByTopic[drillTopic] && (
                       <div className="mt-1 small">
                         {cfg.sections.find((t) => t.id === drillTopic)?.name} mastery: {drillStartMasteryRef.current.pct}% → {masteryByTopic[drillTopic].pct}% on {masteryByTopic[drillTopic].total} answers.
@@ -3483,6 +3766,11 @@ export default function Home() {
                     {drillMode === "review" && (
                       <div className="mt-1 small">
                         Re-tests passed: {scoreSet(drillQs, drillAnswers, "drill").score} of {drillQs.length} — those move to their next review date; any missed come back tomorrow.
+                      </div>
+                    )}
+                    {drillMode === "weakness" && (
+                      <div className="mt-1 small">
+                        These were the questions you missed in {cfg.sections.find((t) => t.id === drillTopic)?.name} — right answers move to their next review date.
                       </div>
                     )}
                     <div className="mt-2">
