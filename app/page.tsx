@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
 import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, MASTERY_MASTERED_PCT, type TopicMastery, type NextSession } from "@/lib/mastery";
-import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, type ReviewMap } from "@/lib/spaced-repetition";
+import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, DAY_MS, type ReviewMap } from "@/lib/spaced-repetition";
 import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
 import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
+import { buildStudySchedule, forecastReadiness, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -432,6 +433,7 @@ export default function Home() {
   // review card lists the scheduled questions with their due dates.
   const [weakOpenTopic, setWeakOpenTopic] = useState<string | null>(null);
   const [showReviewList, setShowReviewList] = useState(false);
+  const [showAllScheduleDays, setShowAllScheduleDays] = useState(false);
   // Priority 4 — mistake notebook toggles: how the notebook groups its
   // entries, and which entry's answer is open (one at a time, so the
   // screen stays short).
@@ -1849,6 +1851,114 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exam, examWindow, state.hoursPerWeek, state.sectionOrder, state.discipline]);
 
+  // ---- personalized study schedule + readiness forecast (Priority 5) ----
+  // Built from the learner's actual state — exam date, measured
+  // mastery, due spaced reviews, notebook mistakes — telling them
+  // what to study on which day, weakest topics and due reviews
+  // first, and projecting where readiness is heading at the pace
+  // they are actually going. Derived only; nothing new is stored.
+  const scheduleTargetMs =
+    exam === "cfa"
+      ? new Date(examWindow.examStart + "T00:00:00").getTime()
+      : Date.now() + plan.totalDays * DAY_MS;
+  const studySchedule: StudySchedule = useMemo(() => {
+    const mistakesByTopic: Record<string, number> = {};
+    for (const b of notebookSum.byTopic) mistakesByTopic[b.topic] = b.count;
+    return buildStudySchedule({
+      topics: areaList.map((t) => {
+        const m = masteryByTopic[t.id];
+        const wk = weaknessByTopic[t.id];
+        return {
+          id: t.id,
+          name: t.name,
+          short: t.short,
+          masteryPct: m.pct,
+          accuracy: m.accuracy,
+          total: m.total,
+          measured: m.measured,
+          mistakes: mistakesByTopic[t.id] ?? 0,
+          unanswered: (questionsByTopic[t.id] ?? 0) - (answeredByTopic[t.id] ?? 0),
+          trend: wk?.trend?.direction ?? null,
+        };
+      }),
+      dueReviews: reviewInfo.reviewItems.map((i) => ({ topicId: i.topicId, dueAt: i.dueAt })),
+      examStartMs: scheduleTargetMs,
+      now: Date.now(),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masteryByTopic, weaknessByTopic, notebookSum, reviewInfo, areaList, exam, scheduleTargetMs]);
+
+  // Observed daily pace from dated attempts (drills, mocks, mixed sets,
+  // daily quiz). Bank-list answers carry no date, so a learner with
+  // only bank answers has no measurable pace — the forecast says so
+  // instead of guessing.
+  const paceInfo = useMemo(() => {
+    const lasts = Object.values(state.seen ?? {})
+      .map((s) => s.last)
+      .filter((n) => n > 0);
+    if (lasts.length === 0) return { answersPerDay: null as number | null, activeDays: null as number | null };
+    const earliest = Math.min(...lasts);
+    const activeDays = Math.max(1, Math.ceil((Date.now() - earliest) / DAY_MS));
+    return { answersPerDay: state.attemptsAnswered / activeDays, activeDays };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.seen, state.attemptsAnswered, exam]);
+
+  const readinessForecast: ReadinessForecast = useMemo(
+    () =>
+      forecastReadiness({
+        now: Date.now(),
+        examStartMs: scheduleTargetMs,
+        currentReadiness: readiness,
+        parts: {
+          coverage: Math.round(coverage * 40),
+          hours: Math.round(hoursFrac * 25),
+          accuracy: Math.round(accPts),
+          mock: Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15),
+        },
+        totalAnswers: practiceTotal,
+        correctAnswers: practiceCorrect,
+        answersPerDay: paceInfo.answersPerDay,
+        activeDays: paceInfo.activeDays,
+        hoursPerWeek: state.hoursPerWeek,
+        targetHours: TARGET_HOURS,
+        hoursLogged: state.hoursLogged,
+        topics: areaList.map((t) => {
+          const m = masteryByTopic[t.id];
+          const wk = weaknessByTopic[t.id];
+          return {
+            id: t.id,
+            name: t.name,
+            short: t.short,
+            masteryPct: m.pct,
+            accuracy: m.accuracy,
+            total: m.total,
+            measured: m.measured,
+            trend: wk?.trend?.direction ?? null,
+            share: studySchedule.topicShares[t.id] ?? 0,
+          };
+        }),
+        mockDayMs: studySchedule.mockDayMs,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [readiness, coverage, hoursFrac, accPts, bestAnyMock, practiceTotal, practiceCorrect, paceInfo, state.hoursPerWeek, state.hoursLogged, masteryByTopic, weaknessByTopic, studySchedule, exam, scheduleTargetMs]
+  );
+
+  // One headline for the forecast, used on the dashboard and in the
+  // Readiness view — the verdict, the date, and the blocked areas
+  // together, so the score never hides a topic with no ready date.
+  const forecastHeadline =
+    readiness >= FORECAST_READY_SCORE
+      ? `Ready now — ${readiness}/100. The plan keeps it warm to the exam.`
+      : readinessForecast.verdict === "on-track" && readinessForecast.readyByMs !== null
+        ? `On track — at your pace, readiness reaches 80 by ${fmtDate(new Date(readinessForecast.readyByMs))}.`
+        : readinessForecast.verdict === "behind"
+          ? `Behind pace — projected ${readinessForecast.projectedAtExam}/100 by the exam, short of the 80 ready line.`
+          : "Not enough activity yet to forecast — answer 10 questions in drills, mocks or the daily quiz and the pace (and the date) will appear.";
+  const forecastBlockedLine =
+    readinessForecast.blockedTopics.length > 0
+      ? `${readinessForecast.blockedTopics.join(", ")} ${readinessForecast.blockedTopics.length === 1 ? "has" : "have"} no ready date — accuracy there must rise above 80% first.`
+      : "";
+
   // ---- flashcards due ----
   const flashDeck = useMemo(() => {
     const now = Date.now();
@@ -2804,6 +2914,44 @@ export default function Home() {
                 </button>
               </div>
 
+              {/* Priority 5 — personalized study schedule + readiness
+                  forecast: what to study on which day up to the exam,
+                  and where readiness is heading at the pace the
+                  learner is actually going. */}
+              <div className="card p-3 p-md-4 mb-3 border-primary">
+                <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                  <h2 className="h5 mb-0">
+                    Your study plan — {exam === "cfa" ? examWindow.label : fmtDate(new Date(scheduleTargetMs))}
+                  </h2>
+                  <button className="btn btn-primary btn-sm" onClick={() => setView("plan")}>
+                    See the full plan →
+                  </button>
+                </div>
+                {studySchedule.note ? (
+                  <p className="small text-muted mb-0 mt-2">{studySchedule.note}</p>
+                ) : (
+                  <>
+                    <p className="mb-1 mt-2">
+                      {forecastHeadline}
+                      {forecastBlockedLine ? ` ${forecastBlockedLine}` : ""}
+                    </p>
+                    <p className="small text-muted mb-2">{readinessForecast.basis}</p>
+                    <ul className="list-unstyled small mb-0">
+                      {studySchedule.days.slice(0, 7).map((d) => (
+                        <li key={d.dateMs} className="border-top py-2">
+                          <strong>{fmtDate(new Date(d.dateMs))}</strong> — {d.focus}
+                          <div className="text-muted">{d.why}</div>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="small text-muted mb-0 mt-2">
+                      {studySchedule.studyDays} study days to the exam · Sundays off ·{" "}
+                      {studySchedule.dueReviewCount} re-test{studySchedule.dueReviewCount === 1 ? "" : "s"} scheduled.
+                    </p>
+                  </>
+                )}
+              </div>
+
               {/* Priority 2 — spaced repetition: what is due for re-test.
                   Shown whenever anything is on the schedule, even when
                   nothing is due yet, so the next review date is visible. */}
@@ -3582,6 +3730,63 @@ export default function Home() {
                   month later, moves it from short-term memory into the kind that survives exam day.
                   Tick weeks off as you finish them.
                 </p>
+              </div>
+              {/* Priority 5 — the personalized day-by-day schedule,
+                  built from mastery, due reviews and notebook
+                  mistakes, plus when each area is ready. */}
+              <div className="card p-3">
+                <h3 className="h5">Your personalized schedule — day by day</h3>
+                {studySchedule.note ? (
+                  <p className="small text-muted mb-0">{studySchedule.note}</p>
+                ) : (
+                  <>
+                    <p className="small text-muted">
+                      {studySchedule.studyDays} study days to {exam === "cfa" ? examWindow.label : fmtDate(new Date(scheduleTargetMs))} ·
+                      Sundays off · weakest areas first · due re-tests on the day they fall due. This is the
+                      generic week plan above, rebuilt from your own numbers.
+                    </p>
+                    <div className="table-responsive">
+                      <table className="table table-hover align-middle">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Focus</th>
+                            <th>Why</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(showAllScheduleDays ? studySchedule.days : studySchedule.days.slice(0, 14)).map((d) => (
+                            <tr key={d.dateMs}>
+                              <td>
+                                <strong>{fmtDate(new Date(d.dateMs))}</strong>
+                              </td>
+                              <td>{d.focus}</td>
+                              <td className="small text-muted">{d.why}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {studySchedule.days.length > 14 && (
+                      <button
+                        className="btn btn-sm btn-outline-secondary"
+                        onClick={() => setShowAllScheduleDays((v) => !v)}
+                        aria-expanded={showAllScheduleDays}
+                      >
+                        {showAllScheduleDays ? "Show the next 14 days only ▲" : `Show all ${studySchedule.days.length} days ▼`}
+                      </button>
+                    )}
+                    <h4 className="h6 mt-3">When each area is ready</h4>
+                    <ul className="small mb-0">
+                      {readinessForecast.perTopic.map((t) => (
+                        <li key={t.id}>
+                          {t.short} — {t.note}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="small text-muted mt-2 mb-0">{readinessForecast.basis}</p>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -4681,6 +4886,25 @@ export default function Home() {
                       <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{bestExternal > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
                     <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
+                  </div>
+                  {/* Priority 5 — readiness forecast: where the score is
+                      heading at the pace the learner is actually going.
+                      A projection, never a promise. */}
+                  <div className="card p-3 mt-3">
+                    <h3 className="h6">Readiness forecast — at your pace</h3>
+                    <p className="mb-1">
+                      {forecastHeadline}
+                      {forecastBlockedLine ? ` ${forecastBlockedLine}` : ""}
+                    </p>
+                    <p className="small text-muted mb-1">{readinessForecast.basis}</p>
+                    <p className="small text-muted mb-0">
+                      Projected {readinessForecast.projectedAtExam}/100 by the exam.
+                    </p>
+                    <ul className="small mb-0 mt-2">
+                      {readinessForecast.assumptions.map((a, i) => (
+                        <li key={i}>{a}</li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
                 <div className="col-md-7">
