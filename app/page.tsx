@@ -8,6 +8,7 @@ import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } fro
 import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
 import { buildStudySchedule, forecastReadiness, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
 import { simulationSessionCount, simulationBreakSeconds, simulationSessionSeconds, simulationWeakTopics, buildSimulationReport, SIMULATION_CFA_SESSION_SIZE, SIMULATION_PACE_SECONDS, SIMULATION_CPA_SESSION_SECONDS, type SimulationReport, type SimulationTopicOutcome } from "@/lib/simulation";
+import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADAPTIVE_LEVEL_LABELS, ADAPTIVE_DRILL_SIZE, type AdaptiveLevel, type AdaptiveStep, type AdaptivePathSummary } from "@/lib/adaptive";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -280,6 +281,18 @@ const CFA_MIDW: Record<string, number> = {
 };
 const BITE_REVIEW_DAYS = [1, 3, 7, 14];
 const DRILL_PASS = 60;
+
+// Adaptive difficulty (Priority 7): one run of a topic drill on a
+// measured topic. `level` is the level of the current question,
+// `streak` the consecutive right answers at the current run, `steps`
+// the scored questions so far (the final question's step is recorded
+// at submit, since the drill ends there rather than on a Next click).
+interface AdaptiveRun {
+  startLevel: AdaptiveLevel;
+  level: AdaptiveLevel;
+  streak: number;
+  steps: AdaptiveStep[];
+}
 
 // Exam guide for the security tracks (CISM / CISSP) — renders the grounded
 // facts object: domains table, then one card per facts field.
@@ -593,6 +606,11 @@ export default function Home() {
   }
   const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
   const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
+  // Adaptive difficulty (Priority 7): `adaptive` holds the run of a
+  // topic drill on a measured topic; null = a standard drill. The path
+  // is frozen into `drillAdaptivePath` at submit for the result card.
+  const [adaptive, setAdaptive] = useState<AdaptiveRun | null>(null);
+  const [drillAdaptivePath, setDrillAdaptivePath] = useState<AdaptivePathSummary | null>(null);
   // Mixed set
   const [mixedQs, setMixedQs] = useState<Question[] | null>(null);
   const [mixedAnswers, setMixedAnswers] = useState<Record<number, number>>({});
@@ -1484,10 +1502,6 @@ export default function Home() {
       toast("Not enough questions for this section yet.");
       return;
     }
-    // Rotation + mix: 3 MCQ + 2 free-text, unseen first, then wrong,
-    // then least-recently seen within each type — never the same first
-    // 5 in the same order again.
-    const { picked: qs, allSeen } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("drill:");
     setDrillMode("topic");
     setDrillTopic(topic);
@@ -1495,6 +1509,33 @@ export default function Home() {
     // movement (42% → 55%) instead of only the new number.
     const m0 = masteryByTopic[topic];
     drillStartMasteryRef.current = m0 ? { topic, pct: m0.pct, total: m0.total } : null;
+    setDrillAdaptivePath(null);
+    // Priority 7 — adaptive drill, gated on measured mastery (P1): a
+    // topic with fewer than 5 answers has no mastery reading, so its
+    // drill measures first as a standard drill. A measured topic adapts
+    // — one question at a time, stepping up after two right in a row
+    // and down after a miss.
+    if (m0?.measured) {
+      const start = startLevel(m0.pct);
+      const first = pickAdaptiveQuestion(pool, start, state.seen ?? {}, state.practice, new Set());
+      if (first) {
+        setAdaptive({ startLevel: start, level: start, streak: 0, steps: [] });
+        setDrillQs([first]);
+        setDrillAllSeen(false);
+        setDrillAnswers({});
+        setDrillDone(null);
+        drillSubmittedRef.current = false;
+        toast(
+          `Adaptive drill started — starts at ${ADAPTIVE_LEVEL_LABELS[start]} from your ${m0.pct}% mastery in ${cfg.sections.find((t) => t.id === topic)?.name}. Two right in a row steps up, a miss steps down.`
+        );
+        return;
+      }
+    }
+    setAdaptive(null);
+    // Rotation + mix: 3 MCQ + 2 free-text, unseen first, then wrong,
+    // then least-recently seen within each type — never the same first
+    // 5 in the same order again.
+    const { picked: qs, allSeen } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     setDrillQs(qs);
     setDrillAllSeen(allSeen);
     setDrillAnswers({});
@@ -1505,6 +1546,51 @@ export default function Home() {
         ? "All questions in this section seen — reviewing weakest first."
         : `Drill started — 5 questions on ${cfg.sections.find((t) => t.id === topic)?.name}. Pass at ${DRILL_PASS}% to unlock the mixed set.`
     );
+  }
+
+  // Priority 7 — move the adaptive drill to the next question: score
+  // the current one, step the level, and draw the next question at the
+  // new level. Answers lock as you go — like a real adaptive exam,
+  // you cannot go back to a question once you have moved on.
+  function nextAdaptiveQuestion() {
+    if (!adaptive || !drillQs || drillQs.length === 0) return;
+    const current = drillQs[drillQs.length - 1];
+    const correct = isFreeQ(current) ? freeCorrect("drill", current) : drillAnswers[current.id] === current.answer;
+    const steps: AdaptiveStep[] = [...adaptive.steps, { questionId: current.id, level: adaptive.level, correct }];
+    const stepped = stepLevel(adaptive.level, adaptive.streak, correct);
+    const pool = cfg.questions.filter((q) => q.topic === drillTopic);
+    const presented = new Set(drillQs.map((q) => String(q.id)));
+    const next = pickAdaptiveQuestion(pool, stepped.level, state.seen ?? {}, state.practice, presented);
+    if (!next) return; // Pool exhausted — the submit button is the way out.
+    setAdaptive({ ...adaptive, level: stepped.level, streak: stepped.streak, steps });
+    setDrillQs([...drillQs, next]);
+  }
+
+  // Whether the current adaptive question is answered (and, for a
+  // written one, self-scored) — the Next button waits for this.
+  function adaptiveCurrentAnswered(): boolean {
+    if (!drillQs || drillQs.length === 0) return false;
+    const current = drillQs[drillQs.length - 1];
+    if (isFreeQ(current)) return freeAttempted("drill", current) && freeScored("drill", current);
+    return drillAnswers[current.id] !== undefined;
+  }
+
+  // The step the current answer would take — the live feedback in an
+  // adaptive drill. The level change is the feedback, as in a real
+  // adaptive exam: stepping up means the answer was right.
+  function adaptiveStepPreview(): string | null {
+    if (!adaptive || !drillQs || drillQs.length === 0 || !adaptiveCurrentAnswered()) return null;
+    // The final question ends the drill on Submit — there is no next
+    // level to step to, so no preview.
+    if (drillQs.length >= ADAPTIVE_DRILL_SIZE) return null;
+    const current = drillQs[drillQs.length - 1];
+    const correct = isFreeQ(current) ? freeCorrect("drill", current) : drillAnswers[current.id] === current.answer;
+    const stepped = stepLevel(adaptive.level, adaptive.streak, correct);
+    if (correct && stepped.moved === "up") return `Right ✓ — two in a row, stepping up to ${ADAPTIVE_LEVEL_LABELS[stepped.level]}.`;
+    if (correct && stepped.level === "hard") return "Right ✓ — holding at Hard, the top level.";
+    if (correct) return `Right ✓ — one more right in a row steps up to ${ADAPTIVE_LEVEL_LABELS[stepped.level === "easy" ? "medium" : "hard"]}.`;
+    if (stepped.moved === "down") return `Missed — stepping down to ${ADAPTIVE_LEVEL_LABELS[stepped.level]}.`;
+    return "Missed — already at Easy, the starting level. Get two right to step up.";
   }
 
   function startDrill() {
@@ -1532,6 +1618,8 @@ export default function Home() {
       return;
     }
     clearFreeMode("drill:");
+    setAdaptive(null);
+    setDrillAdaptivePath(null);
     setDrillMode("notebook");
     setDrillTopic(pool[0].topic);
     drillStartMasteryRef.current = null;
@@ -1575,6 +1663,8 @@ export default function Home() {
       return;
     }
     clearFreeMode("drill:");
+    setAdaptive(null);
+    setDrillAdaptivePath(null);
     setDrillMode("weakness");
     setDrillTopic(topic);
     // Snapshot mastery before the drill, so the result can show the
@@ -1613,6 +1703,8 @@ export default function Home() {
       .filter((q): q is Question => !!q);
     const { picked: qs } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ, false);
     clearFreeMode("drill:");
+    setAdaptive(null);
+    setDrillAdaptivePath(null);
     setDrillMode("review");
     drillStartMasteryRef.current = null;
     setDrillQs(qs);
@@ -1629,6 +1721,17 @@ export default function Home() {
     if (!drillQs) return;
     if (drillSubmittedRef.current) return;
     drillSubmittedRef.current = true;
+    // Priority 7 — freeze the adaptive path for the result card: the
+    // final question's step is recorded here, since the drill ends on
+    // Submit rather than on a Next click. A non-adaptive drill clears
+    // any path left over from an earlier adaptive drill.
+    if (adaptive) {
+      const last = drillQs[drillQs.length - 1];
+      const correct = isFreeQ(last) ? freeCorrect("drill", last) : drillAnswers[last.id] === last.answer;
+      setDrillAdaptivePath(summarizeAdaptivePath(adaptive.startLevel, [...adaptive.steps, { questionId: last.id, level: adaptive.level, correct }]));
+    } else {
+      setDrillAdaptivePath(null);
+    }
     const { score, attempted, entries } = scoreSet(drillQs, drillAnswers, "drill");
     const pct = Math.round((score / drillQs.length) * 100);
     // A review drill spans sections, so it writes no per-section drill
@@ -4461,9 +4564,20 @@ export default function Home() {
                       <small className="text-muted d-block mt-1">Drills cover all 6 sections; you take 4 on exam day (3 Core + your Discipline).</small>
                     )}
                     {drillMode === "topic" ? (
-                      <small className="text-muted d-block mt-1">
-                        Mastery: {masterySummary(drillTopic)}
-                      </small>
+                      <>
+                        <small className="text-muted d-block mt-1">
+                          Mastery: {masterySummary(drillTopic)}
+                        </small>
+                        {masteryByTopic[drillTopic]?.measured ? (
+                          <small className="text-muted d-block mt-1">
+                            Adaptive drill — starts at {ADAPTIVE_LEVEL_LABELS[startLevel(masteryByTopic[drillTopic].pct)]} from {masteryByTopic[drillTopic].pct}% mastery. Two right in a row steps up, a miss steps down.
+                          </small>
+                        ) : (
+                          <small className="text-muted d-block mt-1">
+                            Answer 5 questions first — once mastery is measured, drills adapt to your level.
+                          </small>
+                        )}
+                      </>
                     ) : drillMode === "weakness" ? (
                       <small className="text-muted d-block mt-1">
                         Weakness drill: {weaknessByTopic[drillTopic]?.missed.length ?? 0} missed in{" "}
@@ -4487,7 +4601,7 @@ export default function Home() {
                   <div className="mt-3">
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                       <span className="small text-muted">Drill in progress — only these {drillQs.length} question{drillQs.length === 1 ? "" : "s"} are shown; the full question bank below is hidden until you exit the drill.</span>
-                      <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setDrillQs(null); setDrillDone(null); }}>
+                      <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setDrillQs(null); setDrillDone(null); setAdaptive(null); setDrillAdaptivePath(null); }}>
                         ✕ Exit drill
                       </button>
                     </div>
@@ -4496,19 +4610,50 @@ export default function Home() {
                         All questions in this section seen — reviewing weakest first.
                       </div>
                     )}
-                    {drillQs.map((q, qi) =>
-                      questionCard(q, qi, {
-                        mode: "drill",
-                        answers: drillAnswers,
-                        onAnswer: (qid, oi) => {
-                          setDrillAnswers((a) => ({ ...a, [qid]: oi }));
-                        },
-                      })
-                    )}
-                    {!drillDone && (
-                      <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length || drillUnscored > 0}>
-                        Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered{drillUnscored > 0 ? ` · ${drillUnscored} written answer${drillUnscored === 1 ? "" : "s"} still to self-score` : ""})
-                      </button>
+                    {adaptive ? (
+                      <>
+                        <div className="alert alert-info py-2">
+                          Adaptive drill — {cfg.sections.find((t) => t.id === drillTopic)?.name} · Question {drillQs.length} of {ADAPTIVE_DRILL_SIZE} · Level: {ADAPTIVE_LEVEL_LABELS[adaptive.level]}
+                          <span className="d-block small">Two right in a row steps up, a miss steps down. Answers lock as you go — you cannot go back to a question once you have moved on.</span>
+                        </div>
+                        {questionCard(drillQs[drillQs.length - 1], drillQs.length - 1, {
+                          mode: "drill",
+                          answers: drillAnswers,
+                          onAnswer: (qid, oi) => {
+                            setDrillAnswers((a) => ({ ...a, [qid]: oi }));
+                          },
+                        })}
+                        {adaptiveStepPreview() && !drillDone && (
+                          <div className="alert alert-warning py-2">{adaptiveStepPreview()}</div>
+                        )}
+                        {!drillDone && drillQs.length < ADAPTIVE_DRILL_SIZE && (
+                          <button className="btn btn-primary" onClick={nextAdaptiveQuestion} disabled={!adaptiveCurrentAnswered()}>
+                            Next question →
+                          </button>
+                        )}
+                        {!drillDone && drillQs.length >= ADAPTIVE_DRILL_SIZE && (
+                          <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length || drillUnscored > 0}>
+                            Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered{drillUnscored > 0 ? ` · ${drillUnscored} written answer${drillUnscored === 1 ? "" : "s"} still to self-score` : ""})
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {drillQs.map((q, qi) =>
+                          questionCard(q, qi, {
+                            mode: "drill",
+                            answers: drillAnswers,
+                            onAnswer: (qid, oi) => {
+                              setDrillAnswers((a) => ({ ...a, [qid]: oi }));
+                            },
+                          })
+                        )}
+                        {!drillDone && (
+                          <button className="btn btn-success" onClick={finishDrill} disabled={scoreSet(drillQs, drillAnswers, "drill").attempted < drillQs.length || drillUnscored > 0}>
+                            Submit drill ({scoreSet(drillQs, drillAnswers, "drill").attempted}/{drillQs.length} answered{drillUnscored > 0 ? ` · ${drillUnscored} written answer${drillUnscored === 1 ? "" : "s"} still to self-score` : ""})
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -4529,6 +4674,12 @@ export default function Home() {
                     {drillStartMasteryRef.current && drillStartMasteryRef.current.topic === drillTopic && masteryByTopic[drillTopic] && (
                       <div className="mt-1 small">
                         {cfg.sections.find((t) => t.id === drillTopic)?.name} mastery: {drillStartMasteryRef.current.pct}% → {masteryByTopic[drillTopic].pct}% on {masteryByTopic[drillTopic].total} answers.
+                      </div>
+                    )}
+                    {drillAdaptivePath && (
+                      <div className="mt-1 small">
+                        <strong>Difficulty path:</strong> {drillAdaptivePath.pathLine}
+                        <span className="d-block">{drillAdaptivePath.meaning}</span>
                       </div>
                     )}
                     {drillMode === "review" && (
