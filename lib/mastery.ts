@@ -58,7 +58,7 @@ export function topicMastery(topicId: string, correct: number, total: number): T
   return { topicId, correct, total, accuracy, pct, band, label: MASTERY_LABELS[band], measured };
 }
 
-export type NextSessionKind = "drill" | "measure" | "warmup";
+export type NextSessionKind = "drill" | "measure" | "warmup" | "review";
 
 export interface NextSession {
   kind: NextSessionKind;
@@ -75,16 +75,31 @@ export interface NextSession {
 }
 
 /**
- * Direct the next study session. Weakest measured topic first (mastery
- * below 80%); if nothing is measured yet, the topic with the most
- * unanswered bank questions; if every measured topic is mastered, keep
- * them warm with a mixed set.
+ * Direct the next study session. Spaced re-tests come first (Priority
+ * 2): when questions are due for review, the next session is a review
+ * drill — a due re-test is the highest-value question to answer, ahead
+ * of drilling the weakest area. Otherwise the weakest measured topic
+ * first (mastery below 80%); if nothing is measured yet, the topic
+ * with the most unanswered bank questions; if every measured topic is
+ * mastered, keep them warm with a mixed set.
  */
 export function nextSession(
   topics: { id: string; name: string; short: string }[],
   mastery: Record<string, TopicMastery>,
-  unansweredByTopic: Record<string, number>
+  unansweredByTopic: Record<string, number>,
+  dueReviewCount: number = 0
 ): NextSession {
+  if (dueReviewCount > 0) {
+    return {
+      kind: "review",
+      topicId: null,
+      topicName: null,
+      topicShort: null,
+      headline: `Next session: review ${dueReviewCount} question${dueReviewCount === 1 ? "" : "s"}`,
+      reason: `${dueReviewCount} question${dueReviewCount === 1 ? " is" : "s are"} due for spaced re-test — ${dueReviewCount === 1 ? "it was" : "they were"} missed before, and answering ${dueReviewCount === 1 ? "it" : "them"} right now is what makes the knowledge stick. A re-test passed here counts more than a new question anywhere else.`,
+      actionLabel: "Start review drill →",
+    };
+  }
   const measured = topics.filter((t) => mastery[t.id]?.measured);
   const weak = measured
     .filter((t) => (mastery[t.id]?.pct ?? 0) < MASTERY_MASTERED_PCT)

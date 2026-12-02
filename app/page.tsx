@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMS, EXAM_WINDOWS, FACTS, CPA_FACTS, DISCIPLINES, type ExamId, type SecurityFacts, type Topic } from "@/lib/exams";
 import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, type TopicMastery, type NextSession } from "@/lib/mastery";
+import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, type ReviewMap } from "@/lib/spaced-repetition";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import type { Question } from "@/lib/questions";
@@ -70,6 +71,11 @@ interface ExamState {
   // least-recently-seen. Bank answers are NOT duplicated here — they
   // already live in `practice` and pickFresh() reads both.
   seen: Record<string, SeenEntry>;
+  // Spaced repetition (Priority 2): the 1 / 3 / 7-day re-test schedule
+  // for questions answered wrong, keyed by question id. A correct
+  // re-test advances the interval; a wrong answer resets it to 1 day
+  // and marks the item as a failed re-test. Graduated items are removed.
+  reviews: ReviewMap;
   mockResults: MockResult[];
   flash: Record<string, FlashState>;
   planWeeksDone: Record<string, boolean>;
@@ -113,6 +119,7 @@ function defaultExamState(exam: ExamId): ExamState {
     practiceAnswered: 0,
     attemptsAnswered: 0,
     seen: {},
+    reviews: {},
     mockResults: [],
     flash: {},
     planWeeksDone: {},
@@ -399,6 +406,9 @@ export default function Home() {
   const [fullReview, setFullReview] = useState(true);
   // Drill
   const [drillTopic, setDrillTopic] = useState(cfg.sections[0]?.id ?? "");
+  // "topic" = the usual 5-question drill on one section; "review" = a
+  // spaced-repetition drill drawn from the questions due for re-test.
+  const [drillMode, setDrillMode] = useState<"topic" | "review">("topic");
   // Keep the drill section in sync with the exam. drillTopic is initialized
   // once from the default exam, so after a reload that hydrates a different
   // persisted exam it would otherwise hold a stale section id from the old
@@ -524,7 +534,7 @@ export default function Home() {
   function bankOutcomePatch(
     entries: { id: number; attempted: boolean; wrong: boolean }[],
     picked: Record<string | number, number>
-  ): { practice: Record<string, boolean>; practiceSelected: Record<string, number>; practiceAnswered: number } {
+  ): { practice: Record<string, boolean>; practiceSelected: Record<string, number>; practiceAnswered: number; reviews: ReviewMap } {
     const practice = { ...state.practice };
     const practiceSelected = { ...(state.practiceSelected ?? {}) };
     let practiceAnswered = state.practiceAnswered;
@@ -536,7 +546,13 @@ export default function Home() {
       const p = picked[e.id];
       if (p !== undefined) practiceSelected[key] = p;
     }
-    return { practice, practiceSelected, practiceAnswered };
+    // Spaced repetition (Priority 2): every set that lands here — drill,
+    // mixed, timed mock, full mock, daily quiz — also moves the 1/3/7-day
+    // re-test schedule. A miss schedules a review in 1 day; a right
+    // answer on a scheduled question advances it; a right answer after
+    // the 7-day stage graduates it off the schedule.
+    const reviews = applyReviewOutcomes(state.reviews ?? {}, entries);
+    return { practice, practiceSelected, practiceAnswered, reviews };
   }
   const [drillAnswers, setDrillAnswers] = useState<Record<number, number>>({});
   const [drillDone, setDrillDone] = useState<{ score: number; total: number; pct: number } | null>(null);
@@ -994,14 +1010,31 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.practice, exam]);
 
+  // ---- spaced repetition (Priority 2) ----
+  // Due re-tests, per-topic review status (for the "needs review" flag
+  // on mastered areas), and the next scheduled review date. Derived
+  // from state.reviews — nothing new is stored beyond the schedule.
+  const reviewInfo = useMemo(() => {
+    const reviews = state.reviews ?? {};
+    const now = Date.now();
+    const dueIds = dueReviewIds(reviews, now);
+    const counts = reviewCounts(reviews, now);
+    const topicOf = (qid: string) => cfg.questions.find((q) => String(q.id) === qid)?.topic;
+    const byTopic = reviewStatusByTopic(reviews, topicOf, now);
+    return { reviews, dueIds, counts, byTopic, topicOf };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.reviews, exam]);
+
   // The next session is directed at the weakest measured area. Areas
   // with too few answers do not count as weak — they count as unmeasured.
   const nextSessionRec: NextSession = useMemo(() => {
     const unanswered: Record<string, number> = {};
     for (const t of areaList) unanswered[t.id] = (questionsByTopic[t.id] ?? 0) - (answeredByTopic[t.id] ?? 0);
-    return nextSession(areaList, masteryByTopic, unanswered);
+    // Due spaced re-tests come first (Priority 2): a due re-test is the
+    // highest-value question to answer, ahead of drilling the weakest area.
+    return nextSession(areaList, masteryByTopic, unanswered, reviewInfo.counts.due);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [masteryByTopic, areaList, questionsByTopic, answeredByTopic]);
+  }, [masteryByTopic, areaList, questionsByTopic, answeredByTopic, reviewInfo]);
 
   const bitesByTopic = useMemo(() => {
     const out: Record<string, number> = {};
@@ -1292,6 +1325,7 @@ export default function Home() {
     // 5 in the same order again.
     const { picked: qs, allSeen } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("drill:");
+    setDrillMode("topic");
     setDrillTopic(topic);
     // Snapshot mastery before the drill, so the result can show the
     // movement (42% → 55%) instead of only the new number.
@@ -1310,7 +1344,42 @@ export default function Home() {
   }
 
   function startDrill() {
-    startDrillFor(drillTopic);
+    if (drillMode === "review") startReviewDrill();
+    else startDrillFor(drillTopic);
+  }
+
+  // ---- spaced-repetition review drill (Priority 2) ----
+  // Draws only from the questions due for re-test, weakest measured
+  // area first, then longest-overdue. Same 3 MCQ + 2 free-text mix as a
+  // topic drill — but a short pool comes up short honestly instead of
+  // substituting fresh questions, so a 2-question review drill is 2
+  // questions, not 2 reviews padded with 3 new ones.
+  function startReviewDrill() {
+    const dueIds = orderDueReviews(
+      reviewInfo.dueIds,
+      reviewInfo.reviews,
+      reviewInfo.topicOf,
+      (tid) => (masteryByTopic[tid]?.measured ? masteryByTopic[tid].pct : null)
+    );
+    if (dueIds.length === 0) {
+      toast("Nothing due for review right now — missed questions come back tomorrow.");
+      return;
+    }
+    const pool = dueIds
+      .map((id) => cfg.questions.find((q) => String(q.id) === id))
+      .filter((q): q is Question => !!q);
+    const { picked: qs } = pickMixed(pool, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ, false);
+    clearFreeMode("drill:");
+    setDrillMode("review");
+    drillStartMasteryRef.current = null;
+    setDrillQs(qs);
+    setDrillAllSeen(false);
+    setDrillAnswers({});
+    setDrillDone(null);
+    drillSubmittedRef.current = false;
+    toast(
+      `Review drill started — ${qs.length} question${qs.length === 1 ? "" : "s"} due for spaced re-test. Answer ${qs.length === 1 ? "it" : "them"} right and ${qs.length === 1 ? "it moves" : "they move"} to the next review date.`
+    );
   }
 
   function finishDrill() {
@@ -1319,16 +1388,31 @@ export default function Home() {
     drillSubmittedRef.current = true;
     const { score, attempted, entries } = scoreSet(drillQs, drillAnswers, "drill");
     const pct = Math.round((score / drillQs.length) * 100);
-    const prev = state.drill[drillTopic];
-    const best = Math.max(prev?.best ?? 0, pct);
+    // A review drill spans sections, so it writes no per-section drill
+    // record and cannot unlock the mixed set — the bank record and the
+    // review schedule still move through bankOutcomePatch below.
+    const drillPatch: Partial<ExamState> =
+      drillMode === "topic"
+        ? (() => {
+            const prev = state.drill[drillTopic];
+            const best = Math.max(prev?.best ?? 0, pct);
+            return { drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } } };
+          })()
+        : {};
     update({
-      drill: { ...state.drill, [drillTopic]: { best, passed: (prev?.passed ?? false) || pct >= DRILL_PASS } },
+      ...drillPatch,
       attemptsAnswered: state.attemptsAnswered + attempted,
       seen: recordSeenMixed(state.seen ?? {}, entries),
       ...bankOutcomePatch(entries, drillAnswers),
     });
     setDrillDone({ score, total: drillQs.length, pct });
-    toast(pct >= DRILL_PASS ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.` : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`);
+    toast(
+      drillMode === "review"
+        ? `Review drill: ${score}/${drillQs.length} (${pct}%) — right answers move to their next review date; any you missed come back tomorrow.`
+        : pct >= DRILL_PASS
+          ? `Drill passed — ${score}/${drillQs.length} (${pct}%). The mixed set is unlocked.`
+          : `Drill: ${score}/${drillQs.length} (${pct}%). You need ${DRILL_PASS}% to pass — review the explanations and try again.`
+    );
   }
 
   // ---- mixed set (rung 2) ----
@@ -1729,15 +1813,18 @@ export default function Home() {
     setRevealed((r) => ({ ...r, [nsKey]: true }));
     const key = String(qid);
     const selectedPatch = { practiceSelected: { ...(state.practiceSelected ?? {}), [key]: opt } };
+    // A wrong bank answer schedules a spaced re-test, like any other miss.
+    const reviews = applyReviewOutcomes(state.reviews ?? {}, [{ id: qid, attempted: true, wrong: !correct }]);
     if (state.practice[key] === undefined) {
       update({
         practice: { ...state.practice, [key]: correct },
         ...selectedPatch,
         practiceAnswered: state.practiceAnswered + 1,
         attemptsAnswered: state.attemptsAnswered + 1,
+        reviews,
       });
     } else {
-      update({ practice: { ...state.practice, [key]: correct }, ...selectedPatch });
+      update({ practice: { ...state.practice, [key]: correct }, ...selectedPatch, reviews });
     }
   }
 
@@ -1764,14 +1851,17 @@ export default function Home() {
     if (pct === null) return;
     const key = String(qid);
     const correct = pct >= FREE_TEXT_PASS_PCT;
+    // A wrong bank answer schedules a spaced re-test, like any other miss.
+    const reviews = applyReviewOutcomes(state.reviews ?? {}, [{ id: qid, attempted: true, wrong: !correct }]);
     if (state.practice[key] === undefined) {
       update({
         practice: { ...state.practice, [key]: correct },
         practiceAnswered: state.practiceAnswered + 1,
         attemptsAnswered: state.attemptsAnswered + 1,
+        reviews,
       });
     } else {
-      update({ practice: { ...state.practice, [key]: correct } });
+      update({ practice: { ...state.practice, [key]: correct }, reviews });
     }
   }
 
@@ -1823,6 +1913,13 @@ export default function Home() {
   // with accuracy, mastery is accuracy alone. Falls back to the old
   // readiness line only when nothing can be measured yet and there is
   // no unmeasured area to point at.
+  // Spaced re-tests come first (Priority 2): due reviews outrank the
+  // weakest-area line, the same order the dashboard's Next session card
+  // uses.
+  if (nextSessionRec.kind === "review")
+    nextActions.push(
+      `Review ${reviewInfo.counts.due} question${reviewInfo.counts.due === 1 ? "" : "s"} due for spaced re-test — answer ${reviewInfo.counts.due === 1 ? "it" : "them"} right and ${reviewInfo.counts.due === 1 ? "it moves" : "they move"} to the next review date.`
+    );
   if (nextSessionRec.kind !== "warmup" && nextSessionRec.topicId) {
     const m = masteryByTopic[nextSessionRec.topicId];
     nextActions.push(
@@ -2494,7 +2591,10 @@ export default function Home() {
                 <button
                   className="btn btn-primary btn-sm"
                   onClick={() => {
-                    if (nextSessionRec.topicId) {
+                    if (nextSessionRec.kind === "review") {
+                      startReviewDrill();
+                      setView("practice");
+                    } else if (nextSessionRec.topicId) {
                       startDrillFor(nextSessionRec.topicId);
                       setView("practice");
                     }
@@ -2504,6 +2604,33 @@ export default function Home() {
                 </button>
               </div>
 
+              {/* Priority 2 — spaced repetition: what is due for re-test.
+                  Shown whenever anything is on the schedule, even when
+                  nothing is due yet, so the next review date is visible. */}
+              {reviewInfo.counts.total > 0 && (
+                <div className="card p-3 p-md-4 mb-3">
+                  <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <h2 className="h5 mb-0">Due for review — {reviewInfo.counts.due} due now</h2>
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        startReviewDrill();
+                        setView("practice");
+                      }}
+                      disabled={reviewInfo.counts.due === 0}
+                    >
+                      Start review drill →
+                    </button>
+                  </div>
+                  <p className="small text-muted mb-0 mt-2">
+                    Missed questions come back after 1 day, then 3, then 7 — answer one right and it moves to its next date; miss it and it comes back tomorrow.
+                    {reviewInfo.counts.scheduled > 0
+                      ? ` ${reviewInfo.counts.scheduled} more scheduled${reviewInfo.counts.nextDueAt ? ` — next ${formatDueIn(reviewInfo.counts.nextDueAt)}` : ""}.`
+                      : " Nothing else scheduled."}
+                  </p>
+                </div>
+              )}
+
               {/* Concept mastery by area — mastered vs weak, per area */}
               <div className="card p-3 p-md-4 mb-3">
                 <h2 className="h5 mb-1">Concept mastery — {cfg.name}</h2>
@@ -2512,11 +2639,15 @@ export default function Home() {
                 </p>
                 {areaList.map((t) => {
                   const m = masteryByTopic[t.id];
+                  const rs = reviewInfo.byTopic[t.id];
                   return (
                     <div key={t.id} className="mb-2">
                       <div className="d-flex justify-content-between small gap-2">
                         <span>
                           {t.name} <span className={`badge ${masteryBadgeClass(m.band)}`}>{m.label}</span>
+                          {/* Priority 2: a re-test failed in this area, so
+                              its mastery is not held — say so plainly. */}
+                          {rs?.failedRetest && <span className="badge bg-warning text-dark ms-1">Needs review</span>}
                         </span>
                         <strong>{m.measured ? `${m.pct}%` : "—"}</strong>
                       </div>
@@ -2528,6 +2659,8 @@ export default function Home() {
                       </div>
                       <small className="text-muted">
                         {m.measured ? `${m.correct} of ${m.total} right` : `${m.total} answered — ${MASTERY_MIN_ANSWERS - m.total} more to measure mastery`}
+                        {rs && rs.due > 0 ? ` · ${rs.due} due for review` : ""}
+                        {rs?.failedRetest && m.band === "mastered" ? " — a re-test failed, so mastery is not held yet" : ""}
                       </small>
                     </div>
                   );
@@ -3277,12 +3410,16 @@ export default function Home() {
                 )}
                 <div className="row g-3 align-items-end">
                   <div className="col-md-5">
-                    <h3 className="h5 mb-1">Rung 1 — Topic drill</h3>
-                    <p className="small text-muted mb-0">5 questions on one {cfg.sectionLabel.toLowerCase()}, untimed. Pass at {DRILL_PASS}% to unlock the mixed set.</p>
+                    <h3 className="h5 mb-1">{drillMode === "review" ? "Review drill — spaced repetition" : "Rung 1 — Topic drill"}</h3>
+                    <p className="small text-muted mb-0">
+                      {drillMode === "review"
+                        ? "Questions due for their spaced re-test, weakest area first. Answer one right and it moves to its next review date; miss it and it comes back tomorrow."
+                        : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
+                    </p>
                   </div>
                   <div className="col-md-4">
                     <label className="form-label" htmlFor="drill-topic">{cfg.sectionLabel}</label>
-                    <select id="drill-topic" className="form-select" value={drillTopic} onChange={(e) => setDrillTopic(e.target.value)}>
+                    <select id="drill-topic" className="form-select" value={drillTopic} onChange={(e) => { setDrillTopic(e.target.value); setDrillMode("topic"); }}>
                       {cfg.sections.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.name}{state.drill[t.id]?.passed ? " ✓ passed" : state.drill[t.id] ? ` (best ${state.drill[t.id].best}%)` : ""}
@@ -3292,18 +3429,24 @@ export default function Home() {
                     {exam === "cpa" && (
                       <small className="text-muted d-block mt-1">Drills cover all 6 sections; you take 4 on exam day (3 Core + your Discipline).</small>
                     )}
-                    <small className="text-muted d-block mt-1">
-                      Mastery: {masterySummary(drillTopic)}
-                    </small>
+                    {drillMode === "topic" ? (
+                      <small className="text-muted d-block mt-1">
+                        Mastery: {masterySummary(drillTopic)}
+                      </small>
+                    ) : (
+                      <small className="text-muted d-block mt-1">
+                        Due now: {reviewInfo.counts.due} question{reviewInfo.counts.due === 1 ? "" : "s"} — pick a {cfg.sectionLabel.toLowerCase()} above to switch back to a topic drill.
+                      </small>
+                    )}
                   </div>
                   <div className="col-md-3">
-                    <button className="btn btn-primary w-100" onClick={startDrill}>▶ Start drill</button>
+                    <button className="btn btn-primary w-100" onClick={startDrill}>{drillMode === "review" ? "▶ Start review drill" : "▶ Start drill"}</button>
                   </div>
                 </div>
                 {drillQs && (
                   <div className="mt-3">
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                      <span className="small text-muted">Drill in progress — only these 5 questions are shown; the full question bank below is hidden until you exit the drill.</span>
+                      <span className="small text-muted">Drill in progress — only these {drillQs.length} question{drillQs.length === 1 ? "" : "s"} are shown; the full question bank below is hidden until you exit the drill.</span>
                       <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setDrillQs(null); setDrillDone(null); }}>
                         ✕ Exit drill
                       </button>
@@ -3335,6 +3478,11 @@ export default function Home() {
                     {drillStartMasteryRef.current && drillStartMasteryRef.current.topic === drillTopic && masteryByTopic[drillTopic] && (
                       <div className="mt-1 small">
                         {cfg.sections.find((t) => t.id === drillTopic)?.name} mastery: {drillStartMasteryRef.current.pct}% → {masteryByTopic[drillTopic].pct}% on {masteryByTopic[drillTopic].total} answers.
+                      </div>
+                    )}
+                    {drillMode === "review" && (
+                      <div className="mt-1 small">
+                        Re-tests passed: {scoreSet(drillQs, drillAnswers, "drill").score} of {drillQs.length} — those move to their next review date; any missed come back tomorrow.
                       </div>
                     )}
                     <div className="mt-2">
