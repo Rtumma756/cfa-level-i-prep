@@ -18,7 +18,8 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "start": "next start"
+    "start": "next start",
+    "test": "node scripts/check-banks.js && node tests/regression/run.js"
   },
   "version": "1.0.0"
 }

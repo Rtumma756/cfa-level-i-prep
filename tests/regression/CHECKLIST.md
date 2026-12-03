@@ -1,0 +1,53 @@
+# Exam Prep regression checklist — manual + phone-test items
+
+The automated suite (`node tests/regression/run.js`, via `npm test`)
+covers the bank checks, hint gating, submit guard, countdown gating,
+voice-append and Genie Talk-only rules, and the live smoke check. The
+items below CANNOT be verified by an automated or desktop check. They
+are PHONE-TEST items: run them on his phone after each fix that touches
+the area, and never claim them verified without that test.
+
+## PHONE-TEST (his phone only)
+
+- [ ] **P-T1 — Mobile swipe on topic guides.** Narrow width (~390px):
+  swipe between the 10 topic guides works; "Swipe on mobile, or use
+  Next →" is accurate. (Known open item: never directly verified live.)
+- [ ] **P-T2 — Voice answer capture on his phone.** "Answer by voice"
+  in a drill: transcript appends to typed text, never wipes it; voice
+  never scores. iOS Safari push-to-talk behaviour per AGENTS.md.
+- [ ] **P-T3 — Genie Talk-only on his phone.** Genie speaks and
+  listens; no typing box, no typing fallback; says so plainly when it
+  cannot listen.
+- [ ] **P-T4 — Timed mock on his phone.** No hint button visible
+  anywhere in a timed mock or exam simulation; no answers until the
+  clock stops.
+- [ ] **P-T5 — Full-mock submit guard, seen live.** A written answer
+  left unscored keeps Submit disabled; scoring it enables Submit.
+- [ ] **P-T6 — Adaptive drill, seen live.** Drill starts at the level
+  matching the topic's mastery; steps up after two right, down after
+  a miss; result shows the difficulty path.
+- [ ] **P-T7 — Databricks mock-count agreement.** Dashboard "mocks
+  taken" and ladder "attempted" agree after taking a Databricks mock.
+  (KNOWN OPEN: they currently disagree — dashboard says "1 mock
+  taken", ladder says "Not attempted". Do not mark pass until fixed
+  and confirmed by him.)
+
+## DESKTOP MANUAL (after fixes touching these areas)
+
+- [ ] **M-1 — Bank counts.** `npm test` prints CFA 150, CPA 90, CISM
+  60, CISSP 120, Databricks 162, total 582, hints 582, 0 failures.
+- [ ] **M-2 — Mastery gating.** A fresh guest sees "Not enough data
+  yet" below 5 answers and a "Next session" direction at the weakest
+  topic; dashboard and ladder agree on drills passed.
+- [ ] **M-3 — Guest fresh start.** A new browser profile shows 0
+  mocks, 0 readiness, no leftover progress.
+- [ ] **M-4 — Simulation strictness.** CFA simulation: 2 × 25 MCQs,
+  37:30/session, 30-min break, no going back to Session 1, no pause,
+  leaving/refreshing ends it.
+- [ ] **M-5 — Resources card.** 5 official links only; no dump-site
+  links anywhere on the page.
+- [ ] **M-6 — Countdown.** Dashboard countdown matches the real days
+  to the CFA window (May 11–17, 2027) and renders only after load
+  (no hydration mismatch).
+- [ ] **M-7 — Page title.** Still omits Databricks (known open item)
+  — update QUALITY-BAR.md if it is ever fixed.
