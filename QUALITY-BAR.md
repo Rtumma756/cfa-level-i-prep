@@ -4,7 +4,7 @@ This file is the permanent record of what is good about Exam Prep (CFA
 Level I + US CPA + CISM + CISSP + Databricks) and must never be lost to a
 new fix. Every item is covered by the regression suite in
 `tests/regression/`, and no fix or update ships unless the suite is green.
-Last updated: Dec 3, 2026.
+Last updated: Dec 4, 2026.
 
 Live: https://cfa-level-i-prep.vercel.app
 Repo: https://github.com/Rtumma756/cfa-level-i-prep
@@ -33,8 +33,9 @@ file covers it too.
    weakest topic. (Assessment, Dec 2, 2026.)
 6. **One shared source of truth for progress.** All progress indicators
    (dashboard, ladder, drills passed, mocks taken) must agree with each
-   other. (Assessment "fix immediately", Dec 2 — see Known open items:
-   one Databricks count still disagrees.)
+   other. Enforced by `lib/mock-progress.ts` (Dec 4 fix): attempted-ness
+   always comes from the attempt count, never from whether the best
+   score is above zero.
 7. **Honest labelling.** The 70% mock target is prep-provider guidance,
    not an official CFA Institute figure. The exam simulation says
    plainly that the real CFA exam is 180 questions while the simulation
@@ -105,6 +106,23 @@ file covers it too.
 6. **Written answers are self-scored, never auto-marked wrong.**
    The written text stays visible with feedback against the key
    points. (UAT blocker #2, fixed Dec 1.)
+7. **Mock progress agrees everywhere — a 0% mock is still a mock
+   taken (Dec 4 fix).** Root cause of the Databricks disagreement:
+   the dashboard counted mock results (`mockExamsTaken`, length-based)
+   while the ladder keyed attempted-ness off `best > 0`, so a mock
+   taken and scored 0% read as "1 mock taken" on the dashboard and
+   "Not attempted" on every ladder rung. The dashboard was right; the
+   ladder conflated "best score 0" with "never attempted". Fix:
+   `lib/mock-progress.ts` is now the one derivation for dashboard
+   tally, ladder statuses, best-mock tile, readiness breakdown and
+   Genie — attempted-ness from the attempt count, best scores only
+   for display and readiness/pass thresholds. A 0% mock shows
+   "Best 0%" (taken, scored zero) and still gives zero readiness
+   credit. Same code serves all five tracks, so the fix covers CFA,
+   CPA, CISM, CISSP and Databricks together. Regression suite pins
+   it: no-mock, 0% timed/full/external, mixed-only, mixed 0% and
+   multi-mock fixtures, plus wiring checks that no `best > 0`
+   attempted-gating remains.
 
 ## Proven good — Dec 2 blockers, fixed + live (never regress)
 
@@ -137,21 +155,25 @@ file covers it too.
 
 ## Known open items (recorded, NOT fixed here)
 
-1. **Databricks mock-count inconsistency.** The Databricks dashboard
-   says "1 mock taken" while the ladder says "Not attempted". The
-   assessment (Dec 2) calls this the fix-immediately item: all progress
-   indicators should use one shared source of truth. Fix/build
-   decision pending his call — do not fix silently in a quality-bar
-   pass.
-2. **Page title still omits Databricks.** `app/layout.tsx:6`:
+1. **Page title still omits Databricks.** `app/layout.tsx:6`:
    "Exam Prep — CFA Level I, US CPA, CISM & CISSP". Databricks is a
    live fifth track but is not in the title.
-3. **Timer expiry auto-submits.** The submit guard covers the buttons
+2. **Timer expiry auto-submits.** The submit guard covers the buttons
    only; when the clock runs out, whatever is there is submitted.
    (Known caveat from the Dec 2 fix.)
-4. **Mobile narrow-width swipe NOT directly verified live.** The
+3. **Mobile narrow-width swipe NOT directly verified live.** The
    topic guides say "Swipe on mobile, or use Next →" but no live
    phone check has confirmed the swipe. Needs his phone test.
+
+## Fixed (was a known open item)
+
+1. **Databricks mock-count inconsistency — FIXED Dec 4, 2026.**
+   The dashboard said "1 mock taken" while the ladder said "Not
+   attempted": a mock taken and scored 0% counted as taken by the
+   dashboard but read as unattempted by the ladder's `best > 0`
+   checks. Fixed at the data level with `lib/mock-progress.ts` as
+   the one shared derivation; see proven-good learning-engine item 7.
+   Phone confirmation still owed (CHECKLIST P-T7).
 
 ## Process rule (user, Dec 3)
 

@@ -1,11 +1,15 @@
 // Exam Prep regression suite — automated half of QUALITY-BAR.md.
 // Run: npm test            (bank checks + this file)
 //      node tests/regression/run.js [--skip-live]
-// No dependencies: Node stdlib only. Exit 0 = green, 1 = red.
+// Node stdlib only, plus the `typescript` devDependency to transpile
+// lib sources for behaviour tests (same pattern as
+// scripts/check-banks.js). Exit 0 = green, 1 = red.
 // The live smoke check hits the deployed site; use --skip-live when
 // offline. Phone-only items are NOT here — see CHECKLIST.md.
 const fs = require("fs");
 const path = require("path");
+const ts = require("typescript");
+const Module = require("module");
 
 const ROOT = path.join(__dirname, "..", "..");
 const LIVE_URL = "https://cfa-level-i-prep.vercel.app";
@@ -20,11 +24,28 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), "utf8");
 }
 
+// Transpile a TS lib source and evaluate it in Node, so behaviour
+// tests exercise the real code (same pattern as
+// scripts/check-banks.js). The lib under test must not import
+// browser-only modules.
+function loadTsModule(rel) {
+  const src = read(rel);
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
+  const m = new Module(rel, null);
+  m.filename = path.join(ROOT, rel);
+  m.paths = Module._nodeModulePaths(path.join(ROOT, "lib"));
+  m._compile(outputText, m.filename);
+  return m.exports;
+}
+
 async function main() {
   const skipLive = process.argv.includes("--skip-live");
   const page = read("app/page.tsx");
   const layout = read("app/layout.tsx");
   const genie = read("components/Genie.tsx");
+  const genieLib = read("lib/genie.ts");
   const voice = read("components/LiveVoiceAnswer.tsx");
 
   // --- Banks: counts are asserted by scripts/check-banks.js (npm test
@@ -78,6 +99,113 @@ async function main() {
     page.includes("submit buttons stay disabled while any is unscored") ||
       /stay disabled while any is unscored/.test(page),
     "app/page.tsx:1387"
+  );
+
+  // --- Standing rule 6 + Dec 4 fix: one shared source of truth for
+  // mock progress (lib/mock-progress.ts). The Databricks bug: a mock
+  // taken and scored 0% counted as taken on the dashboard ("1 mock
+  // taken") but read as "Not attempted" on the ladder, because the
+  // ladder keyed attempted-ness off `best > 0`. Attempted-ness must
+  // come from the attempt count, on every track — the code is shared,
+  // so one fixture set covers all five exams.
+  const mp = loadTsModule("lib/mock-progress.ts");
+  const R = (kind, pct) => ({ kind, pct, date: "2026-12-04", score: 0, total: 20 });
+  const none = [];
+  const databricksZeroTimed = [R("timed", 0)]; // the reported case
+  const zeroExternal = [R("external", 0)];
+  const zeroFull = [R("full", 0)];
+  const mixedOnly = [R("mixed", 55)];
+  const mixedZero = [R("mixed", 0)];
+  const twoMocks = [R("timed", 85), R("full", 40)];
+  const externalHigh = [R("external", 72)];
+  check(
+    "mock progress: no mock → taken 0, ladder Not attempted everywhere, tile —",
+    mp.mockExamsTaken(none) === 0 &&
+      mp.ladderStatus(none, "mixed") === "Not attempted" &&
+      mp.ladderStatus(none, "timed") === "Not attempted" &&
+      mp.ladderStatus(none, "full") === "Not attempted" &&
+      mp.externalLadderStatus(none) === "No external mock logged yet." &&
+      mp.bestMockTile(none) === "—",
+    "reverse case: nothing taken, nothing claimed"
+  );
+  check(
+    "mock progress: 0% timed mock (Databricks case) → taken 1, rung Best 0%",
+    mp.mockExamsTaken(databricksZeroTimed) === 1 &&
+      mp.ladderStatus(databricksZeroTimed, "timed") === "Best 0%" &&
+      mp.ladderStatus(databricksZeroTimed, "mixed") === "Not attempted" &&
+      mp.ladderStatus(databricksZeroTimed, "full") === "Not attempted" &&
+      mp.externalLadderStatus(databricksZeroTimed) === "No external mock logged yet." &&
+      mp.bestMockTile(databricksZeroTimed) === "0%",
+    "dashboard and ladder agree on a 0% mock"
+  );
+  check(
+    "mock progress: 0% external mock → taken 1, Rung 5 Best 0%",
+    mp.mockExamsTaken(zeroExternal) === 1 &&
+      mp.externalLadderStatus(zeroExternal) === "Best external mock: 0%." &&
+      mp.bestMockTile(zeroExternal) === "0%",
+    "external 0% is a taken mock too"
+  );
+  check(
+    "mock progress: 0% full mock → taken 1, rung Best 0%",
+    mp.mockExamsTaken(zeroFull) === 1 &&
+      mp.ladderStatus(zeroFull, "full") === "Best 0%",
+    "full-simulation 0% reads as taken"
+  );
+  check(
+    "mock progress: mixed set never counts toward the mock tally",
+    mp.mockExamsTaken(mixedOnly) === 0 &&
+      mp.ladderStatus(mixedOnly, "mixed") === "Best 55%" &&
+      mp.bestMockTile(mixedOnly) === "—" &&
+      mp.bestAnyMock(mixedOnly) === 0,
+    "mixed is practice, not a mock exam"
+  );
+  check(
+    "mock progress: 0% mixed set → rung Best 0%, tally still 0",
+    mp.mockExamsTaken(mixedZero) === 0 &&
+      mp.ladderStatus(mixedZero, "mixed") === "Best 0%",
+    "mixed 0% is attempted but not a mock exam"
+  );
+  check(
+    "mock progress: 85% timed + 40% full → taken 2, best 85%",
+    mp.mockExamsTaken(twoMocks) === 2 &&
+      mp.bestAnyMock(twoMocks) === 85 &&
+      mp.bestMockTile(twoMocks) === "85%" &&
+      mp.ladderStatus(twoMocks, "timed") === "Best 85%" &&
+      mp.ladderStatus(twoMocks, "full") === "Best 40%",
+    "scores still flow through unchanged"
+  );
+  check(
+    "mock progress: 72% external → taken 1, Rung 5 + tile 72%",
+    mp.mockExamsTaken(externalHigh) === 1 &&
+      mp.externalLadderStatus(externalHigh) === "Best external mock: 72%." &&
+      mp.bestMockTile(externalHigh) === "72%",
+    "external best feeds tile and rung"
+  );
+  check(
+    "mock progress: 0% mock gives no readiness credit (score math unchanged)",
+    mp.bestAnyMock(databricksZeroTimed) === 0 &&
+      mp.bestAnyMock(zeroExternal) === 0,
+    "a 0% mock counts as taken, not as progress"
+  );
+  // Wiring: the app must actually use the shared derivation — no
+  // `best > 0` attempted-gating left anywhere in the render paths.
+  check(
+    "mock progress: page uses the shared derivation",
+    page.includes('import * as MockProgress from "@/lib/mock-progress"') &&
+      page.includes('MockProgress.ladderStatus(state.mockResults, "mixed")') &&
+      page.includes('MockProgress.ladderStatus(state.mockResults, "timed")') &&
+      page.includes('MockProgress.ladderStatus(state.mockResults, "full")') &&
+      page.includes("MockProgress.externalLadderStatus(state.mockResults)") &&
+      page.includes("MockProgress.bestMockTile(state.mockResults)"),
+    "app/page.tsx reads lib/mock-progress.ts"
+  );
+  check(
+    "mock progress: no best > 0 attempted-gating left in page or Genie",
+    !/best(Mixed|Timed|Full|External|AnyMock) > 0/.test(page) &&
+      !/best(Mixed|Timed|Full|External) > 0/.test(genieLib) &&
+      genieLib.includes("mockCounts.") &&
+      genieLib.includes("mockExamsTaken > 0"),
+    "attempted-ness comes from counts, not scores"
   );
 
   // --- Standing rule 9: guest starts fresh (no identity, localStorage).

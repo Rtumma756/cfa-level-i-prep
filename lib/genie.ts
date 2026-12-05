@@ -92,6 +92,11 @@ export interface GenieContext {
   bestFull: number;
   bestExternal: number;
   mockExamsTaken: number;
+  /** Attempts per mock kind, from the one shared derivation
+   * (lib/mock-progress.ts). Attempted-ness comes from these counts —
+   * never from whether the best score is above zero, so a mock taken
+   * and scored 0% still reads as taken. */
+  mockCounts: { timed: number; mixed: number; full: number; external: number };
   benchmark: number;
   benchmarkName: string;
   weakest: { name: string; readiness: number }[];
@@ -161,7 +166,7 @@ function readinessAnswer(ctx: GenieContext): string {
       ? ctx.weakest.map((w) => `${w.name} (${w.readiness}%)`).join(", ")
       : "—";
   const bestMock =
-    ctx.bestTimed > 0 || ctx.bestFull > 0 || ctx.bestExternal > 0
+    ctx.mockExamsTaken > 0
       ? `${Math.max(ctx.bestTimed, ctx.bestFull, ctx.bestExternal)}%`
       : "none yet";
   return `Your ${ctx.examName} readiness is ${ctx.readiness}/100 — ${ctx.verdictLabel}. It is built from four parts: coverage ${p.coverage}/40, study hours ${p.hours}/25, practice accuracy ${p.accuracy}/20, best mock ${p.mock}/15.\nYou have finished ${ctx.topicsDone} of ${ctx.topicsTotal} ${ctx.sectionLabel.toLowerCase()}s, logged ${Math.round(ctx.hoursLogged)} of ${ctx.targetHoursLabel} study hours, and answered ${ctx.practiceAnswered} practice questions at ${ctx.practiceAccuracy}% correct. Best mock so far: ${bestMock} (benchmark ${ctx.benchmarkName}).\nWeakest areas right now: ${weakest}.`;
@@ -306,7 +311,7 @@ function hoursAnswer(ctx: GenieContext): string {
 }
 
 function practiceAnswer(ctx: GenieContext): string {
-  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.bestMixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${ctx.bestTimed > 0 ? `${ctx.bestTimed}%` : "not attempted"}, full simulation ${ctx.bestFull > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.bestExternal > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
+  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${ctx.mockCounts.timed > 0 ? `${ctx.bestTimed}%` : "not attempted"}, full simulation ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.mockCounts.external > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
 }
 
 function flashcardsAnswer(ctx: GenieContext): string {
@@ -415,7 +420,7 @@ const INTENTS: Intent[] = [
         "Open 'Practice & mock' in the left menu.",
         "Find 'Rung 2 — Mixed set'. It unlocks after you pass any one topic drill (Rung 1).",
         "Tap 'Start mixed set (20)' — 20 questions across all topics, untimed.",
-        `Answer all 20 and submit. Score at or above the ${ctx.benchmarkName} to pass — that unlocks Rung 3, the timed mock${ctx.bestMixed > 0 ? `. Your best mixed set so far is ${ctx.bestMixed}%.` : "."}`,
+        `Answer all 20 and submit. Score at or above the ${ctx.benchmarkName} to pass — that unlocks Rung 3, the timed mock${ctx.mockCounts.mixed > 0 ? `. Your best mixed set so far is ${ctx.bestMixed}%.` : "."}`,
       ]),
   },
   {
@@ -427,7 +432,7 @@ const INTENTS: Intent[] = [
         "Find 'Rung 3 — Timed mock'. It unlocks after you pass a mixed set (Rung 2).",
         "Tap 'Start timed mock — 20 questions, 30:00'. You get 20 questions with 90 seconds each — the real exam pace — and a 30-minute countdown.",
         "Answer as many as you can before the timer ends. The mock submits itself when time runs out.",
-        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full simulation${ctx.bestTimed > 0 ? `. Your best timed mock so far is ${ctx.bestTimed}%.` : "."}`,
+        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full simulation${ctx.mockCounts.timed > 0 ? `. Your best timed mock so far is ${ctx.bestTimed}%.` : "."}`,
       ]),
   },
   {
@@ -440,7 +445,7 @@ const INTENTS: Intent[] = [
           "Open 'Practice & mock' in the left menu.",
           "Find the full-simulation card at the bottom (Rung 4). It unlocks after you pass a timed mock (Rung 3).",
           "Tap 'Start full mock' and sit it in one go, at exam pace — this rehearses the format, the stamina and the break.",
-          `Review every wrong answer afterwards. Score at or above the ${ctx.benchmarkName} and you are exam-day ready${ctx.bestFull > 0 ? `. Your best full simulation so far is ${ctx.bestFull}%.` : "."}`,
+          `Review every wrong answer afterwards. Score at or above the ${ctx.benchmarkName} and you are exam-day ready${ctx.mockCounts.full > 0 ? `. Your best full simulation so far is ${ctx.bestFull}%.` : "."}`,
           ctx.exam === "cfa"
             ? "Note: a literal 180-question sitting needs a training provider's question bank — this app's bank rehearses the format with the questions it has."
             : "Note: this app's bank rehearses the format with the questions it has — the real exam's question count is in the exam guide.",
@@ -458,7 +463,7 @@ const INTENTS: Intent[] = [
         "Open 'Practice & mock' in the left menu and scroll to the bottom card, 'External mocks — taken on a provider's site'.",
         "Pick the provider from the 'Provider / site' dropdown (Kaplan Schweser, UWorld, AnalystPrep, or Other).",
         "Type your score in the 'Score (%)' box, e.g. 72, and pick the date you took it.",
-        `Tap 'Log mock'. It is saved as an External mock and feeds your readiness exactly like an in-app mock${ctx.bestExternal > 0 ? ` — your best external mock so far is ${ctx.bestExternal}%.` : "."}`,
+        `Tap 'Log mock'. It is saved as an External mock and feeds your readiness exactly like an in-app mock${ctx.mockCounts.external > 0 ? ` — your best external mock so far is ${ctx.bestExternal}%.` : "."}`,
         "To remove one later, tap the small delete button next to it in the logged list.",
       ]),
   },
@@ -664,7 +669,7 @@ export function buildLiveSnapshot(ctx: GenieContext): string {
   );
   const bestMock = Math.max(ctx.bestTimed, ctx.bestFull, ctx.bestExternal);
   lines.push(
-    `Best mock: ${bestMock > 0 ? `${bestMock}%` : "none yet"} (benchmark ${ctx.benchmarkName}); best mixed set ${ctx.bestMixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}; ${ctx.mockExamsTaken} mock exam(s) taken. Weakest areas: ${ctx.weakest.length ? ctx.weakest.map((w) => `${w.name} ${w.readiness}%`).join(", ") : "not known yet"}.`,
+    `Best mock: ${ctx.mockExamsTaken > 0 ? `${bestMock}%` : "none yet"} (benchmark ${ctx.benchmarkName}); best mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}; ${ctx.mockExamsTaken} mock exam(s) taken. Weakest areas: ${ctx.weakest.length ? ctx.weakest.map((w) => `${w.name} ${w.readiness}%`).join(", ") : "not known yet"}.`,
   );
   lines.push(
     `Ladder: drill ${ctx.ladderUnlocked.drill ? "open" : "locked"}, mixed set ${ctx.ladderUnlocked.mixed ? "open" : "locked"}, timed mock ${ctx.ladderUnlocked.timed ? "open" : "locked"}, full simulation ${ctx.ladderUnlocked.full ? "open" : "locked"}, external mock always open.`,

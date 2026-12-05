@@ -11,6 +11,7 @@ import { simulationSessionCount, simulationBreakSeconds, simulationSessionSecond
 import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADAPTIVE_LEVEL_LABELS, ADAPTIVE_DRILL_SIZE, type AdaptiveLevel, type AdaptiveStep, type AdaptivePathSummary } from "@/lib/adaptive";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
+import * as MockProgress from "@/lib/mock-progress";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
@@ -998,19 +999,17 @@ export default function Home() {
   // score by 20 points. The displayed accuracy itself is unchanged.
   const accRamp = Math.min(practiceTotal / 10, 1);
   const accPts = practiceAcc * 20 * accRamp;
-  const bestMock = (kind: MockResult["kind"]) => {
-    const list = state.mockResults.filter((m) => m.kind === kind);
-    return list.length ? Math.max(...list.map((m) => m.pct)) : 0;
-  };
-  const bestTimed = bestMock("timed");
-  const bestMixed = bestMock("mixed");
-  const bestFull = bestMock("full");
-  const bestExternal = bestMock("external");
-  // A mixed set is a practice set, not a mock exam: it never counts
-  // toward the mock tally or the readiness Mock component. Only timed
-  // mocks and the full simulation do.
-  const bestAnyMock = Math.max(bestTimed, bestFull, bestExternal);
-  const mockExamsTaken = state.mockResults.filter((m) => m.kind === "timed" || m.kind === "full" || m.kind === "external").length;
+  // Mock progress comes from the one shared derivation in
+  // lib/mock-progress.ts (QUALITY-BAR standing rule 6): every indicator
+  // reads the same `state.mockResults` record, and attempted-ness comes
+  // from the attempt count — never from whether the best score is above
+  // zero, so a mock taken and scored 0% still reads as taken everywhere.
+  const bestTimed = MockProgress.bestMock(state.mockResults, "timed");
+  const bestMixed = MockProgress.bestMock(state.mockResults, "mixed");
+  const bestFull = MockProgress.bestMock(state.mockResults, "full");
+  const bestExternal = MockProgress.bestMock(state.mockResults, "external");
+  const bestAnyMock = MockProgress.bestAnyMock(state.mockResults);
+  const mockExamsTaken = MockProgress.mockExamsTaken(state.mockResults);
 
   const readiness = Math.round(
     coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
@@ -2975,6 +2974,12 @@ export default function Home() {
     bestFull,
     bestExternal,
     mockExamsTaken,
+    mockCounts: {
+      timed: MockProgress.mockCount(state.mockResults, "timed"),
+      mixed: MockProgress.mockCount(state.mockResults, "mixed"),
+      full: MockProgress.mockCount(state.mockResults, "full"),
+      external: MockProgress.mockCount(state.mockResults, "external"),
+    },
     benchmark: MOCK_BENCHMARK,
     benchmarkName: cfg.benchmarkName,
     weakest: weakestTopics.map((w) => ({ name: w.t.name, readiness: w.r })),
@@ -3231,8 +3236,8 @@ export default function Home() {
                         <small className="text-muted">mock exams taken</small>
                       </div>
                       <div className="col-4">
-                        <div className="fw-bold fs-5">{bestAnyMock > 0 ? `${bestAnyMock}%` : "—"}</div>
-                        <small className="text-muted">best mock{bestExternal > 0 ? " (incl. external)" : ""}</small>
+                        <div className="fw-bold fs-5">{MockProgress.bestMockTile(state.mockResults)}</div>
+                        <small className="text-muted">best mock{MockProgress.mockCount(state.mockResults, "external") > 0 ? " (incl. external)" : ""}</small>
                       </div>
                     </div>
                     <p className="small text-muted mt-3 mb-0">
@@ -4514,9 +4519,9 @@ export default function Home() {
                 <div className="row g-2">
                   {[
                     { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} passed`, unlocked: ladderUnlocked.drill },
-                    { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: bestMixed > 0 ? `Best ${bestMixed}%` : "Not attempted", unlocked: ladderUnlocked.mixed },
-                    { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: bestTimed > 0 ? `Best ${bestTimed}%` : "Not attempted", unlocked: ladderUnlocked.timed },
-                    { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: bestFull > 0 ? `Best ${bestFull}%` : "Not attempted", unlocked: ladderUnlocked.full },
+                    { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: MockProgress.ladderStatus(state.mockResults, "mixed"), unlocked: ladderUnlocked.mixed },
+                    { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: MockProgress.ladderStatus(state.mockResults, "timed"), unlocked: ladderUnlocked.timed },
+                    { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: MockProgress.ladderStatus(state.mockResults, "full"), unlocked: ladderUnlocked.full },
                   ].map((r) => (
                     <div key={r.n} className="col-md-3">
                       <div className={`border rounded p-3 h-100 ${r.done ? "border-success" : ""}`}>
@@ -4529,10 +4534,10 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="border rounded p-3 mt-2">
-                  <div className="fw-bold">Rung 5 — External mock {bestExternal > 0 ? "✓" : ""}</div>
+                  <div className="fw-bold">Rung 5 — External mock {MockProgress.mockCount(state.mockResults, "external") > 0 ? "✓" : ""}</div>
                   <div className="small text-muted">
                     Mock tests taken on a provider's site count too — log the score below and it feeds your readiness like an in-app mock.{" "}
-                    {bestExternal > 0 ? `Best external mock: ${bestExternal}%.` : "No external mock logged yet."}
+                    {MockProgress.externalLadderStatus(state.mockResults)}
                   </div>
                   <button className="btn btn-outline-primary btn-sm mt-2" onClick={() => setView("training")}>
                     Compare training providers →
@@ -5493,7 +5498,7 @@ export default function Home() {
                       <li>{cfg.sectionLabel} coverage: {takenDoneCount}/{takenSectionIds.length} {cfg.sectionsLabel} — <strong>{Math.round(coverage * 40)}/40</strong></li>
                       <li>Hours studied: {fmtHours(state.hoursLogged)} of {cfg.targetHoursLabel} — <strong>{Math.round(hoursFrac * 25)}/25</strong></li>
                       <li>Bank practice accuracy: {practiceTotal > 0 ? `${Math.round(practiceAcc * 100)}%` : "no questions yet"}{practiceTotal > 0 && practiceTotal < 10 ? ` — counts fully after 10 questions answered` : ""} — <strong>{Math.round(accPts)}/20</strong></li>
-                      <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{bestExternal > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
+                      <li>Mock performance: best {bestAnyMock}% vs the {cfg.benchmarkName}{MockProgress.mockCount(state.mockResults, "external") > 0 ? ` — best external mock ${bestExternal}%` : ""} — <strong>{Math.round(Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15)}/15</strong></li>
                     </ul>
                     <p className="small text-muted mt-2 mb-0">{cfg.benchmarkNote}</p>
                   </div>

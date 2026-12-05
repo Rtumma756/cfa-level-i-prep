@@ -28,9 +28,11 @@ the area, and never claim them verified without that test.
   a miss; result shows the difficulty path.
 - [ ] **P-T7 — Databricks mock-count agreement.** Dashboard "mocks
   taken" and ladder "attempted" agree after taking a Databricks mock.
-  (KNOWN OPEN: they currently disagree — dashboard says "1 mock
-  taken", ladder says "Not attempted". Do not mark pass until fixed
-  and confirmed by him.)
+  (FIXED Dec 4, 2026 — a 0% mock now reads as taken everywhere via
+  lib/mock-progress.ts; suite pins it. Do not mark pass until he
+  confirms on his phone: take a Databricks mock — any score, 0%
+  included — and the dashboard count and the matching ladder rung
+  must agree, never "Not attempted" after taking one.)
 
 ## DESKTOP MANUAL (after fixes touching these areas)
 
