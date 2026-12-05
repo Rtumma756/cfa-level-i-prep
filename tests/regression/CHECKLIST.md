@@ -52,6 +52,19 @@ the area, and never claim them verified without that test.
   on the Dec 4 UAT state it was 152 against a sum of 172, and after
   this fix a reload must heal it to 172 or higher. Do not mark pass
   until he confirms both on his phone.)
+- [ ] **P-T9 — Stacked tables on his phone (Dec 5 benchmark fix).**
+  At ~390px on his phone: (1) Study plan week list shows stacked
+  week cards (Week 1 · Dec 5–11, 2026, focus, Study/Review/Mock
+  badge, Mark done checkbox) — ticking one marks the week done and
+  it stays ticked after reload; (2) Topic guides show stacked topic
+  cards with weight, questions, hours, status and an Open guide
+  button that opens the guide; (3) Training sites show stacked
+  provider cards with price, best-for, questions, mocks and access
+  all visible without swiping sideways; (4) Exam guide shows
+  stacked window cards with the "Your window" badge on his chosen
+  window; (5) Rules & formulas show stacked formula cards with the
+  expression and note fully visible. No sideways scrolling anywhere
+  on these screens. Do not mark pass until he confirms on his phone.
 
 ## DESKTOP MANUAL (after fixes touching these areas)
 
@@ -82,3 +95,12 @@ the area, and never claim them verified without that test.
   and is at or above the sum of the five dashboard bank counts
   (Dec 4 UAT state: 152 vs 172 before the fix — a reload must heal
   it to 172 or higher).
+- [ ] **M-9 — 390px overflow gate (Dec 5 benchmark).**
+  `node tests/regression/check-390px.js [base-url]` — all five exams
+  × all twelve views at 390×844, no horizontal overflow, no clipped
+  text, no element past the right edge. Run it against the local
+  production build before deploy and against the live site after.
+  It SKIPs (exit 0) when playwright-core or a Chromium is missing;
+  install the devDependency (`npm install`) for it to run as a hard
+  gate. The source-level half lives in `run.js` (stacked-cards
+  markers) and runs with `npm test`.

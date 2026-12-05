@@ -60,6 +60,25 @@ file covers it too.
     `lib/dates.ts`. `toISOString()` is UTC and must never be used to
     record a date: after 7pm EST it stamps tomorrow. The display side
     was already local (fmtDate, local-midnight day starts).
+11. **The DocketCA "Matter financial intelligence" dashboard is the
+    quality benchmark for every screen (user, Dec 5, 2026).**
+    Source: `~/workspace/docketca/DOCKETCA-MATTER-PAGE-REVIEW.md`
+    and `~/workspace/docketca/DOCKETCA-FINANCIAL-INTELLIGENCE.md`.
+    Clean typography and hierarchy, generous spacing, restrained
+    colour (one accent + muted neutrals, colour never the only
+    signal), a visible value on every bar/segment, axes with units,
+    every label fully legible at 390px (no truncated labels, no
+    dropped chart labels, no clipped pills, no overflow), every
+    figure computed live from the underlying data (never hard-coded
+    showcase numbers), smooth transitions between screens and
+    states. A chart that drops labels or a table that clips a pill
+    fails the bar, wherever it appears. Wide tables do not fit 390px
+    as tables: on phones they render as stacked cards with the same
+    data and the same actions (desktop keeps the table, md+); a
+    horizontally scrolling table with hidden columns is a failure,
+    not a fix. Bootstrap badges are `white-space: nowrap` — never
+    put a long value in a badge on a mobile card; use a wrapping
+    labeled line instead.
 
 ## Proven good — question banks (never drop)
 
@@ -256,6 +275,50 @@ file covers it too.
      repair is provable from the stored bank record itself, and the
      suite pins the UAT sums (152 pre-heal → 172 healed).
    Phone confirmation still owed (CHECKLIST P-T8, items 6–7).
+
+## Fixed (was a known open item)
+
+4. **Dec 5, 2026 — 390px benchmark audit: seven wide tables cut off
+   columns at phone width — FIXED Dec 5, 2026** (headless-Chromium
+   audit, all five exams × all twelve views at 390px and 1280px;
+   local suite 50/50 green pre-deploy (live smoke section runs
+   against the deployment after it lands) + new
+   `tests/regression/check-390px.js`, green 60/60 against the local
+   production build):
+   - **Found:** the plan week-by-week table (Type badge cut off,
+     392px wide), guides topic table (Study hours cut to "Stu…",
+     Status + Open guide hidden, 670px), training providers table
+     (Price cut, Questions/Mocks/Access hidden, 677px), CFA exam
+     windows table (Scheduling cut to "Sche…", Reschedule/Status
+     hidden, 647px), CPA sections table, formulas tables (all five
+     exams, 395–437px) and the CISSP domains table (407px) — every
+     one hidden behind a horizontal scroll with no visible cue, the
+     exact failure the benchmark names. Dashboard, readiness,
+     mistakes, bites, flashcards, method and practice were already
+     clean at 390px (0 overflow); the "Best 0%" Databricks ladder
+     rendering and the 212-question banner total both re-verified
+     against the seed during the same audit.
+   - **Fix (data/render level, no scope change):** desktop keeps the
+     table (`d-none d-md-block`, md+); phones render the same rows
+     as stacked cards (`d-md-none`) with the same fields and the
+     same actions — week checkboxes, Open guide buttons, the
+     selected-window "Your window" badge. The plan week table also
+     got compact dates (`fmtRange`: "Dec 5–11, 2026") and `table-sm`
+     on desktop; the year-boundary week ("Dec 30, 2026 – Jan 5,
+     2027") is what forced its Dates column past 200px, so the
+     table could not fit 390px even shortened. Training cards use
+     wrapping labeled lines, not badges, for long values — Bootstrap
+     badges are `white-space: nowrap` and a "Questions: QBank 2,600+
+     questions" badge forced its card to 573px on the first fix
+     attempt; the suite pins this. `.formula-chip` got
+     `overflow-wrap: anywhere` for long unbroken tokens.
+   - **Also found, NOT a defect:** the black "N" circle seen in
+     dev-mode screenshots is the Next.js dev indicator — absent
+     from the production build. The floating "Talk to Genie" button
+     covers content at the bottom of the viewport while scrolling
+     (standard FAB behaviour; `main` carries 6rem bottom padding
+     so the last content is never covered).
+   Phone confirmation still owed (CHECKLIST P-T9).
 
 ## Process rule (user, Dec 3)
 

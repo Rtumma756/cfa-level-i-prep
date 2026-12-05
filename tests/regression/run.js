@@ -464,6 +464,74 @@ async function main() {
     "QUALITY-BAR standing rule 7"
   );
 
+  // --- Dec 5 UI/UX benchmark (DocketCA "Matter financial intelligence"
+  // dashboard): every label legible at 390px, no truncated labels, no
+  // dropped chart labels, no clipped pills, no overflow; every figure
+  // computed live from the underlying data. The four wide tables
+  // (plan week-by-week, guides topics, training providers, CFA exam
+  // windows, CPA sections) could not fit 390px as tables — their
+  // columns were cut off at the right edge with no visible cue. Fix:
+  // desktop keeps the table (md+); phones render the same rows as
+  // stacked cards (d-md-none) with the same data and the same actions.
+  // The plan week table fits as a table once its dates are compact.
+  check(
+    "390px: plan week table uses compact dates + table-sm on desktop, stacked cards on phones",
+    page.includes("function fmtRange(from: Date, to: Date)") &&
+      page.includes("fmtRange(r.from, r.to)") &&
+      page.includes('<table className="table table-sm table-hover align-middle">') &&
+      page.includes("Week {r.n} · {fmtRange(r.from, r.to)}"),
+    "Dec 5, 2026 – Dec 11, 2026 → Dec 5–11, 2026; the year-boundary week alone forces the Dates column past 200px, so the table cannot fit 390px as a table"
+  );
+  check(
+    "390px: fmtRange covers same-month, cross-month and cross-year ranges",
+    page.includes('`${fromMd}–${to.getDate()}, ${from.getFullYear()}`') &&
+      page.includes('`${fromMd} – ${toMd}, ${from.getFullYear()}`') &&
+      page.includes('`${fromMd}, ${from.getFullYear()} – ${toMd}, ${to.getFullYear()}`'),
+    "same dates, shorter — never drops the year where it matters"
+  );
+  const stackedCount = (page.match(/Mobile stacked cards/g) || []).length;
+  check(
+    "390px: every wide table has a mobile stacked-cards rendering",
+    stackedCount >= 7 &&
+      page.includes("d-md-none d-grid gap-2") &&
+      (page.match(/d-md-none d-grid gap-2/g) || []).length >= 7,
+    `${stackedCount} stacked blocks (plan weeks, guides, providers, exam windows, CPA sections, formulas, domains)`
+  );
+  check(
+    "390px: desktop tables stay desktop-only (d-none d-md-block)",
+    (page.match(/table-responsive d-none d-md-block/g) || []).length >= 7,
+    "no table renders on phones alongside its stacked cards"
+  );
+  check(
+    "390px: stacked cards keep the actions and state (not display-only)",
+    page.includes("Open guide →") &&
+      page.includes("Your window") &&
+      page.includes("Mark week") &&
+      page.includes('state.examWindowId === w.id && (<span className="badge text-bg-primary">Your window</span>)'),
+    "open-guide button, selected-window badge, week checkboxes all present in mobile rendering"
+  );
+  check(
+    "390px: stacked cards show the same figures as the tables (no re-typed numbers)",
+    page.includes("{t.weight}") && page.includes("{t.questions}") && page.includes("{t.hours}") &&
+      page.includes("{p.price}") && page.includes("{p.bestFor}") &&
+      page.includes("{w.dates}") && page.includes("{w.registration}") &&
+      page.includes("{cpa.mcq} MCQ + {cpa.tbs} TBS") &&
+      page.includes("{f.formula}") && page.includes("{f.note}") &&
+      page.includes("{s.short} — {s.name}"),
+    "cards read the same fields as the table rows"
+  );
+  check(
+    "390px: provider cards use wrapping lines, not nowrap badges, for long values",
+    !page.includes('Questions: {p.questions}</span>') &&
+      page.includes('<span className="text-muted">Questions: </span>{p.questions}'),
+    "Bootstrap badges are white-space: nowrap — a long value forces the card past 390px"
+  );
+  check(
+    "390px: formula chips wrap long unbroken tokens instead of overflowing",
+    page.includes("overflow-wrap: anywhere;") || read("app/globals.css").includes("overflow-wrap: anywhere"),
+    ".formula-chip in app/globals.css"
+  );
+
   // --- Known open item 2 (recorded, NOT gated): title omits Databricks.
   const titleOmitsDatabricks = !/Databricks/.test(layout.split("title:")[1].split("\n")[0]);
   console.log(
@@ -511,6 +579,13 @@ async function main() {
       check("live dashboard directs next session", bundle.includes("Next session"), "served page bundle");
       check("live countdown renders study days", /study days to the exam/.test(bundle), "served page bundle");
       check("live banner label states total attempts, repeats counted", bundle.includes("repeats counted"), "served page bundle");
+      // Dec 5 benchmark fix markers: mobile stacked cards ship in the
+      // served bundle (Your window badge only exists in the mobile
+      // exam-windows cards; "Best for:" / "Exam dates:" labels only in
+      // the mobile provider / windows cards).
+      check("live bundle ships the mobile stacked-cards rendering", bundle.includes("Your window") && bundle.includes("Best for:") && bundle.includes("Exam dates:"), "served page bundle");
+      // "Mark done" only exists in the mobile week-plan cards.
+      check("live bundle ships the mobile week-plan cards", bundle.includes("Mark done"), "served page bundle");
     } catch (e) {
       check("live smoke check reachable", false, String(e && e.message ? e.message : e));
     }

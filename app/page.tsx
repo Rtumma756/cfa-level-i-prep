@@ -207,6 +207,25 @@ function fmtDate(d: Date): string {
   return d.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
 }
 
+// Compact date range for the week-by-week plan table: "Dec 5–11, 2026"
+// when both ends share a month, "Dec 30 – Jan 5, 2027" across months,
+// full years on both ends when the range spans a year boundary. Same
+// dates as fmtDate, shorter — so the table fits 390px without hiding
+// the Type column behind a horizontal scroll (benchmark: every label
+// legible at 390px, no clipped pills).
+function fmtRange(from: Date, to: Date): string {
+  const m = { month: "short", day: "numeric" } as const;
+  const fromMd = from.toLocaleDateString("en-CA", m);
+  const toMd = to.toLocaleDateString("en-CA", m);
+  if (from.getFullYear() !== to.getFullYear()) {
+    return `${fromMd}, ${from.getFullYear()} – ${toMd}, ${to.getFullYear()}`;
+  }
+  if (from.getMonth() === to.getMonth()) {
+    return `${fromMd}–${to.getDate()}, ${from.getFullYear()}`;
+  }
+  return `${fromMd} – ${toMd}, ${from.getFullYear()}`;
+}
+
 function daysUntil(dateStr: string): number {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
@@ -328,7 +347,11 @@ function SecurityGuide({ facts, sections }: { facts: SecurityFacts | null; secti
       <div className="card p-3 mb-3">
         <h3 className="h5">The domains</h3>
         <p className="small text-muted">{facts.structure}</p>
-        <div className="table-responsive">
+        {/* Desktop table (md+). On phones the same domains render as
+            stacked cards below — the 4-column table runs past 390px on
+            the longer domain names (benchmark: every label legible,
+            no hidden column). */}
+        <div className="table-responsive d-none d-md-block">
           <table className="table table-hover">
             <thead>
               <tr><th>Domain</th><th>Exam weight</th><th>Questions</th><th>Study hours</th></tr>
@@ -344,6 +367,21 @@ function SecurityGuide({ facts, sections }: { facts: SecurityFacts | null; secti
               ))}
             </tbody>
           </table>
+        </div>
+        {/* Mobile stacked cards (<md): same data, nothing hidden. */}
+        <div className="d-md-none d-grid gap-2">
+          {sections.map((s) => (
+            <div key={s.id} className="border rounded p-3">
+              <div className="d-flex justify-content-between align-items-start gap-2">
+                <strong>{s.short} — {s.name}</strong>
+                <span className="badge text-bg-primary flex-shrink-0">{s.weight}</span>
+              </div>
+              <div className="d-flex flex-wrap gap-2 mt-2">
+                <span className="badge badge-soft">{s.questions}</span>
+                <span className="badge badge-soft">{s.hours}</span>
+              </div>
+            </div>
+          ))}
         </div>
         <p className="small text-muted mb-0">{facts.format}</p>
       </div>
@@ -4095,8 +4133,14 @@ export default function Home() {
               )}
               <div className="card p-3">
                 <h3 className="h5">Week-by-week plan — {exam === "cfa" ? examWindow.label : exam === "cpa" ? "your sections in order" : "your domains in weight order"}</h3>
-                <div className="table-responsive">
-                  <table className="table table-hover align-middle">
+                {/* Desktop table (md+). On phones the same weeks render
+                    as stacked cards below — the 5-column table cannot
+                    fit 390px (the year-boundary week alone, "Dec 30,
+                    2026 – Jan 5, 2027", forces the Dates column past
+                    200px), and the benchmark requires every label
+                    legible with no clipped pills and no hidden column. */}
+                <div className="table-responsive d-none d-md-block">
+                  <table className="table table-sm table-hover align-middle">
                     <thead>
                       <tr>
                         <th>Done</th><th>Week</th><th>Dates</th><th>Focus</th><th>Type</th>
@@ -4120,7 +4164,7 @@ export default function Home() {
                             />
                           </td>
                           <td><strong>{r.n}</strong></td>
-                          <td>{fmtDate(r.from)} – {fmtDate(r.to)}</td>
+                          <td>{fmtRange(r.from, r.to)}</td>
                           <td>{r.focus}</td>
                           <td>
                             <span className={`badge ${r.type === "mock" ? "text-bg-primary" : r.type === "review" ? "text-bg-warning" : "text-bg-secondary"}`}>
@@ -4131,6 +4175,36 @@ export default function Home() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+                {/* Mobile stacked cards (<md): same weeks, same
+                    checkbox, same Type badge, nothing hidden. */}
+                <div className="d-md-none d-grid gap-2">
+                  {plan.rows.map((r) => (
+                    <div key={r.n} className={`border rounded p-3 ${state.planWeeksDone[String(r.n)] ? "border-success" : ""}`}>
+                      <div className="d-flex justify-content-between align-items-start gap-2">
+                        <strong>Week {r.n} · {fmtRange(r.from, r.to)}</strong>
+                        <span className={`badge flex-shrink-0 ${r.type === "mock" ? "text-bg-primary" : r.type === "review" ? "text-bg-warning" : "text-bg-secondary"}`}>
+                          {r.type === "mock" ? "Mock" : r.type === "review" ? "Review" : "Study"}
+                        </span>
+                      </div>
+                      <div className="small text-muted mt-1">{r.focus}</div>
+                      <label className="d-flex align-items-center gap-2 small mt-2 mb-0">
+                        <input
+                          type="checkbox"
+                          className="form-check-input"
+                          checked={!!state.planWeeksDone[String(r.n)]}
+                          onChange={() => {
+                            const next = { ...state.planWeeksDone };
+                            if (next[String(r.n)]) delete next[String(r.n)];
+                            else next[String(r.n)] = true;
+                            update({ planWeeksDone: next });
+                          }}
+                          aria-label={`Mark week ${r.n} done`}
+                        />
+                        {state.planWeeksDone[String(r.n)] ? "Done ✓" : "Mark done"}
+                      </label>
+                    </div>
+                  ))}
                 </div>
                 <p className="small text-muted mb-0">
                   Spaced review works: revisiting a topic a week after first learning it, then again a
@@ -4223,7 +4297,11 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              <div className="table-responsive">
+              {/* Desktop table (md+). On phones the same rows render as
+                  stacked cards below — a 6-column table cannot fit
+                  390px, and the benchmark requires every label legible
+                  with no clipped pills and no hidden column. */}
+              <div className="table-responsive d-none d-md-block">
                 <table className="table table-hover table-cfa">
                   <thead>
                     <tr>
@@ -4256,6 +4334,31 @@ export default function Home() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              {/* Mobile stacked cards (<md): same data, same action,
+                  nothing hidden behind a horizontal scroll. */}
+              <div className="d-md-none d-grid gap-2">
+                {filteredTopics.map((t) => (
+                  <div key={t.id} className="border rounded p-3">
+                    <div className="d-flex justify-content-between align-items-start gap-2">
+                      <strong>{t.name}</strong>
+                      <span className="badge text-bg-primary flex-shrink-0">{t.weight}</span>
+                    </div>
+                    <div className="small text-muted">{t.weightNote}</div>
+                    <div className="d-flex flex-wrap gap-2 mt-2">
+                      <span className="badge badge-soft">{t.questions}</span>
+                      <span className="badge badge-soft">{t.hours}</span>
+                      {state.topicsDone[t.id] ? (
+                        <span className="badge text-bg-success">Done ✓ {state.topicsDone[t.id]}</span>
+                      ) : (
+                        <span className="badge badge-soft">Not started</span>
+                      )}
+                    </div>
+                    <button className="btn btn-sm btn-outline-primary mt-2" onClick={() => setActiveTopic(t.id)}>
+                      Open guide →
+                    </button>
+                  </div>
+                ))}
               </div>
               <p className="small text-muted">
                 {cfg.guideFootnote}
@@ -5624,7 +5727,11 @@ export default function Home() {
                 <p className="small text-muted">
                   You do not need a paid course to pass — {cfg.trainingFreeNote}. A course buys structure, a big question bank, and mocks. Pick the one that fits how you study.
                 </p>
-                <div className="table-responsive">
+                {/* Desktop table (md+). On phones the same providers
+                    render as stacked cards below — a 6-column table
+                    cannot fit 390px (benchmark: every label legible,
+                    no hidden column). */}
+                <div className="table-responsive d-none d-md-block">
                   <table className="table table-hover">
                     <thead>
                       <tr><th>Provider</th><th>Best for</th><th>Price (Nov 28, 2026 — confirm at checkout)</th><th>Questions</th><th>Mocks</th><th>Access</th></tr>
@@ -5642,6 +5749,23 @@ export default function Home() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+                {/* Mobile stacked cards (<md): same data, nothing hidden.
+                    Labeled lines, not badges — Bootstrap badges are
+                    white-space: nowrap, and a long value ("Questions:
+                    QBank 2,600+ questions") would force the card past
+                    390px. */}
+                <div className="d-md-none d-grid gap-2">
+                  {cfg.providers.map((p) => (
+                    <div key={p.name} className="border rounded p-3">
+                      <strong>{p.name}</strong>
+                      <div className="small mt-1"><span className="text-muted">Price: </span>{p.price}</div>
+                      <div className="small"><span className="text-muted">Best for: </span>{p.bestFor}</div>
+                      <div className="small"><span className="text-muted">Questions: </span>{p.questions}</div>
+                      <div className="small"><span className="text-muted">Mocks: </span>{p.mocks}</div>
+                      <div className="small"><span className="text-muted">Access: </span>{p.access}</div>
+                    </div>
+                  ))}
                 </div>
                 <p className="small text-muted mb-0">{cfg.providerNote}</p>
               </div>
@@ -5732,7 +5856,11 @@ export default function Home() {
                   <div className="card p-3 mb-3">
                     <h3 className="h5">2027 Level I exam windows</h3>
                     <p className="small text-muted">Level I is offered 4 times a year — February, May, August, November — at Prometric test centres.</p>
-                    <div className="table-responsive">
+                    {/* Desktop table (md+). On phones the same windows
+                        render as stacked cards below — a 6-column table
+                        cannot fit 390px (benchmark: every label legible,
+                        no hidden column). */}
+                    <div className="table-responsive d-none d-md-block">
                       <table className="table table-hover">
                         <thead>
                           <tr><th>Window</th><th>Exam dates</th><th>Registration</th><th>Scheduling</th><th>Reschedule</th><th>Status</th></tr>
@@ -5750,6 +5878,25 @@ export default function Home() {
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                    {/* Mobile stacked cards (<md): same data, same
+                        selected-window highlight, nothing hidden. */}
+                    <div className="d-md-none d-grid gap-2">
+                      {EXAM_WINDOWS.map((w) => (
+                        <div key={w.id} className={`border rounded p-3 ${state.examWindowId === w.id ? "border-primary" : ""}`}>
+                          <div className="d-flex justify-content-between align-items-start gap-2">
+                            <strong>{w.label}</strong>
+                            <span className="d-flex flex-wrap gap-1 justify-content-end">
+                              {state.examWindowId === w.id && (<span className="badge text-bg-primary">Your window</span>)}
+                              <span className="badge text-bg-secondary">{w.status}</span>
+                            </span>
+                          </div>
+                          <div className="small mt-1"><span className="text-muted">Exam dates: </span>{w.dates}</div>
+                          <div className="small"><span className="text-muted">Registration: </span>{w.registration}</div>
+                          <div className="small"><span className="text-muted">Scheduling: </span>{w.scheduling}</div>
+                          <div className="small"><span className="text-muted">Reschedule: </span>{w.reschedule}</div>
+                        </div>
+                      ))}
                     </div>
                     <button
                       className="btn btn-outline-primary btn-sm no-print"
@@ -5868,7 +6015,11 @@ export default function Home() {
                   <div className="card p-3 mb-3">
                     <h3 className="h5">The four sections</h3>
                     <p className="small text-muted">{CPA_FACTS.structure}</p>
-                    <div className="table-responsive">
+                    {/* Desktop table (md+). On phones the same sections
+                        render as stacked cards below — a 5-column table
+                        cannot fit 390px (benchmark: every label legible,
+                        no hidden column). */}
+                    <div className="table-responsive d-none d-md-block">
                       <table className="table table-hover">
                         <thead>
                           <tr><th>Section</th><th>Format</th><th>MCQ + TBS</th><th>Score weight</th><th>Builds on</th></tr>
@@ -5888,6 +6039,21 @@ export default function Home() {
                           })}
                         </tbody>
                       </table>
+                    </div>
+                    {/* Mobile stacked cards (<md): same data, nothing hidden. */}
+                    <div className="d-md-none d-grid gap-2">
+                      {cfg.sections.map((s) => {
+                        const cpa = s as unknown as { mcq: number; tbs: number; mcqWeight: string; buildsOn: string };
+                        return (
+                          <div key={s.id} className="border rounded p-3">
+                            <strong>{s.short} — {s.name}</strong>
+                            <div className="small mt-1"><span className="text-muted">Format: </span>{s.weight}</div>
+                            <div className="small"><span className="text-muted">Questions: </span>{cpa.mcq} MCQ + {cpa.tbs} TBS</div>
+                            <div className="small"><span className="text-muted">Score weight: </span>{cpa.mcqWeight} MCQ/TBS</div>
+                            <div className="small"><span className="text-muted">Builds on: </span>{cpa.buildsOn}</div>
+                          </div>
+                        );
+                      })}
                     </div>
                     <p className="small text-muted mb-0">{CPA_FACTS.format}</p>
                   </div>
@@ -5961,7 +6127,12 @@ export default function Home() {
                 return (
                   <div key={t.id} className="card p-3 mb-3">
                     <h3 className="h5">{t.name} <span className="badge text-bg-primary ms-1">{t.weight}</span></h3>
-                    <div className="table-responsive">
+                    {/* Desktop table (md+). On phones the same formulas
+                        render as stacked cards below — the 3-column
+                        table runs past 390px (expression + note), and
+                        the benchmark requires every label legible with
+                        no hidden column. */}
+                    <div className="table-responsive d-none d-md-block">
                       <table className="table table-sm">
                         <thead><tr><th>{exam === "cfa" ? "Formula" : "Rule"}</th><th>Expression</th><th>Note</th></tr></thead>
                         <tbody>
@@ -5974,6 +6145,17 @@ export default function Home() {
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                    {/* Mobile stacked cards (<md): same formulas, same
+                        notes, nothing hidden. */}
+                    <div className="d-md-none d-grid gap-2">
+                      {formulas.map((f, i) => (
+                        <div key={i} className="border rounded p-3">
+                          <strong>{f.name}</strong>
+                          <div className="mt-1"><span className="formula-chip">{f.formula}</span></div>
+                          <div className="small text-muted mt-1">{f.note}</div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 );

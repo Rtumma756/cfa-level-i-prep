@@ -172,6 +172,9 @@ main.col-lg-9 { padding-bottom: 6rem !important; }
   border: 1px solid var(--cfa-border);
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
+  /* Long unbroken tokens (e.g. a formula with no spaces) must wrap
+     rather than push a mobile card past 390px (Dec 5 benchmark). */
+  overflow-wrap: anywhere;
 }
 
 .remember-box {

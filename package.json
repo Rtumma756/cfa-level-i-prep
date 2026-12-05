@@ -6,11 +6,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "description": "CFA Level I exam guide and preparation app \u2014 journey roadmap, study plan, topic guides, practice questions, timed mock, flashcards, readiness score, exam guide and formula sheet. Client-side only; progress saves in the browser.",
+  "description": "CFA Level I exam guide and preparation app — journey roadmap, study plan, topic guides, practice questions, timed mock, flashcards, readiness score, exam guide and formula sheet. Client-side only; progress saves in the browser.",
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.55.0",
     "typescript": "^5.9.3"
   },
   "name": "cfa-level-i-prep",
