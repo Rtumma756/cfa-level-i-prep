@@ -35,7 +35,13 @@ file covers it too.
    (dashboard, ladder, drills passed, mocks taken) must agree with each
    other. Enforced by `lib/mock-progress.ts` (Dec 4 fix): attempted-ness
    always comes from the attempt count, never from whether the best
-   score is above zero.
+   score is above zero. And by `lib/progress-counts.ts` (Dec 4 UAT
+   residuals): the dashboard counts DISTINCT bank questions per track
+   while the banner counts TOTAL attempts across all five tracks,
+   repeats included — two different quantities, and the total must
+   never read below the distinct sum. A stored state whose counters
+   predate the bank record is healed on load, each counter floored at
+   its provable lower bound (never guessed upward).
 7. **Honest labelling.** The 70% mock target is prep-provider guidance,
    not an official CFA Institute figure. The exam simulation says
    plainly that the real CFA exam is 180 questions while the simulation
@@ -215,6 +221,41 @@ file covers it too.
      branches (new wrong → total rises; same re-missed → total
      holds, multiMiss rises) and the rotation order.
    Phone confirmation still owed (CHECKLIST P-T8).
+3. **Dec 4 UAT residuals: sidebar zeros + banner 20 below the
+   dashboard sum — FIXED Dec 4, 2026** (live UAT 7:46–7:48pm EST,
+   suite 38 → 49):
+   - **Sidebar flashed zeros on first load.** The dashboard had the
+     `loaded` gate but the sidebar did not: its Coverage / Readiness
+     card showed 0% / 0/100 and the guides badge showed 0/N before
+     stored progress arrived. Fix: the sidebar card and the guides
+     badge wait for `loaded` the same way, showing "Loading your
+     progress…". A genuinely fresh guest still sees zeros afterwards
+     (standing rule 9).
+   - **Banner sat exactly 20 below the dashboard sum.** Before a
+     20-question Databricks timed mock the banner said "152 questions
+     answered" while the five dashboard bank counts summed to 172
+     (Databricks 45 + CFA 41 + CPA 42 + CISM 34 + CISSP 10); after
+     the mock both rose by exactly 20 (172 vs 192). Root cause, read
+     from the code: the two numbers count different things — the
+     dashboard counts DISTINCT bank questions per track, the banner
+     counts TOTAL attempts across all five tracks, repeats included —
+     and the write paths keep total attempts >= distinct, so a banner
+     below the sum can only be a stored state whose counters predate
+     the bank record (attemptsAnswered was seeded from
+     practiceAnswered when it arrived, and new answers move both
+     counters together, so a legacy gap never closes on its own).
+     Fix at the data level with `lib/progress-counts.ts`:
+     `reconcileExamCounters` heals stored counters on load, each
+     floored at its provable lower bound (distinct bank count, then
+     attempts at that count — never guessed upward), and the banner
+     label now says what it counts ("answered in total across all
+     five exams — bank, drills, mocks and quizzes, repeats
+     counted"). The exact historical cause of the 20 (which track
+     held the deficit) is not recoverable from the code — the
+     per-track split of the stored 152 was never recorded — but the
+     repair is provable from the stored bank record itself, and the
+     suite pins the UAT sums (152 pre-heal → 172 healed).
+   Phone confirmation still owed (CHECKLIST P-T8, items 6–7).
 
 ## Process rule (user, Dec 3)
 

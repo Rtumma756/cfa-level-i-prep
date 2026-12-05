@@ -43,6 +43,15 @@ the area, and never claim them verified without that test.
   rises as questions are answered, matching the dashboard; (5)
   re-missing the same questions shows "N missed more than once" in
   the notebook while the total counts distinct questions.
+  (FIXED Dec 4, 2026 — residuals: (6) first load must show "Loading
+  your progress…" in the LEFT SIDEBAR too, never 0% coverage / 0/100
+  readiness or a 0/N guides badge before stored progress appears;
+  (7) the banner must read "N questions answered in total across all
+  five exams — bank, drills, mocks and quizzes, repeats counted" and
+  must be at or above the sum of the five dashboard bank counts —
+  on the Dec 4 UAT state it was 152 against a sum of 172, and after
+  this fix a reload must heal it to 172 or higher. Do not mark pass
+  until he confirms both on his phone.)
 
 ## DESKTOP MANUAL (after fixes touching these areas)
 
@@ -65,5 +74,11 @@ the area, and never claim them verified without that test.
   — update QUALITY-BAR.md if it is ever fixed.
 - [ ] **M-8 — First render + live banner (desktop).** Reload with
   stored progress: the dashboard shows "Loading your progress…"
-  first, never a flash of zeros; the found-progress banner count
-  rises as questions are answered in the same session.
+  first, never a flash of zeros; the LEFT SIDEBAR shows the same
+  loading line, never 0% coverage / 0/100 readiness or a 0/N guides
+  badge; the found-progress banner count rises as questions are
+  answered in the same session, reads "answered in total across all
+  five exams — bank, drills, mocks and quizzes, repeats counted",
+  and is at or above the sum of the five dashboard bank counts
+  (Dec 4 UAT state: 152 vs 172 before the fix — a reload must heal
+  it to 172 or higher).

@@ -13,6 +13,7 @@ import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import * as MockProgress from "@/lib/mock-progress";
 import { localDateStr, todayLocal, yesterdayLocal, nextStreak } from "@/lib/dates";
+import { reconcileExamCounters, totalAttemptsAnswered } from "@/lib/progress-counts";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
@@ -695,7 +696,11 @@ export default function Home() {
           const saved = (parsed as Record<string, Partial<ExamState> | undefined>)[id] ?? {};
           const merged = { ...defaultExamState(id), ...saved };
           if (saved.attemptsAnswered === undefined) merged.attemptsAnswered = saved.practiceAnswered ?? 0;
-          return merged;
+          // Counters predate the bank record in old installs: floor
+          // each at its provable lower bound (lib/progress-counts), so
+          // a legacy deficit can no longer leave the banner below the
+          // dashboard sum (Dec 4 UAT residual: 152 vs 172).
+          return reconcileExamCounters(merged);
         };
         const nextRoot: RootState = {
           exam: parsed.exam ?? "cfa",
@@ -717,7 +722,7 @@ export default function Home() {
           const old = JSON.parse(legacy) as Partial<ExamState>;
           const nextRoot: RootState = {
             ...DEFAULT_ROOT,
-            cfa: { ...DEFAULT_ROOT.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 },
+            cfa: reconcileExamCounters({ ...DEFAULT_ROOT.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 }),
           };
           setRoot(nextRoot);
           if (examHasActivity(nextRoot.cfa)) setFoundPriorProgress(true);
@@ -1003,12 +1008,20 @@ export default function Home() {
   const bestExternal = MockProgress.bestMock(state.mockResults, "external");
   const bestAnyMock = MockProgress.bestAnyMock(state.mockResults);
   const mockExamsTaken = MockProgress.mockExamsTaken(state.mockResults);
-  // Found-progress banner counts — derived LIVE from the same `root`
+  // Found-progress banner count — derived LIVE from the same `root`
   // record as the dashboard (Dec 4 UAT fix): the old load-time
   // snapshot froze at e.g. "132 questions answered" while the user
   // kept answering, so the banner disagreed with the dashboard.
+  // What it counts (lib/progress-counts): TOTAL attempts across all
+  // five exams — bank, drills, mixed sets, mocks, quizzes, repeats
+  // included. That is a different quantity from the dashboard's
+  // distinct bank count per track, and by the counter invariant it
+  // must read higher, never lower. A stored state that predates the
+  // counters is healed on load by reconcileExamCounters, so the
+  // banner can no longer sit a fixed 20 below the dashboard sum
+  // (Dec 4 UAT residual: 152 vs 172).
   const priorExamIds: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
-  const priorQuestions = priorExamIds.reduce((n, id) => n + (root[id].attemptsAnswered ?? 0), 0);
+  const priorQuestions = totalAttemptsAnswered(priorExamIds.map((id) => root[id]));
   const priorBestMock = Math.max(0, ...priorExamIds.flatMap((id) => root[id].mockResults.map((m) => m.pct)));
 
   const readiness = Math.round(
@@ -3073,7 +3086,7 @@ export default function Home() {
                 {n.id === "mistakes" && notebookSum.total > 0 && (
                   <span className="badge rounded-pill text-bg-danger ms-auto">{notebookSum.total}</span>
                 )}
-                {n.id === "guides" && (
+                {n.id === "guides" && loaded && (
                   <span className="badge rounded-pill badge-soft ms-auto">
                     {takenDoneCount}/{takenSectionIds.length}
                   </span>
@@ -3081,41 +3094,53 @@ export default function Home() {
               </button>
             ))}
           </nav>
+          {/* First-render gate, same as the dashboard (Dec 4 UAT
+              residual): Coverage / Readiness come from the stored
+              root, so before `loaded` they flashed 0% / 0/100 on
+              first load. Show the loading line until the stored
+              root is in; a genuinely fresh guest still sees zeros
+              afterwards (standing rule 9). */}
           <div className="card mt-3 p-3">
-            <div className="d-flex justify-content-between small">
-              <span>Coverage</span>
-              <strong>{coveragePct}%</strong>
-            </div>
-            <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={coveragePct} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-bar" style={{ width: `${coveragePct}%` }} />
-            </div>
-            <div className="d-flex justify-content-between small mt-2">
-              <span>Readiness</span>
-              <strong>{readiness}/100</strong>
-            </div>
-            <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-bar bg-success" style={{ width: `${readiness}%` }} />
-            </div>
-            <div className="small text-muted mt-2">
-              {exam === "cfa"
-                ? `${examWindow.label}: ${daysToExam === null ? "—" : daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
-                : exam === "cpa"
-                  ? creditDaysLeft
-                    ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
-                    : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`
-                  : "Year-round scheduling — book when your readiness is 80+."}
-            </div>
-            {state.streakCount > 0 && (
-              <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
-            )}
-            <button
-              className={`btn btn-sm w-100 mt-2 no-print ${resetArmed ? "btn-danger" : "btn-outline-secondary"}`}
-              onClick={handleStartFresh}
-            >
-              {resetArmed ? "Click again to confirm reset" : "Start fresh — reset progress"}
-            </button>
-            {resetArmed && (
-              <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams. Confirm within 30 seconds — after that, tap Start fresh again.</p>
+            {!loaded ? (
+              <p className="small text-muted mb-0">Loading your progress…</p>
+            ) : (
+              <>
+                <div className="d-flex justify-content-between small">
+                  <span>Coverage</span>
+                  <strong>{coveragePct}%</strong>
+                </div>
+                <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={coveragePct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="progress-bar" style={{ width: `${coveragePct}%` }} />
+                </div>
+                <div className="d-flex justify-content-between small mt-2">
+                  <span>Readiness</span>
+                  <strong>{readiness}/100</strong>
+                </div>
+                <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="progress-bar bg-success" style={{ width: `${readiness}%` }} />
+                </div>
+                <div className="small text-muted mt-2">
+                  {exam === "cfa"
+                    ? `${examWindow.label}: ${daysToExam === null ? "—" : daysToExam >= 0 ? `${daysToExam} days to go` : "exam window has passed"}`
+                    : exam === "cpa"
+                      ? creditDaysLeft
+                        ? `Credit clock: ${creditDaysLeft.days} days left (until ${creditDaysLeft.end})`
+                        : `No section passed yet — the ${creditMonths}-month clock starts at your first pass`
+                      : "Year-round scheduling — book when your readiness is 80+."}
+                </div>
+                {state.streakCount > 0 && (
+                  <div className="small mt-1">🔥 {state.streakCount}-day streak — keep it alive with 5 minutes today.</div>
+                )}
+                <button
+                  className={`btn btn-sm w-100 mt-2 no-print ${resetArmed ? "btn-danger" : "btn-outline-secondary"}`}
+                  onClick={handleStartFresh}
+                >
+                  {resetArmed ? "Click again to confirm reset" : "Start fresh — reset progress"}
+                </button>
+                {resetArmed && (
+                  <p className="small text-danger mt-1 mb-0">This clears your sections, hours, practice, mocks, bites and flashcards for all five exams. Confirm within 30 seconds — after that, tap Start fresh again.</p>
+                )}
+              </>
             )}
           </div>
         </aside>
@@ -3127,7 +3152,7 @@ export default function Home() {
               <strong>Progress from a previous session was found in this browser</strong>
               <p className="mb-2 mt-1">
                 {priorQuestions > 0
-                  ? `${priorQuestions} question${priorQuestions === 1 ? "" : "s"} answered`
+                  ? `${priorQuestions} question${priorQuestions === 1 ? "" : "s"} answered in total across all five exams — bank, drills, mocks and quizzes, repeats counted`
                   : "No questions answered yet"}
                 {priorBestMock > 0 ? `, best mock ${priorBestMock}%` : ", no mock taken yet"}.
                 This browser has no sign-in — progress is saved here only, as Guest. Continue with it, or start fresh?

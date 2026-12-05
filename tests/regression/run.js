@@ -274,15 +274,108 @@ async function main() {
     "no false zeros on a slow first load"
   );
   // Found-progress banner: counts derived live from the same root
-  // record as the dashboard, not a load-time snapshot.
+  // record as the dashboard, not a load-time snapshot; the total is
+  // the shared totalAttemptsAnswered derivation (lib/progress-counts).
   check(
     "banner: found-progress counts derive live from root, not a snapshot",
     page.includes("const [foundPriorProgress, setFoundPriorProgress] = useState(false)") &&
       page.includes("priorQuestions") &&
       page.includes("priorBestMock") &&
       !page.includes("priorProgress") &&
-      page.includes("root[id].attemptsAnswered"),
+      page.includes("totalAttemptsAnswered(priorExamIds.map((id) => root[id]))"),
     "banner and dashboard read the same record"
+  );
+  // Dec 4 UAT residuals: the sidebar flashed zeros on first load
+  // (its Coverage / Readiness card and the guides "0/N" badge were
+  // not behind the loaded gate), and the banner sat a fixed 20 below
+  // the dashboard sum on a stored state whose counters predate the
+  // bank record. The sidebar numbers are gated the same way as the
+  // dashboard; the counters are healed on load against the bank
+  // record (lib/progress-counts), and the banner label says what it
+  // counts — total attempts, repeats included.
+  const sidebar = page.split("{/* Sidebar */}")[1].split("{/* Main */}")[0];
+  check(
+    "first render: sidebar numbers gated on loaded, no false zeros",
+    sidebar.includes("{!loaded ? (") &&
+      sidebar.includes("Loading your progress…") &&
+      sidebar.includes('{n.id === "guides" && loaded && ('),
+    "Coverage/Readiness card + guides badge wait for stored progress"
+  );
+  // What each number counts (lib/progress-counts): the dashboard's
+  // per-track count is DISTINCT bank questions
+  // (Object.keys(practice).length); the banner is TOTAL attempts
+  // across all five tracks, repeats included. The write paths keep
+  // attemptsAnswered >= distinct per track, so a banner below the
+  // dashboard sum can only be a stored state whose counters predate
+  // the bank record — healed on load by reconcileExamCounters,
+  // which floors each counter at its provable lower bound and never
+  // guesses upward. Fixture is the Dec 4 UAT case: distinct 172
+  // (Databricks 45 + CFA 41 + CPA 42 + CISM 34 + CISSP 10) against
+  // a stored attempts total of 152. The stored 152's per-track
+  // split was not recorded, so the fixture puts the 20 on one track
+  // arbitrarily — any single-track 20 deficit heals the same way.
+  const pc = loadTsModule("lib/progress-counts.ts");
+  const mkCounters = (distinct, practiceAnswered, attemptsAnswered) => ({
+    practice: Object.fromEntries(Array.from({ length: distinct }, (_, i) => [String(i + 1), true])),
+    practiceAnswered,
+    attemptsAnswered,
+  });
+  const uatDistinct = [45, 41, 42, 34, 10]; // dashboard sum 172
+  const uatAttempts = [25, 41, 42, 34, 10]; // stored attempts sum 152
+  const uatHealed = uatDistinct.map((d, i) => pc.reconcileExamCounters(mkCounters(d, d, uatAttempts[i])));
+  check(
+    "counters: Dec 4 UAT case heals the 20-gap (banner 152 → 172)",
+    pc.totalAttemptsAnswered(uatDistinct.map((d, i) => mkCounters(d, d, uatAttempts[i]))) === 152 &&
+      uatHealed.every((s, i) => s.attemptsAnswered === uatDistinct[i]) &&
+      pc.totalAttemptsAnswered(uatHealed) === 172,
+    "floor at the distinct count; stored 152 is the pre-heal total"
+  );
+  check(
+    "counters: healthy state is untouched (same values, no inflation)",
+    (() => {
+      const s = mkCounters(10, 10, 30);
+      const h = pc.reconcileExamCounters(s);
+      return h === s && h.practiceAnswered === 10 && h.attemptsAnswered === 30;
+    })(),
+    "reconcile returns the input when nothing disagrees"
+  );
+  check(
+    "counters: practiceAnswered below the distinct count floors up",
+    pc.reconcileExamCounters(mkCounters(10, 4, 4)).practiceAnswered === 10 &&
+      pc.reconcileExamCounters(mkCounters(10, 4, 4)).attemptsAnswered === 10,
+    "legacy practiceAnswered lagging the bank record"
+  );
+  check(
+    "counters: attempts below distinct floors at distinct, never above",
+    pc.reconcileExamCounters(mkCounters(10, 10, 5)).attemptsAnswered === 10,
+    "the hard lower bound — every distinct question took an attempt"
+  );
+  check(
+    "counters: fresh guest stays zeroed (standing rule 9)",
+    (() => {
+      const h = pc.reconcileExamCounters(mkCounters(0, 0, 0));
+      return h.practiceAnswered === 0 && h.attemptsAnswered === 0;
+    })(),
+    "healing never invents progress for a new guest"
+  );
+  check(
+    "counters: banner total is the sum of per-track attempts",
+    pc.totalAttemptsAnswered([mkCounters(5, 5, 7), mkCounters(3, 3, 3)]) === 10,
+    "repeats counted in the total"
+  );
+  // Wiring: the page heals on load and the banner label says what it counts.
+  check(
+    "counters: load effect reconciles stored counters (merge + legacy)",
+    page.includes('from "@/lib/progress-counts"') &&
+      page.includes("reconcileExamCounters(merged)") &&
+      page.includes("reconcileExamCounters({ ...DEFAULT_ROOT.cfa,"),
+    "both load paths heal"
+  );
+  check(
+    "banner: label states it counts total attempts, repeats included",
+    page.includes("answered in total across all five exams") &&
+      page.includes("repeats counted"),
+    "banner and dashboard stop looking contradictory"
   );
 
   // --- Mistake notebook re-miss behaviour (Dec 4 UAT observation 5).
@@ -393,6 +486,15 @@ async function main() {
       // HTML must carry the gate — never false zeros, never the
       // dashboard copy before the client has loaded.
       check("live first render shows the loading card, not false zeros", body.includes("Loading your progress"), "SSR HTML carries the gate");
+      // Sidebar gate (Dec 4 UAT residual): the sidebar's Coverage /
+      // Readiness card renders the same loading line before the
+      // client has loaded, so SSR HTML carries it twice — dashboard
+      // card + sidebar card — never a 0% / 0-100 flash.
+      check(
+        "live first render gates the sidebar too, not just the dashboard",
+        (body.match(/Loading your progress/g) || []).length >= 2,
+        "dashboard + sidebar loading lines in SSR HTML"
+      );
       // Dashboard copy renders after client load, so it is asserted in
       // the served page bundle instead of in SSR HTML.
       const chunkUrls = [...new Set([...body.matchAll(/\/_next\/static\/[^"'\s]+\.js/g)].map((m) => m[0]))];
@@ -408,6 +510,7 @@ async function main() {
       check("live dashboard renders concept mastery", bundle.includes("Concept mastery"), "served page bundle");
       check("live dashboard directs next session", bundle.includes("Next session"), "served page bundle");
       check("live countdown renders study days", /study days to the exam/.test(bundle), "served page bundle");
+      check("live banner label states total attempts, repeats counted", bundle.includes("repeats counted"), "served page bundle");
     } catch (e) {
       check("live smoke check reachable", false, String(e && e.message ? e.message : e));
     }
