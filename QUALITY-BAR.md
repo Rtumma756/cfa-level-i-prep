@@ -48,6 +48,12 @@ file covers it too.
 9. **Guest starts fresh.** Progress lives in browser localStorage with
    no identity, so a new guest sees zeroed progress — never another
    session's leftover mocks, readiness, or mastery.
+10. **Dates are local, never UTC.** Every date the app records (mock
+    dates, streak days, guide/topic completion dates, bite dates,
+    first-pass date) is the user's local calendar date, via
+    `lib/dates.ts`. `toISOString()` is UTC and must never be used to
+    record a date: after 7pm EST it stamps tomorrow. The display side
+    was already local (fmtDate, local-midnight day starts).
 
 ## Proven good — question banks (never drop)
 
@@ -174,6 +180,41 @@ file covers it too.
    checks. Fixed at the data level with `lib/mock-progress.ts` as
    the one shared derivation; see proven-good learning-engine item 7.
    Phone confirmation still owed (CHECKLIST P-T7).
+2. **Dec 4 UAT side-observations — FIXED Dec 4, 2026** (live UAT
+   7:27–7:31pm EST, all four fixed at the data/render level, suite
+   24 → 37):
+   - **First render showed false zeros.** The dashboard's numbers
+     come from localStorage, read after mount — before `loaded` the
+     SSR/default state is all zeros, and on a slow first load that
+     flash sat on screen looking like lost progress. Fix: the
+     dashboard renders a "Loading your progress…" card until
+     `loaded`; stored progress then appears. A genuinely fresh guest
+     still sees zeros afterwards (standing rule 9).
+   - **Dates recorded in UTC.** A mock taken Fri Dec 4 at 7:29pm EST
+     showed in mock history as 2026-12-05. All 12 recording sites
+     (`toISOString().slice(0, 10)`) now go through `lib/dates.ts`
+     (local calendar date). The study plan's "Dec 5, 2026 review"
+     was NOT this bug: the plan starts tomorrow by design and its
+     day starts are local midnights, so a Dec 5 review day after a
+     Dec 4 mock is correct.
+   - **Streak reset 2 → 1 on an evening mock.** Same UTC cause:
+     Dec 4 evening stamped as Dec 5, so Dec 3's streak day was no
+     longer "yesterday". Fixed with the local dates — the same
+     history now extends the streak to 3. Streak logic lives in
+     `lib/dates.ts` (`nextStreak`) and is pinned by the suite.
+   - **"132 questions answered" banner went stale.** It was a
+     load-time snapshot while the dashboard reads live state. The
+     banner is now a flag only; its counts derive live from the
+     same `root` record as the dashboard.
+   - **Mistake notebook "stayed at 20" — NOT a bug, no change.**
+     The notebook counts DISTINCT questions answered wrong; the
+     Dec 4 mock re-tested the oldest wrong questions (rotation:
+     unseen, then wrong, then least-recently-seen), so the total
+     correctly stayed 20 while "missed more than once" rose to 20
+     — the header already shows that line. The suite pins both
+     branches (new wrong → total rises; same re-missed → total
+     holds, multiMiss rises) and the rotation order.
+   Phone confirmation still owed (CHECKLIST P-T8).
 
 ## Process rule (user, Dec 3)
 

@@ -12,6 +12,7 @@ import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADA
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import * as MockProgress from "@/lib/mock-progress";
+import { localDateStr, todayLocal, yesterdayLocal, nextStreak } from "@/lib/dates";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
@@ -401,12 +402,14 @@ export default function Home() {
   // inert — the confirm never returned true, so nothing was ever cleared.
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
-  // Progress from a previous session found in this browser on load:
-  // { questions answered across all exams, best mock % }. Shown as a
-  // first-visit choice (Continue / Start fresh) — never silently wiped,
-  // never silently adopted. Null when storage was empty or the user
-  // has already chosen.
-  const [priorProgress, setPriorProgress] = useState<{ questions: number; bestMock: number } | null>(null);
+  // Progress from a previous session was found in this browser on
+  // load: shown as a first-visit choice (Continue / Start fresh) —
+  // never silently wiped, never silently adopted. A flag only: the
+  // counts in the banner are derived LIVE from the same `root` record
+  // as the dashboard (Dec 4 UAT fix — the load-time snapshot froze at
+  // e.g. "132 questions answered" while the user kept answering).
+  // False when storage was empty or the user has already chosen.
+  const [foundPriorProgress, setFoundPriorProgress] = useState(false);
 
   const exam = root.exam;
   const cfg = EXAMS[exam];
@@ -707,11 +710,7 @@ export default function Home() {
         // instead of silently adopting it. Nothing is wiped here — the
         // banner's "Start fresh" asks for confirmation first.
         const ids: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
-        if (ids.some((id) => examHasActivity(nextRoot[id]))) {
-          const questions = ids.reduce((n, id) => n + (nextRoot[id].attemptsAnswered ?? 0), 0);
-          const bestMock = Math.max(0, ...ids.flatMap((id) => nextRoot[id].mockResults.map((m) => m.pct)));
-          setPriorProgress({ questions, bestMock });
-        }
+        if (ids.some((id) => examHasActivity(nextRoot[id]))) setFoundPriorProgress(true);
       } else {
         const legacy = localStorage.getItem(LEGACY_KEY);
         if (legacy) {
@@ -721,12 +720,7 @@ export default function Home() {
             cfa: { ...DEFAULT_ROOT.cfa, ...old, attemptsAnswered: old.attemptsAnswered ?? old.practiceAnswered ?? 0 },
           };
           setRoot(nextRoot);
-          if (examHasActivity(nextRoot.cfa)) {
-            setPriorProgress({
-              questions: nextRoot.cfa.attemptsAnswered ?? 0,
-              bestMock: Math.max(0, ...nextRoot.cfa.mockResults.map((m) => m.pct)),
-            });
-          }
+          if (examHasActivity(nextRoot.cfa)) setFoundPriorProgress(true);
         }
       }
       const t = localStorage.getItem("cfa-theme");
@@ -776,12 +770,11 @@ export default function Home() {
     setRoot((r) => {
       const cur = r[r.exam];
       const next = { ...cur, ...patch };
-      const today = new Date().toISOString().slice(0, 10);
-      if (next.streakLast !== today) {
-        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-        next.streakLast = today;
-        next.streakCount = cur.streakLast === yesterday ? cur.streakCount + 1 : 1;
-      }
+      // Streak days are LOCAL calendar days (lib/dates): an evening
+      // session must count as today, not as tomorrow in UTC.
+      const s = nextStreak(cur.streakLast, cur.streakCount, todayLocal(), yesterdayLocal());
+      next.streakLast = s.streakLast;
+      next.streakCount = s.streakCount;
       return { ...r, [r.exam]: next };
     });
   }
@@ -818,7 +811,7 @@ export default function Home() {
       resetTimerRef.current = null;
     }
     setResetArmed(false);
-    setPriorProgress(null);
+    setFoundPriorProgress(false);
     setRoot((r) => ({
       exam: r.exam,
       cfa: defaultExamState("cfa"),
@@ -909,7 +902,7 @@ export default function Home() {
       return;
     }
     const provider = extProvider || extProviderOptions[0] || "Other";
-    const date = extDate || new Date().toISOString().slice(0, 10);
+    const date = extDate || todayLocal();
     const result: MockResult = { date, score: pct, total: 100, pct, kind: "external", provider };
     update({ mockResults: [...state.mockResults, result] });
     setExtScore("");
@@ -1010,6 +1003,13 @@ export default function Home() {
   const bestExternal = MockProgress.bestMock(state.mockResults, "external");
   const bestAnyMock = MockProgress.bestAnyMock(state.mockResults);
   const mockExamsTaken = MockProgress.mockExamsTaken(state.mockResults);
+  // Found-progress banner counts — derived LIVE from the same `root`
+  // record as the dashboard (Dec 4 UAT fix): the old load-time
+  // snapshot froze at e.g. "132 questions answered" while the user
+  // kept answering, so the banner disagreed with the dashboard.
+  const priorExamIds: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
+  const priorQuestions = priorExamIds.reduce((n, id) => n + (root[id].attemptsAnswered ?? 0), 0);
+  const priorBestMock = Math.max(0, ...priorExamIds.flatMap((id) => root[id].mockResults.map((m) => m.pct)));
 
   const readiness = Math.round(
     coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
@@ -1422,7 +1422,7 @@ export default function Home() {
     const start = new Date(state.firstPassDate + "T00:00:00");
     const end = new Date(start);
     end.setMonth(end.getMonth() + creditMonths);
-    return { days: daysUntil(end.toISOString().slice(0, 10)), end: fmtDate(end), months: creditMonths };
+    return { days: daysUntil(localDateStr(end)), end: fmtDate(end), months: creditMonths };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exam, state.firstPassDate, creditMonths]);
 
@@ -1509,7 +1509,7 @@ export default function Home() {
     mockSubmittedRef.current = true;
     const { score, attempted, entries } = scoreSet(mockQs, mockAnswers, "mock");
     const pct = Math.round((score / mockQs.length) * 100);
-    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mockQs.length, pct, kind: "timed" };
+    const result: MockResult = { date: todayLocal(), score, total: mockQs.length, pct, kind: "timed" };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries), ...bankOutcomePatch(entries, mockAnswers) });
     setMockDone(result);
     setMockReview(true);
@@ -1808,7 +1808,7 @@ export default function Home() {
     mixedSubmittedRef.current = true;
     const { score, attempted, entries } = scoreSet(mixedQs, mixedAnswers, "mixed");
     const pct = Math.round((score / mixedQs.length) * 100);
-    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total: mixedQs.length, pct, kind: "mixed" };
+    const result: MockResult = { date: todayLocal(), score, total: mixedQs.length, pct, kind: "mixed" };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries), ...bankOutcomePatch(entries, mixedAnswers) });
     setMixedDone(result);
     toast(pct >= MOCK_BENCHMARK ? `Mixed set: ${score}/${mixedQs.length} (${pct}%) — at or above the ${cfg.benchmarkName}. The timed mock is unlocked.` : `Mixed set: ${score}/${mixedQs.length} (${pct}%). Review the wrong answers, then try again.`);
@@ -1895,7 +1895,7 @@ export default function Home() {
       total = presentedQs.length;
     }
     const pct = Math.round((score / total) * 100);
-    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full" };
+    const result: MockResult = { date: todayLocal(), score, total, pct, kind: "full" };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries), ...bankOutcomePatch(fullScore.entries, fullAnswers) });
     setFullDone(result);
     setFullReview(true);
@@ -2043,7 +2043,7 @@ export default function Home() {
       });
     }
     const pct = Math.round((score / total) * 100);
-    const result: MockResult = { date: new Date().toISOString().slice(0, 10), score, total, pct, kind: "full", simulation: true };
+    const result: MockResult = { date: todayLocal(), score, total, pct, kind: "full", simulation: true };
     // Weakest topics from this simulation alone. A blank counts as a
     // miss — on exam day a blank is a miss.
     const outcomes: SimulationTopicOutcome[] = presentedQs.map((q) => ({
@@ -2358,7 +2358,7 @@ export default function Home() {
     const days = BITE_REVIEW_DAYS[Math.min(reviews - 1, BITE_REVIEW_DAYS.length - 1)];
     const nextDue = Date.now() + days * 86400000;
     update({
-      bitesDone: { ...state.bitesDone, [biteId]: { date: new Date().toISOString().slice(0, 10), reviews, nextDue } },
+      bitesDone: { ...state.bitesDone, [biteId]: { date: todayLocal(), reviews, nextDue } },
     });
     setBiteFlipped(false);
     toast(`Bite complete — review it again in ${days} day${days === 1 ? "" : "s"}. Spaced review is what makes it stick.`);
@@ -2427,7 +2427,7 @@ export default function Home() {
       update({ topicsDone: next });
       toast("Marked as not done.");
     } else {
-      update({ topicsDone: { ...state.topicsDone, [tid]: new Date().toISOString().slice(0, 10) } });
+      update({ topicsDone: { ...state.topicsDone, [tid]: todayLocal() } });
       toast("Complete — nice work. One step closer to exam day.");
     }
   }
@@ -2440,9 +2440,9 @@ export default function Home() {
       toast("Section pass removed.");
       return;
     }
-    const next = { ...state.sectionsPassed, [sid]: new Date().toISOString().slice(0, 10) };
+    const next = { ...state.sectionsPassed, [sid]: todayLocal() };
     const patch: Partial<ExamState> = { sectionsPassed: next };
-    if (!state.firstPassDate) patch.firstPassDate = new Date().toISOString().slice(0, 10);
+    if (!state.firstPassDate) patch.firstPassDate = todayLocal();
     update(patch);
     const remaining = Object.keys(next).length;
     toast(
@@ -3122,18 +3122,18 @@ export default function Home() {
 
         {/* Main */}
         <main className="col-lg-9 col-xl-10 p-3 p-md-4 order-1 order-lg-2">
-          {priorProgress && (
+          {foundPriorProgress && (
             <div className="alert alert-warning" role="status">
               <strong>Progress from a previous session was found in this browser</strong>
               <p className="mb-2 mt-1">
-                {priorProgress.questions > 0
-                  ? `${priorProgress.questions} question${priorProgress.questions === 1 ? "" : "s"} answered`
+                {priorQuestions > 0
+                  ? `${priorQuestions} question${priorQuestions === 1 ? "" : "s"} answered`
                   : "No questions answered yet"}
-                {priorProgress.bestMock > 0 ? `, best mock ${priorProgress.bestMock}%` : ", no mock taken yet"}.
+                {priorBestMock > 0 ? `, best mock ${priorBestMock}%` : ", no mock taken yet"}.
                 This browser has no sign-in — progress is saved here only, as Guest. Continue with it, or start fresh?
               </p>
               <div className="d-flex flex-wrap gap-2">
-                <button className="btn btn-primary btn-sm" onClick={() => setPriorProgress(null)}>
+                <button className="btn btn-primary btn-sm" onClick={() => setFoundPriorProgress(false)}>
                   Continue with this progress
                 </button>
                 <button className={`btn btn-sm ${resetArmed ? "btn-danger" : "btn-outline-danger"}`} onClick={handleStartFresh}>
@@ -3206,7 +3206,20 @@ export default function Home() {
           </div>
 
           {/* ============ DASHBOARD ============ */}
-          {view === "dashboard" && (
+          {/* First render never shows false zeros: the dashboard's
+              numbers come from localStorage, which the client reads
+              after mount — before `loaded` the SSR/default state is
+              all zeros, and on a slow first load that flash sat on
+              screen looking like lost progress (Dec 4 UAT). Show a
+              loading card until the stored root is in; a genuinely
+              fresh guest still sees zeros afterwards, which is correct
+              (standing rule 9). */}
+          {view === "dashboard" && !loaded && (
+            <div className="card p-4" role="status">
+              <p className="mb-0">Loading your progress…</p>
+            </div>
+          )}
+          {view === "dashboard" && loaded && (
             <div>
               <div className="row g-3 mb-3">
                 <div className="col-md-5">

@@ -33,6 +33,16 @@ the area, and never claim them verified without that test.
   confirms on his phone: take a Databricks mock — any score, 0%
   included — and the dashboard count and the matching ladder rung
   must agree, never "Not attempted" after taking one.)
+- [ ] **P-T8 — Local dates, first render, live banner, streak (Dec 4
+  UAT fixes).** On his phone (America/Toronto): (1) take a mock in
+  the evening (after 7pm) — mock history must show TODAY's date,
+  never tomorrow's; (2) the streak must survive an evening mock (a
+  2-day streak becomes 3, not 1); (3) first load shows "Loading your
+  progress…" briefly, never a flash of zeros before stored progress
+  appears; (4) the "Progress from a previous session" banner count
+  rises as questions are answered, matching the dashboard; (5)
+  re-missing the same questions shows "N missed more than once" in
+  the notebook while the total counts distinct questions.
 
 ## DESKTOP MANUAL (after fixes touching these areas)
 
@@ -53,3 +63,7 @@ the area, and never claim them verified without that test.
   (no hydration mismatch).
 - [ ] **M-7 — Page title.** Still omits Databricks (known open item)
   — update QUALITY-BAR.md if it is ever fixed.
+- [ ] **M-8 — First render + live banner (desktop).** Reload with
+  stored progress: the dashboard shows "Loading your progress…"
+  first, never a flash of zeros; the found-progress banner count
+  rises as questions are answered in the same session.

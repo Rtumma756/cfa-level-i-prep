@@ -15,6 +15,11 @@ const ROOT = path.join(__dirname, "..", "..");
 const LIVE_URL = "https://cfa-level-i-prep.vercel.app";
 const results = [];
 
+// Dates are pinned to the user's timezone: the Dec 4 UAT ran in
+// America/Toronto, and the date bugs only show up after 7pm EST
+// (UTC is already tomorrow). Set before any Date is constructed.
+process.env.TZ = "America/Toronto";
+
 function check(name, ok, detail) {
   results.push({ name, ok: !!ok, detail: detail || "" });
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
@@ -206,6 +211,150 @@ async function main() {
       genieLib.includes("mockCounts.") &&
       genieLib.includes("mockExamsTaken > 0"),
     "attempted-ness comes from counts, not scores"
+  );
+
+  // --- Dec 4 UAT side-observations: local dates (lib/dates.ts),
+  // first-render gate, live banner counts, notebook re-miss.
+  const dates = loadTsModule("lib/dates.ts");
+  const eveningDec4 = new Date(2026, 11, 4, 19, 29, 0); // Dec 4, 7:29pm local — the UAT mock
+  const morningDec4 = new Date(2026, 11, 4, 9, 0, 0);
+  check(
+    "dates: evening mock records the LOCAL date (Dec 4 7:29pm EST → 2026-12-04)",
+    dates.localDateStr(eveningDec4) === "2026-12-04" &&
+      dates.todayLocal(eveningDec4.getTime()) === "2026-12-04" &&
+      dates.yesterdayLocal(eveningDec4.getTime()) === "2026-12-03",
+    "toISOString would give 2026-12-05 after 7pm EST"
+  );
+  check(
+    "dates: the old UTC code is what produced 2026-12-05 for that mock",
+    eveningDec4.toISOString().slice(0, 10) === "2026-12-05",
+    "proves the test timezone actually discriminates"
+  );
+  check(
+    "dates: morning mock records the same local date",
+    dates.localDateStr(morningDec4) === "2026-12-04" &&
+      dates.todayLocal(morningDec4.getTime()) === "2026-12-04",
+    "no shift before 7pm EST either"
+  );
+  check(
+    "dates: streak extends on the next LOCAL day, resets after a gap, holds same-day",
+    JSON.stringify(dates.nextStreak("2026-12-03", 2, "2026-12-04", "2026-12-03")) ===
+      JSON.stringify({ streakLast: "2026-12-04", streakCount: 3 }) &&
+      JSON.stringify(dates.nextStreak("2026-12-02", 2, "2026-12-04", "2026-12-03")) ===
+        JSON.stringify({ streakLast: "2026-12-04", streakCount: 1 }) &&
+      JSON.stringify(dates.nextStreak("2026-12-04", 2, "2026-12-04", "2026-12-03")) ===
+        JSON.stringify({ streakLast: "2026-12-04", streakCount: 2 }),
+    "Dec 4 evening mock after a Dec 3 streak day → 3, not a reset to 1"
+  );
+  check(
+    "dates: the Dec 4 UAT streak case — UTC day-boundary would have reset it",
+    // Same history, different boundary: with the old UTC recording
+    // the Dec 4 7:29pm mock stamped today=2026-12-05,
+    // yesterday=2026-12-04, streakLast=2026-12-03 → reset to 1.
+    dates.nextStreak("2026-12-03", 2, "2026-12-05", "2026-12-04").streakCount === 1 &&
+      dates.nextStreak("2026-12-03", 2, "2026-12-04", "2026-12-03").streakCount === 3,
+    "UTC resets, local extends"
+  );
+  // Wiring: every recorded date in the page goes through lib/dates.
+  check(
+    "dates: no UTC date recording left in app/page.tsx",
+    !page.includes("toISOString().slice(0, 10)") &&
+      page.includes('from "@/lib/dates"') &&
+      page.includes("todayLocal()") &&
+      page.includes("nextStreak(cur.streakLast, cur.streakCount, todayLocal(), yesterdayLocal())"),
+    "all 12 recording sites converted"
+  );
+  // First render: the dashboard must not show progress numbers before
+  // the client has loaded stored progress.
+  check(
+    "first render: dashboard gated on loaded, shows a loading card first",
+    page.includes('{view === "dashboard" && !loaded && (') &&
+      page.includes("Loading your progress…") &&
+      page.includes('{view === "dashboard" && loaded && ('),
+    "no false zeros on a slow first load"
+  );
+  // Found-progress banner: counts derived live from the same root
+  // record as the dashboard, not a load-time snapshot.
+  check(
+    "banner: found-progress counts derive live from root, not a snapshot",
+    page.includes("const [foundPriorProgress, setFoundPriorProgress] = useState(false)") &&
+      page.includes("priorQuestions") &&
+      page.includes("priorBestMock") &&
+      !page.includes("priorProgress") &&
+      page.includes("root[id].attemptsAnswered"),
+    "banner and dashboard read the same record"
+  );
+
+  // --- Mistake notebook re-miss behaviour (Dec 4 UAT observation 5).
+  // The notebook counts DISTINCT questions answered wrong; re-missing
+  // the same questions raises missCount / "missed more than once",
+  // not the total. Rotation draws unseen first, then wrong, then
+  // least-recently-seen — so a fresh mock draws new questions, and
+  // only an exhausted bank re-tests the oldest wrong ones first.
+  const nb = loadTsModule("lib/notebook.ts");
+  const st = loadTsModule("lib/states.ts");
+  const mkQ = (id) => ({ id, topic: "t1", topicName: "Topic 1", question: "q" + id, options: ["a", "b"], answer: 0, explanation: "e", type: "mcq" });
+  const bank90 = Array.from({ length: 90 }, (_, i) => mkQ(i + 1));
+  const wrong20 = bank90.slice(0, 20); // the Dec 1 0/20 mock
+  const practiceAfterDec1 = {};
+  const missAfterDec1 = {};
+  const seenAfterDec1 = {};
+  for (const q of wrong20) {
+    practiceAfterDec1[String(q.id)] = false;
+    missAfterDec1[String(q.id)] = 1;
+    seenAfterDec1[String(q.id)] = { last: Date.parse("2026-12-01T20:00:00-05:00"), wrong: true };
+  }
+  const sumDec1 = nb.notebookSummary(
+    nb.buildNotebook(bank90, practiceAfterDec1, {}, {}, missAfterDec1, seenAfterDec1)
+  );
+  check(
+    "notebook: Dec 1 0/20 mock → 20 distinct mistakes, none missed twice",
+    sumDec1.total === 20 && sumDec1.multiMiss === 0,
+    "fixture sanity"
+  );
+  // A mock of 20 NEW questions, all wrong:
+  const new20 = bank90.slice(20, 40);
+  const entriesNew = new20.map((q) => ({ id: q.id, attempted: true, wrong: true }));
+  const missAfterNew = nb.bumpMissCounts(missAfterDec1, entriesNew);
+  const practiceAfterNew = { ...practiceAfterDec1 };
+  for (const q of new20) practiceAfterNew[String(q.id)] = false;
+  const seenAfterNew = st.recordSeenMixed(seenAfterDec1, entriesNew);
+  const sumAfterNew = nb.notebookSummary(
+    nb.buildNotebook(bank90, practiceAfterNew, {}, {}, missAfterNew, seenAfterNew)
+  );
+  check(
+    "notebook: 20 NEW wrong answers raise the total 20 → 40",
+    sumAfterNew.total === 40,
+    "distinct questions, not attempts"
+  );
+  // The SAME 20 questions missed again:
+  const entriesSame = wrong20.map((q) => ({ id: q.id, attempted: true, wrong: true }));
+  const missAfterSame = nb.bumpMissCounts(missAfterDec1, entriesSame);
+  const sumAfterSame = nb.notebookSummary(
+    nb.buildNotebook(bank90, practiceAfterDec1, {}, {}, missAfterSame, seenAfterDec1)
+  );
+  check(
+    "notebook: re-missing the SAME 20 keeps the total at 20, multiMiss 0 → 20",
+    sumAfterSame.total === 20 && sumAfterSame.multiMiss === 20,
+    "the Dec 4 UAT case: total is questions, multiMiss is re-misses"
+  );
+  // Rotation: with unseen questions left, the next mock draws unseen,
+  // not the old wrong ones; once the bank is exhausted it re-tests the
+  // oldest wrong first.
+  const drawWithUnseen = st.pickFresh(bank90, 20, seenAfterDec1, practiceAfterDec1).picked;
+  check(
+    "rotation: next mock draws unseen questions, not the Dec 1 wrong 20",
+    drawWithUnseen.length === 20 && drawWithUnseen.every((q) => !wrong20.some((w) => w.id === q.id)),
+    "unseen first"
+  );
+  const seenAll = {};
+  for (const q of bank90) seenAll[String(q.id)] = { last: Date.parse("2026-12-03T20:00:00-05:00"), wrong: false };
+  for (const q of wrong20) seenAll[String(q.id)] = { last: Date.parse("2026-12-01T20:00:00-05:00"), wrong: true };
+  const drawExhausted = st.pickFresh(bank90, 20, seenAll, practiceAfterDec1).picked;
+  check(
+    "rotation: exhausted bank re-tests the oldest wrong questions first",
+    drawExhausted.length === 20 && drawExhausted.every((q) => wrong20.some((w) => w.id === q.id)),
+    "wrong-first once nothing is unseen"
   );
 
   // --- Standing rule 9: guest starts fresh (no identity, localStorage).
