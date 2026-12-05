@@ -388,9 +388,26 @@ async function main() {
       clearTimeout(t);
       const body = await res.text();
       check("live homepage returns 200", res.status === 200, `HTTP ${res.status}`);
-      check("live dashboard renders concept mastery", body.includes("Concept mastery"), "live copy");
-      check("live dashboard directs next session", body.includes("Next session"), "live copy");
-      check("live countdown renders study days", /study days to the exam/.test(body), "live copy");
+      // First render is the loading card (Dec 4 UAT fix): the
+      // dashboard's numbers come from localStorage after mount, so SSR
+      // HTML must carry the gate — never false zeros, never the
+      // dashboard copy before the client has loaded.
+      check("live first render shows the loading card, not false zeros", body.includes("Loading your progress"), "SSR HTML carries the gate");
+      // Dashboard copy renders after client load, so it is asserted in
+      // the served page bundle instead of in SSR HTML.
+      const chunkUrls = [...new Set([...body.matchAll(/\/_next\/static\/[^"'\s]+\.js/g)].map((m) => m[0]))];
+      let bundle = "";
+      for (const u of chunkUrls) {
+        try {
+          const r = await fetch(LIVE_URL + u, { signal: AbortSignal.timeout(15000) });
+          if (r.ok) bundle += await r.text();
+        } catch {
+          /* a missing chunk fails the copy checks below */
+        }
+      }
+      check("live dashboard renders concept mastery", bundle.includes("Concept mastery"), "served page bundle");
+      check("live dashboard directs next session", bundle.includes("Next session"), "served page bundle");
+      check("live countdown renders study days", /study days to the exam/.test(bundle), "served page bundle");
     } catch (e) {
       check("live smoke check reachable", false, String(e && e.message ? e.message : e));
     }
