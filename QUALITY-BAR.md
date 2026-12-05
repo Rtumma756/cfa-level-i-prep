@@ -281,10 +281,9 @@ file covers it too.
 4. **Dec 5, 2026 — 390px benchmark audit: seven wide tables cut off
    columns at phone width — FIXED Dec 5, 2026** (headless-Chromium
    audit, all five exams × all twelve views at 390px and 1280px;
-   local suite 50/50 green pre-deploy (live smoke section runs
-   against the deployment after it lands) + new
-   `tests/regression/check-390px.js`, green 60/60 against the local
-   production build):
+   full suite 59/59 green against the live deployment (commit
+   22c345b); new `tests/regression/check-390px.js` green 60/60
+   against the local production build and 60/60 against live):
    - **Found:** the plan week-by-week table (Type badge cut off,
      392px wide), guides topic table (Study hours cut to "Stu…",
      Status + Open guide hidden, 670px), training providers table

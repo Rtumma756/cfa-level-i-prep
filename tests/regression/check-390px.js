@@ -76,7 +76,18 @@ async function main() {
       }
     }
   } catch { /* no cache dir */ }
-  const launchOpts = { args: ["--no-sandbox"] };
+  // This sandbox reaches the internet through an egress proxy (see
+  // HTTPS_PROXY); headless Chromium does not read env proxy vars, so
+  // pass it explicitly when present. Localhost stays direct via
+  // NO_PROXY. The value is read at runtime, never printed or stored.
+  const launchArgs = ["--no-sandbox"];
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
+  if (proxy && !BASE.includes("localhost") && !BASE.includes("127.0.0.1")) {
+    // Full URL (with auth) — Chromium accepts user:pass@host:port;
+    // the origin-only form would get a 407 from this proxy.
+    launchArgs.push(`--proxy-server=${proxy}`);
+  }
+  const launchOpts = { args: launchArgs };
   try {
     browser = await chromium.launch(launchOpts);
   } catch {
@@ -95,8 +106,12 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.addInitScript((s) => { localStorage.setItem("exam-prep-v3", JSON.stringify(s)); }, seedState());
-  await page.goto(BASE, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1500);
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  // networkidle is unreliable through proxies (a single slow
+  // third-party request stalls it forever); the app hydrates from
+  // localStorage after load, so a fixed settle wait is the robust
+  // choice here and against localhost alike.
+  await page.waitForTimeout(2500);
   const cont = page.getByText("Continue with this progress");
   if (await cont.count()) await cont.first().click().catch(() => {});
   await page.waitForTimeout(400);
