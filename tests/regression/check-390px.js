@@ -10,6 +10,13 @@
 // so `npm test` never breaks on a machine without the browser. When
 // the browser IS present this is a hard gate — any overflow fails.
 //
+// Live runs from this sandbox need the egress-proxy forwarder:
+// Chromium cannot authenticate to the sandbox egress proxy itself
+// (embedded creds in --proxy-server are dropped; the 407 retry
+// fails), so run `node tests/regression/egress-proxy-forwarder.js`
+// in another shell and set HTTPS_PROXY=http://127.0.0.1:18080 for
+// this script. Localhost runs need neither.
+//
 // What it does: seeds realistic progress (including a 0% Databricks
 // timed mock, the Dec 4 "Best 0%" case), visits every view for every
 // exam at 390×844, and fails on document overflow or any element
@@ -79,15 +86,27 @@ async function main() {
   // This sandbox reaches the internet through an egress proxy (see
   // HTTPS_PROXY); headless Chromium does not read env proxy vars, so
   // pass it explicitly when present. Localhost stays direct via
-  // NO_PROXY. The value is read at runtime, never printed or stored.
+  // NO_PROXY. Credentials go in the launch `proxy` option, NOT
+  // embedded in a --proxy-server URL: a password with special
+  // characters breaks Chromium's proxy-URL parsing and surfaces as
+  // ERR_NO_SUPPORTED_PROXIES. The value is read at runtime, never
+  // printed or stored.
   const launchArgs = ["--no-sandbox"];
+  const launchOpts = { args: launchArgs };
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
   if (proxy && !BASE.includes("localhost") && !BASE.includes("127.0.0.1")) {
-    // Full URL (with auth) — Chromium accepts user:pass@host:port;
-    // the origin-only form would get a 407 from this proxy.
-    launchArgs.push(`--proxy-server=${proxy}`);
+    try {
+      const u = new URL(proxy);
+      launchOpts.proxy = {
+        server: `${u.protocol}//${u.hostname}:${u.port || (u.protocol === "https:" ? 443 : 80)}`,
+        ...(u.username ? { username: decodeURIComponent(u.username) } : {}),
+        ...(u.password ? { password: decodeURIComponent(u.password) } : {}),
+      };
+    } catch {
+      // Unparseable value: fall back to the raw form.
+      launchArgs.push(`--proxy-server=${proxy}`);
+    }
   }
-  const launchOpts = { args: launchArgs };
   try {
     browser = await chromium.launch(launchOpts);
   } catch {
@@ -103,7 +122,13 @@ async function main() {
     }
     browser = launched;
   }
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // ignoreHTTPSErrors: the sandbox egress proxy terminates TLS with
+  // its own CA, which the system store (curl/Node) trusts but
+  // Chromium's store does not — without this, every live navigation
+  // fails ERR_CERT_AUTHORITY_INVALID. This is a layout check only;
+  // site identity is verified by run.js's live fetch, which performs
+  // full certificate validation.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   await page.addInitScript((s) => { localStorage.setItem("exam-prep-v3", JSON.stringify(s)); }, seedState());
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
