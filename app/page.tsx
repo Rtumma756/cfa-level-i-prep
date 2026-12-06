@@ -14,6 +14,7 @@ import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recor
 import * as MockProgress from "@/lib/mock-progress";
 import { localDateStr, todayLocal, yesterdayLocal, nextStreak } from "@/lib/dates";
 import { reconcileExamCounters, totalAttemptsAnswered } from "@/lib/progress-counts";
+import { buildModules, pathProgress, type PathModule } from "@/lib/paths";
 import type { Question } from "@/lib/questions";
 import type { TbsTask } from "@/lib/cpa-questions";
 import LiveVoiceAnswer from "@/components/LiveVoiceAnswer";
@@ -25,6 +26,7 @@ type View =
   | "plan"
   | "guides"
   | "bites"
+  | "paths"
   | "practice"
   | "mistakes"
   | "flashcards"
@@ -193,6 +195,7 @@ const NAV: { id: View; label: string; icon: string }[] = [
   { id: "plan", label: "Study plan", icon: "▦" },
   { id: "guides", label: "Guides", icon: "▤" },
   { id: "bites", label: "Bite-size lessons", icon: "◐" },
+  { id: "paths", label: "Training paths", icon: "▸" },
   { id: "practice", label: "Practice & mock", icon: "✎" },
   { id: "mistakes", label: "Mistake notebook", icon: "✗" },
   { id: "flashcards", label: "Flashcards", icon: "▣" },
@@ -467,6 +470,16 @@ export default function Home() {
   // Bites state
   const [activeBite, setActiveBite] = useState<string | null>(null);
   const [biteFlipped, setBiteFlipped] = useState(false);
+
+  // Training paths state — the 3-step flow (1 Choose your path →
+  // 2 Learn → 3 Practice & track). pathLesson is the open lesson in
+  // the Training view; pathReturn is the lesson to return to after a
+  // drill started from Training (the bites view has its own biteReturn).
+  const [pathStep, setPathStep] = useState<1 | 2 | 3>(1);
+  const [pathLesson, setPathLesson] = useState<string | null>(null);
+  const [pathLessonFlipped, setPathLessonFlipped] = useState(false);
+  const [pathReturn, setPathReturn] = useState<string | null>(null);
+  const pathTouchXRef = useRef<number | null>(null);
   const [dailyQs, setDailyQs] = useState<Question[] | null>(null);
   // Daily-quiz result once finished (#6): MCQ graded + written items
   // self-scored, shown as a score summary with the streak.
@@ -869,6 +882,10 @@ export default function Home() {
     setQuizRevealed({});
     setFreeText({});
     setBiteReturn(null);
+    setPathStep(1);
+    setPathLesson(null);
+    setPathLessonFlipped(false);
+    setPathReturn(null);
     setMockQs(null);
     setMockAnswers({});
     setMockSeconds(0);
@@ -985,6 +1002,10 @@ export default function Home() {
     setQuizRevealed({});
     setFreeText({});
     setBiteReturn(null);
+    setPathStep(1);
+    setPathLesson(null);
+    setPathLessonFlipped(false);
+    setPathReturn(null);
     setMockQs(null);
     setMockAnswers({});
     setMockDone(null);
@@ -1276,6 +1297,105 @@ export default function Home() {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.bitesDone, exam]);
+
+  // ---- Training paths (lib/paths.ts) — modules are the bank's own
+  // sections, lessons are the bites; progress derives from the same
+  // bitesDone the bites view writes, so the two can never disagree.
+  const pathModules: PathModule[] = useMemo(
+    () => buildModules(cfg.sections, cfg.bites, state.bitesDone),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [exam, state.bitesDone]
+  );
+  const pathProg = useMemo(
+    () => pathProgress(pathModules, state.bitesDone),
+    [pathModules, state.bitesDone]
+  );
+  const pathFlatLessons = useMemo(
+    () => pathModules.flatMap((m) => m.lessons),
+    [pathModules]
+  );
+  const pathLessonObj = pathFlatLessons.find((b) => b.id === pathLesson) ?? null;
+  const pathLessonIdx = pathLessonObj
+    ? pathFlatLessons.findIndex((b) => b.id === pathLessonObj.id)
+    : -1;
+  const pathLessonModule =
+    pathLessonObj != null
+      ? pathModules.find((m) => m.lessons.some((b) => b.id === pathLessonObj.id)) ?? null
+      : null;
+  function goToPathLesson(idx: number) {
+    if (idx < 0 || idx >= pathFlatLessons.length) return;
+    setPathLesson(pathFlatLessons[idx].id);
+    setPathLessonFlipped(false);
+  }
+  function onPathTouchStart(e: React.TouchEvent) {
+    pathTouchXRef.current = e.touches[0].clientX;
+  }
+  function onPathTouchEnd(e: React.TouchEvent) {
+    if (pathTouchXRef.current === null || !pathLessonObj) return;
+    const dx = e.changedTouches[0].clientX - pathTouchXRef.current;
+    pathTouchXRef.current = null;
+    if (dx < -50) goToPathLesson(pathLessonIdx + 1);
+    else if (dx > 50) goToPathLesson(pathLessonIdx - 1);
+  }
+  // Per-track progress for the Training dashboard (step 3) and the
+  // step-1 track cards — read from the stored root state, one
+  // derivation per track, same function as the current track.
+  const allTrackProgress = useMemo(
+    () =>
+      (Object.keys(EXAMS) as ExamId[]).map((id) => {
+        const modules = buildModules(EXAMS[id].sections, EXAMS[id].bites, root[id].bitesDone);
+        return {
+          id,
+          name: EXAMS[id].name,
+          short: EXAMS[id].short,
+          tagline: EXAMS[id].tagline,
+          modules,
+          progress: pathProgress(modules, root[id].bitesDone),
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [root]
+  );
+  // Continue where you left off: the current track first, then any
+  // other track with a lesson done and one still to go.
+  const resumeTarget = useMemo(() => {
+    const ordered = [...allTrackProgress].sort((a, b) =>
+      a.id === exam ? -1 : b.id === exam ? 1 : 0
+    );
+    for (const t of ordered) {
+      if (t.progress.done > 0 && t.progress.nextLesson) {
+        return { examId: t.id, name: t.name, short: t.short, lesson: t.progress.nextLesson };
+      }
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allTrackProgress, exam]);
+  function openPathLesson(examId: ExamId, lessonId: string) {
+    if (examId !== exam) {
+      switchExam(examId);
+      setView("paths");
+    }
+    setPathStep(2);
+    setPathLesson(lessonId);
+    setPathLessonFlipped(false);
+  }
+  // Open a track's path: switch exam if needed, then land on its next
+  // incomplete lesson (or the module list when the path is complete).
+  function openTrack(examId: ExamId) {
+    const t = allTrackProgress.find((x) => x.id === examId);
+    if (examId !== exam) {
+      switchExam(examId);
+      setView("paths");
+    }
+    setPathStep(2);
+    if (t?.progress.nextLesson) {
+      setPathLesson(t.progress.nextLesson.id);
+      setPathLessonFlipped(false);
+    } else {
+      setPathLesson(null);
+      setPathLessonFlipped(false);
+    }
+  }
 
   // Completion per area: 50 points for the guide, 50 for the practice
   // questions answered in that area (completion, not accuracy — that is
@@ -2403,7 +2523,7 @@ export default function Home() {
   // #22 — position of the open bite in the exam's bite order.
   const biteIdx = activeBiteObj ? biteList.findIndex((b) => b.id === activeBiteObj.id) : -1;
 
-  function completeBite(biteId: string) {
+  function completeBite(biteId: string, label: string = "Bite") {
     const prev = state.bitesDone[biteId];
     const reviews = (prev?.reviews ?? 0) + 1;
     const days = BITE_REVIEW_DAYS[Math.min(reviews - 1, BITE_REVIEW_DAYS.length - 1)];
@@ -2412,7 +2532,7 @@ export default function Home() {
       bitesDone: { ...state.bitesDone, [biteId]: { date: todayLocal(), reviews, nextDue } },
     });
     setBiteFlipped(false);
-    toast(`Bite complete — review it again in ${days} day${days === 1 ? "" : "s"}. Spaced review is what makes it stick.`);
+    toast(`${label} complete — review it again in ${days} day${days === 1 ? "" : "s"}. Spaced review is what makes it stick.`);
   }
 
   function startDailyQuiz() {
@@ -3329,6 +3449,36 @@ export default function Home() {
                           : "Year-round scheduling — book when your readiness is 80+."}
                     </p>
                   </div>
+                </div>
+              </div>
+
+              {/* Training path — same bitesDone the bites view writes,
+                  derived by lib/paths.ts, so this card and the Training
+                  view can never disagree (standing rule 6). */}
+              <div className="card p-3 p-md-4 mb-3">
+                <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                  <div>
+                    <h2 className="h5 mb-1">Training — {cfg.short} path</h2>
+                    <p className="mb-0 small text-muted">
+                      {pathProg.done} of {pathProg.total} lessons done · {pathProg.pct}% ·{" "}
+                      {pathProg.minutesDone} of {pathProg.minutesTotal} min learned
+                      {pathProg.nextLesson
+                        ? ` · Next: ${pathProg.nextLesson.title}`
+                        : " · Path complete ✓"}
+                    </p>
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      if (pathProg.nextLesson) openPathLesson(exam, pathProg.nextLesson.id);
+                      else { setPathStep(2); setView("paths"); }
+                    }}
+                  >
+                    Continue training →
+                  </button>
+                </div>
+                <div className="progress mt-2" role="progressbar" aria-valuenow={pathProg.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Training path progress">
+                  <div className="progress-bar" style={{ width: `${pathProg.pct}%` }} />
                 </div>
               </div>
 
@@ -4698,6 +4848,16 @@ export default function Home() {
                     </button>
                   </div>
                 )}
+                {pathReturn && (
+                  <div className="mb-2 no-print">
+                    <button
+                      className="btn btn-sm btn-outline-secondary"
+                      onClick={() => { const id = pathReturn; setPathReturn(null); setPathLesson(id); setPathLessonFlipped(false); setPathStep(2); setView("paths"); }}
+                    >
+                      ← Back to lesson
+                    </button>
+                  </div>
+                )}
                 <div className="row g-3 align-items-end">
                   <div className="col-md-5">
                     <h3 className="h5 mb-1">
@@ -5714,6 +5874,349 @@ export default function Home() {
           )}
 
           {/* ============ TRAINING SITES ============ */}
+          {/* ============ TRAINING PATHS ============ */}
+          {/* Learning paths: modules are the bank's own sections, lessons
+              are the bite-size lessons — the same bites the Bite-size
+              lessons view shows, organised into a path. Progress derives
+              from bitesDone (lib/paths.ts), so nothing here stores
+              progress separately. 3 steps: 1 Choose your path → 2 Learn
+              → 3 Practice & track. */}
+          {view === "paths" && (
+            <div>
+              <div className="card p-3 mb-3">
+                <h2 className="h5 mb-1">Training paths — learn the syllabus, then drill it</h2>
+                <p className="small text-muted mb-3">
+                  Three steps: choose your path, work through short lessons, then practice the same
+                  questions the lessons teach. Lessons are the bite-size lessons, organised by the
+                  bank&apos;s own topics — nothing new to learn twice.
+                </p>
+                <div className="d-flex flex-wrap gap-2" role="group" aria-label="Training steps">
+                  <button
+                    className={`btn btn-sm ${pathStep === 1 ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => setPathStep(1)}
+                    aria-current={pathStep === 1 ? "step" : undefined}
+                  >
+                    1 · Choose your path
+                  </button>
+                  <button
+                    className={`btn btn-sm ${pathStep === 2 ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => { setPathLesson(null); setPathLessonFlipped(false); setPathStep(2); }}
+                    aria-current={pathStep === 2 ? "step" : undefined}
+                  >
+                    2 · Learn
+                  </button>
+                  <button
+                    className={`btn btn-sm ${pathStep === 3 ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => setPathStep(3)}
+                    aria-current={pathStep === 3 ? "step" : undefined}
+                  >
+                    3 · Practice &amp; track
+                  </button>
+                </div>
+              </div>
+
+              {pathStep === 1 && (
+                <div>
+                  {resumeTarget && (
+                    <div className="card p-3 p-md-4 mb-3 border-primary">
+                      <h3 className="h5 mb-1">Continue where you left off</h3>
+                      <p className="mb-2">
+                        {resumeTarget.name}: {resumeTarget.lesson.title} · ~{resumeTarget.lesson.minutes} min
+                      </p>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={() => openPathLesson(resumeTarget.examId, resumeTarget.lesson.id)}
+                      >
+                        Resume lesson →
+                      </button>
+                    </div>
+                  )}
+                  <div className="row g-3">
+                    {allTrackProgress.map((t) => (
+                      <div key={t.id} className="col-md-6">
+                        <div className="card p-3 h-100">
+                          <div className="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                              <h3 className="h5 mb-0">{t.name}</h3>
+                              <p className="small text-muted mb-0">{t.tagline}</p>
+                            </div>
+                            {t.id === exam && <span className="badge text-bg-primary">Current</span>}
+                          </div>
+                          <p className="small text-muted mt-2 mb-1">
+                            {t.modules.length} modules · {t.progress.total} lessons · ~{t.progress.minutesTotal} min
+                          </p>
+                          <p className="small mb-1">
+                            {t.progress.done} of {t.progress.total} lessons done · {t.progress.pct}%
+                          </p>
+                          <div className="progress mb-2" role="progressbar" aria-valuenow={t.progress.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${t.name} training progress`}>
+                            <div className="progress-bar" style={{ width: `${t.progress.pct}%` }} />
+                          </div>
+                          <button
+                            className="btn btn-primary btn-sm"
+                            aria-label={`Open ${t.name} training path`}
+                            onClick={() => openTrack(t.id)}
+                          >
+                            {t.progress.done > 0 ? `Continue ${t.short} path →` : `Start ${t.short} path →`}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="small text-muted mt-3 mb-0">
+                    Five tracks, {allTrackProgress.reduce((s, t) => s + t.progress.total, 0)} lessons in total.
+                    Every lesson ends with a drill of its own section&apos;s bank questions.
+                  </p>
+                </div>
+              )}
+
+              {pathStep === 2 && (
+                <div>
+                  <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                    <div>
+                      <h3 className="h5 mb-0">{cfg.name} path</h3>
+                      <p className="small text-muted mb-0">
+                        {pathProg.done} of {pathProg.total} lessons done · {pathProg.pct}% ·{" "}
+                        {pathProg.minutesDone} of {pathProg.minutesTotal} min learned
+                      </p>
+                    </div>
+                    <div className="d-flex gap-2">
+                      <button className="btn btn-outline-secondary btn-sm" onClick={() => setPathStep(1)}>
+                        ← Choose a path
+                      </button>
+                      <button className="btn btn-outline-primary btn-sm" onClick={() => setPathStep(3)}>
+                        Practice &amp; track →
+                      </button>
+                    </div>
+                  </div>
+
+                  {pathLessonObj ? (
+                    <div className="card p-4 mb-3" onTouchStart={onPathTouchStart} onTouchEnd={onPathTouchEnd}>
+                      <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                        <div style={{ minWidth: 0 }}>
+                          <div className="small text-muted mb-1">{pathLessonModule?.sectionName}</div>
+                          <span className="badge badge-soft">Lesson {pathLessonIdx + 1} of {pathFlatLessons.length}</span>
+                          <span className="badge badge-soft ms-2">~{pathLessonObj.minutes} minutes</span>
+                          <h3 className="h4 mt-2">{pathLessonObj.title}</h3>
+                        </div>
+                        <button className="btn btn-sm btn-outline-secondary no-print" onClick={() => { setPathLesson(null); setPathLessonFlipped(false); }}>Close ✕</button>
+                      </div>
+                      <h4 className="h6 mt-2">Learn</h4>
+                      {pathLessonObj.learn.map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                      <h4 className="h6">Key points</h4>
+                      <ul>
+                        {pathLessonObj.keyPoints.map((k, i) => (
+                          <li key={i}>{k}</li>
+                        ))}
+                      </ul>
+                      <h4 className="h6">Worked example</h4>
+                      <p className="small text-muted">Work it before you peek — the answer shows the working.</p>
+                      <div
+                        className="card flashcard"
+                        style={{ minHeight: 180 }}
+                        onClick={() => setPathLessonFlipped((f) => !f)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setPathLessonFlipped((f) => !f); }}
+                      >
+                        <p className="fs-5 mb-1">{pathLessonFlipped ? pathLessonObj.recallBack : pathLessonObj.recallFront}</p>
+                        <small className="text-muted mt-3">{pathLessonFlipped ? "Tap to see the question again" : "Tap to reveal the worked answer"}</small>
+                      </div>
+                      <h4 className="h6 mt-3">Practice</h4>
+                      <p className="small text-muted">Five questions on {pathLessonModule?.sectionName}. Answer them now, while the idea is fresh.</p>
+                      <div className="d-flex flex-wrap gap-2 no-print">
+                        <button
+                          className="btn btn-outline-primary"
+                          onClick={() => { setPracticeTopic(pathLessonObj.sectionId); setPathReturn(pathLessonObj.id); setView("practice"); startDrillFor(pathLessonObj.sectionId); }}
+                        >
+                          Drill {pathLessonModule?.sectionName} (5 questions) →
+                        </button>
+                        <button className="btn btn-success" onClick={() => completeBite(pathLessonObj.id, "Lesson")}>
+                          ✓ Mark lesson complete — schedule review
+                        </button>
+                      </div>
+                      <p className="small text-muted mt-2 mb-0">
+                        After completing a lesson, it comes back for spaced review at 1 day, 3 days, 7 days, then 14 days.
+                        {state.bitesDone[pathLessonObj.id] ? ` You have reviewed this lesson ${state.bitesDone[pathLessonObj.id].reviews} time${state.bitesDone[pathLessonObj.id].reviews === 1 ? "" : "s"}.` : ""}
+                      </p>
+                      <div className="d-flex flex-wrap justify-content-between gap-2 mt-4 pt-3 border-top no-print">
+                        <button
+                          className="btn btn-outline-primary btn-sm"
+                          disabled={pathLessonIdx <= 0}
+                          onClick={() => goToPathLesson(pathLessonIdx - 1)}
+                        >
+                          ← Previous lesson
+                        </button>
+                        <button className="btn btn-outline-secondary btn-sm" onClick={() => { setPathLesson(null); setPathLessonFlipped(false); }}>
+                          Close ✕
+                        </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          disabled={pathLessonIdx < 0 || pathLessonIdx >= pathFlatLessons.length - 1}
+                          onClick={() => goToPathLesson(pathLessonIdx + 1)}
+                        >
+                          Next lesson →
+                        </button>
+                      </div>
+                      <p className="small text-muted text-center mt-2 mb-0">Swipe on mobile, or use ← → above.</p>
+                    </div>
+                  ) : (
+                    pathModules.map((m) => (
+                      <div key={m.sectionId} className="card p-3 mb-3">
+                        <div className="d-flex justify-content-between align-items-center">
+                          <h3 className="h5 mb-0">{m.sectionName}</h3>
+                          <span className="badge badge-soft">{m.doneCount}/{m.lessons.length} lessons done</span>
+                        </div>
+                        <div className="mt-2">
+                          {m.lessons.map((b) => {
+                            const st = state.bitesDone[b.id];
+                            const due = st && st.nextDue <= Date.now();
+                            return (
+                              <div key={b.id} className="d-flex flex-wrap gap-2 align-items-center justify-content-between border rounded p-2 mb-2">
+                                <div>
+                                  <strong>{b.title}</strong>
+                                  <span className="text-muted small"> · ~{b.minutes} min</span>
+                                  {st ? (
+                                    <span className={`badge ms-2 ${due ? "text-bg-warning" : "text-bg-success"}`}>
+                                      {due ? "Due for review" : `Done ✓ ×${st.reviews}`}
+                                    </span>
+                                  ) : (
+                                    <span className="badge badge-soft ms-2">New</span>
+                                  )}
+                                </div>
+                                <button
+                                  className="btn btn-sm btn-outline-primary"
+                                  aria-label={`Open lesson: ${b.title}`}
+                                  onClick={() => { setPathLesson(b.id); setPathLessonFlipped(false); }}
+                                >
+                                  {st ? "Review lesson →" : "Start lesson →"}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {pathStep === 3 && (
+                <div>
+                  <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                    <div>
+                      <h3 className="h5 mb-0">Practice &amp; track</h3>
+                      <p className="small text-muted mb-0">
+                        Progress across all five tracks, computed from your lessons — the same numbers as the bites view and the dashboard.
+                      </p>
+                    </div>
+                    <button className="btn btn-outline-secondary btn-sm" onClick={() => { setPathLesson(null); setPathLessonFlipped(false); setPathStep(2); }}>
+                      ← Back to lessons
+                    </button>
+                  </div>
+
+                  <div className="card p-3 mb-3">
+                    <div className="row g-2 text-center">
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">
+                          {allTrackProgress.reduce((s, t) => s + t.progress.done, 0)} / {allTrackProgress.reduce((s, t) => s + t.progress.total, 0)}
+                        </div>
+                        <small className="text-muted">lessons done</small>
+                      </div>
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">
+                          {allTrackProgress.reduce((s, t) => s + t.progress.minutesDone, 0)} / {allTrackProgress.reduce((s, t) => s + t.progress.minutesTotal, 0)} min
+                        </div>
+                        <small className="text-muted">minutes learned</small>
+                      </div>
+                      <div className="col-4">
+                        <div className="fw-bold fs-5">{allTrackProgress.reduce((s, t) => s + t.progress.dueCount, 0)}</div>
+                        <small className="text-muted">due for review</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="card p-3 mb-3">
+                    <h3 className="h5">Progress per track</h3>
+                    {allTrackProgress.map((t) => (
+                      <div key={t.id} className="border rounded p-2 mb-2">
+                        <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                          <strong>{t.name}</strong>
+                          <span className="small text-muted">
+                            {t.progress.done} of {t.progress.total} lessons · {t.progress.pct}% ·{" "}
+                            {t.progress.minutesDone} of {t.progress.minutesTotal} min
+                          </span>
+                        </div>
+                        <div className="progress mt-1" role="progressbar" aria-valuenow={t.progress.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${t.name} training progress`}>
+                          <div className="progress-bar" style={{ width: `${t.progress.pct}%` }} />
+                        </div>
+                        <div className="mt-2">
+                          <button className="btn btn-outline-primary btn-sm" onClick={() => openTrack(t.id)}>
+                            {t.progress.nextLesson
+                              ? `Continue: ${t.progress.nextLesson.title} →`
+                              : t.progress.done > 0
+                                ? "Path complete ✓ — Review lessons →"
+                                : `Start ${t.short} path →`}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {resumeTarget && resumeTarget.examId === exam && (
+                    <div className="card p-3 mb-3 border-primary">
+                      <h3 className="h5 mb-1">Continue where you left off</h3>
+                      <p className="mb-2">
+                        {resumeTarget.name}: {resumeTarget.lesson.title} · ~{resumeTarget.lesson.minutes} min
+                      </p>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={() => openPathLesson(resumeTarget.examId, resumeTarget.lesson.id)}
+                      >
+                        Resume lesson →
+                      </button>
+                    </div>
+                  )}
+
+                  {dueBites.length > 0 && (
+                    <div className="card p-3 mb-3">
+                      <h3 className="h5">Due for review — {cfg.name}</h3>
+                      <p className="small text-muted">Spaced review is what makes it stick.</p>
+                      {dueBites.map((b) => (
+                        <div key={b.id} className="d-flex flex-wrap gap-2 align-items-center justify-content-between border rounded p-2 mb-2">
+                          <div>
+                            <strong>{b.title}</strong>
+                            <span className="text-muted small"> · {b.sectionName}</span>
+                          </div>
+                          <button className="btn btn-sm btn-outline-primary" onClick={() => openPathLesson(exam, b.id)}>
+                            Review lesson →
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="card p-3 mb-3">
+                    <h3 className="h5">Drill by module — {cfg.name}</h3>
+                    <p className="small text-muted">Five questions per module, adaptive to your mastery.</p>
+                    <div className="d-flex flex-wrap gap-2">
+                      {pathModules.map((m) => (
+                        <button
+                          key={m.sectionId}
+                          className="btn btn-outline-primary btn-sm"
+                          onClick={() => { setPracticeTopic(m.sectionId); setView("practice"); startDrillFor(m.sectionId); }}
+                        >
+                          Drill {m.sectionName} →
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {view === "training" && (
             <div>
               <div className="alert alert-warning">

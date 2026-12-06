@@ -97,10 +97,22 @@ the area, and never claim them verified without that test.
   it to 172 or higher).
 - [ ] **M-9 — 390px overflow gate (Dec 5 benchmark).**
   `node tests/regression/check-390px.js [base-url]` — all five exams
-  × all twelve views at 390×844, no horizontal overflow, no clipped
-  text, no element past the right edge. Run it against the local
+  × all thirteen views at 390×844, no horizontal overflow, no clipped
+  text, no element past the right edge — including the Training paths
+  step-2 module list and lesson screen, reached by tapping through. Run it against the local
   production build before deploy and against the live site after.
   It SKIPs (exit 0) when playwright-core or a Chromium is missing;
   install the devDependency (`npm install`) for it to run as a hard
   gate. The source-level half lives in `run.js` (stacked-cards
   markers) and runs with `npm test`.
+- [ ] **P-T10 — Training paths on his phone (Dec 5).** At ~390px on
+  his phone: (1) Training paths → choose a track — the track cards
+  show modules, lessons, minutes and a % with no clipped labels;
+  (2) open a lesson — Learn, key points and the worked example all
+  read fully, swipe left/right moves to the next/previous lesson;
+  (3) "Mark lesson complete" marks it done and the path % moves;
+  (4) "Drill (5 questions)" starts a drill of that section, and
+  "← Back to lesson" returns to the lesson; (5) "Continue where you
+  left off" resumes the next incomplete lesson after a reload.
+  (Automated half: run.js Training paths checks + check-390px.js
+  paths-step2/paths-lesson overflow gates.)

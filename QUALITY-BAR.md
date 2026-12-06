@@ -4,7 +4,7 @@ This file is the permanent record of what is good about Exam Prep (CFA
 Level I + US CPA + CISM + CISSP + Databricks) and must never be lost to a
 new fix. Every item is covered by the regression suite in
 `tests/regression/`, and no fix or update ships unless the suite is green.
-Last updated: Dec 4, 2026.
+Last updated: Dec 5, 2026.
 
 Live: https://cfa-level-i-prep.vercel.app
 Repo: https://github.com/Rtumma756/cfa-level-i-prep
@@ -318,6 +318,40 @@ file covers it too.
      (standard FAB behaviour; `main` carries 6rem bottom padding
      so the last content is never covered).
    Phone confirmation still owed (CHECKLIST P-T9).
+
+## Proven good — Training paths (Dec 5, 2026, never drop)
+
+1. **Learning paths are the bank's own topic structure.** Modules are
+   the bank's sections/topics in bank order; lessons are the existing
+   bite-size lessons — no new content, no copied bank. `lib/paths.ts`
+   derives the structure; `validatePathCoverage` pins the agreement:
+   every bite maps to a real section, every section has lessons, every
+   lesson's section has ≥5 bank questions (a drill needs 5). Counts:
+   37 modules, 94 lessons — CFA 10 modules × 3 (30), CPA 6 × 3 (18),
+   CISM 4 × 3 (12), CISSP 8 × 2 (16), Databricks 9 × 2 (18).
+2. **One source of truth for training progress.** Progress derives
+   from `bitesDone` in ExamState — the same record the bites view
+   writes. `lib/paths.ts` (`buildModules`, `pathProgress`) is the only
+   derivation; the Training view and the dashboard card read it. No
+   second store exists: `completeBite` is the only writer of
+   `bitesDone` (the Training lesson screen calls it with the "Lesson"
+   label). A lesson counts as done when it has a `bitesDone` entry.
+3. **3-step flow: 1 Choose your path → 2 Learn → 3 Practice & track.**
+   Step 1 lists all five tracks with modules, lessons, minutes and a
+   % with a visible value, plus "Continue where you left off" (the
+   next incomplete lesson, current track first). Step 2 shows the
+   track's modules and lessons; a lesson screen has Learn paragraphs,
+   key points, one worked example (the bite's recall pair, tap to
+   reveal the working), a drill link to that section's bank questions
+   (reuses the adaptive drill; "← Back to lesson" returns), "Mark
+   lesson complete" (schedules the 1/3/7/14-day spaced review), and
+   Previous/Next lesson buttons plus mobile swipe. Step 3 is the
+   training dashboard: totals, progress per track, continue, due
+   reviews, drill-by-module.
+4. **The dashboard carries a Training card.** Current track's path:
+   lessons done/total, %, minutes learned, next lesson, "Continue
+   training →" opens the next incomplete lesson. Same derivation as
+   the Training view — the two can never disagree.
 
 ## Process rule (user, Dec 3)
 

@@ -32,7 +32,10 @@ function read(rel) {
 // Transpile a TS lib source and evaluate it in Node, so behaviour
 // tests exercise the real code (same pattern as
 // scripts/check-banks.js). The lib under test must not import
-// browser-only modules.
+// browser-only modules. Relative requires between lib files resolve
+// to their .ts siblings: Node's CJS resolver never tries .ts, so a
+// temporary _resolveFilename fallback adds it (restored after the
+// compile — the whole dependency tree loads synchronously inside it).
 function loadTsModule(rel) {
   const src = read(rel);
   const { outputText } = ts.transpileModule(src, {
@@ -41,7 +44,25 @@ function loadTsModule(rel) {
   const m = new Module(rel, null);
   m.filename = path.join(ROOT, rel);
   m.paths = Module._nodeModulePaths(path.join(ROOT, "lib"));
-  m._compile(outputText, m.filename);
+  const origResolve = Module._resolveFilename;
+  Module._resolveFilename = function (request, parent, isMain, options) {
+    try {
+      return origResolve.call(this, request, parent, isMain, options);
+    } catch (e) {
+      if (typeof request === "string" && request.startsWith(".")) {
+        const base = path.resolve(path.dirname(parent.filename), request);
+        for (const ext of [".ts", ".tsx"]) {
+          if (fs.existsSync(base + ext)) return base + ext;
+        }
+      }
+      throw e;
+    }
+  };
+  try {
+    m._compile(outputText, m.filename);
+  } finally {
+    Module._resolveFilename = origResolve;
+  }
   return m.exports;
 }
 
@@ -532,6 +553,135 @@ async function main() {
     ".formula-chip in app/globals.css"
   );
 
+  // --- Training paths (lib/paths.ts, Dec 5): learning paths built
+  // from the bank's own topic structure. Modules are the bank's
+  // sections, lessons are the bites; progress derives from the same
+  // bitesDone the bites view writes — one source of truth, nothing
+  // stored separately.
+  const paths = loadTsModule("lib/paths.ts");
+  const exams = loadTsModule("lib/exams.ts");
+  const examIds = ["cfa", "cpa", "cism", "cissp", "databricks"];
+  check(
+    "training paths: modules follow bank sections in order, lessons are the bites",
+    (() => {
+      const secs = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
+      const bites = [
+        { id: "x1", sectionId: "b", minutes: 5 },
+        { id: "x2", sectionId: "a", minutes: 6 },
+        { id: "x3", sectionId: "b", minutes: 7 },
+      ];
+      const mods = paths.buildModules(secs, bites, {});
+      return mods.length === 2 && mods[0].sectionId === "a" && mods[0].lessons.length === 1 &&
+        mods[1].sectionId === "b" && mods[1].lessons.length === 2 && mods[1].minutesTotal === 12;
+    })(),
+    "empty section c skipped; order is the bank's, not the bites'"
+  );
+  check(
+    "training paths: progress math — pct, minutes, next lesson, due count",
+    (() => {
+      const done = { l1: { date: "2026-12-05", reviews: 1, nextDue: 0 } };
+      const mods = paths.buildModules(
+        [{ id: "a", name: "A" }, { id: "b", name: "B" }],
+        [
+          { id: "l1", sectionId: "a", minutes: 5 },
+          { id: "l2", sectionId: "a", minutes: 6 },
+          { id: "l3", sectionId: "b", minutes: 7 },
+        ],
+        done
+      );
+      const p = paths.pathProgress(mods, done, 1000);
+      return p.total === 3 && p.done === 1 && p.pct === 33 && p.minutesTotal === 18 &&
+        p.minutesDone === 5 && p.nextLesson && p.nextLesson.id === "l2" && p.dueCount === 1;
+    })(),
+    "1 of 3 → 33%; next is the first incomplete; a past-due review counts"
+  );
+  check(
+    "training paths: empty path is 0%, complete path has no next lesson",
+    (() => {
+      const empty = paths.pathProgress([], {});
+      const done = { l1: { date: "2026-12-05", reviews: 2, nextDue: 9999999999999 } };
+      const mods = paths.buildModules(
+        [{ id: "a", name: "A" }],
+        [{ id: "l1", sectionId: "a", minutes: 5 }],
+        done
+      );
+      const full = paths.pathProgress(mods, done, 1000);
+      return empty.total === 0 && empty.pct === 0 && empty.nextLesson === null &&
+        full.done === 1 && full.pct === 100 && full.nextLesson === null && full.dueCount === 0;
+    })(),
+    "no division by zero; a finished path reports complete, not a next lesson"
+  );
+  // Coverage on the real banks: every section has lessons, every bite
+  // maps to a real section, every lesson's section has a drillable pool.
+  const pathTotals = {};
+  let coverageProblems = [];
+  for (const id of examIds) {
+    const cfg = exams.EXAMS[id];
+    const problems = paths.validatePathCoverage(cfg.sections, cfg.bites, cfg.questions);
+    coverageProblems = coverageProblems.concat(problems.map((p) => `${id}: ${p}`));
+    const mods = paths.buildModules(cfg.sections, cfg.bites, {});
+    pathTotals[id] = { modules: mods.length, lessons: mods.reduce((s, m) => s + m.lessons.length, 0) };
+  }
+  check(
+    "training paths: curriculum agrees with the bank on all five tracks",
+    coverageProblems.length === 0,
+    coverageProblems.slice(0, 5).join(" | ") || "every bite maps to a real section, every section has lessons, every section has ≥5 bank questions"
+  );
+  check(
+    "training paths: 37 modules, 94 lessons (CFA 10×3, CPA 6×3, CISM 4×3, CISSP 8×2, Databricks 9×2)",
+    pathTotals.cfa.modules === 10 && pathTotals.cfa.lessons === 30 &&
+      pathTotals.cpa.modules === 6 && pathTotals.cpa.lessons === 18 &&
+      pathTotals.cism.modules === 4 && pathTotals.cism.lessons === 12 &&
+      pathTotals.cissp.modules === 8 && pathTotals.cissp.lessons === 16 &&
+      pathTotals.databricks.modules === 9 && pathTotals.databricks.lessons === 18,
+    JSON.stringify(pathTotals)
+  );
+  // Wiring: the view exists, derives from lib/paths, reuses bitesDone
+  // and the adaptive drill — no second progress store, no copied bank.
+  check(
+    "training paths: nav + 3-step flow + dashboard card wired in page.tsx",
+    page.includes('{ id: "paths", label: "Training paths", icon: "▸" }') &&
+      page.includes('view === "paths"') &&
+      page.includes("1 · Choose your path") &&
+      page.includes("2 · Learn") &&
+      page.includes("3 · Practice &amp; track") &&
+      page.includes("Continue where you left off") &&
+      page.includes("Training — {cfg.short} path"),
+    "NAV entry, stepper, resume banner, dashboard card"
+  );
+  check(
+    "training paths: page derives from lib/paths and reuses bitesDone + completeBite + drill",
+    page.includes('import { buildModules, pathProgress, type PathModule } from "@/lib/paths"') &&
+      page.includes("buildModules(cfg.sections, cfg.bites, state.bitesDone)") &&
+      page.includes("pathProgress(pathModules, state.bitesDone)") &&
+      page.includes('completeBite(pathLessonObj.id, "Lesson")') &&
+      page.includes("setPathReturn(pathLessonObj.id)") &&
+      page.includes("← Back to lesson"),
+    "one source of truth; lesson completion and drill return reuse existing flows"
+  );
+  check(
+    "training paths: lesson screen has Learn, key points, worked example, drill and prev/next",
+    page.includes("Worked example") &&
+      page.includes("Tap to reveal the worked answer") &&
+      page.includes("Drill {pathLessonModule?.sectionName} (5 questions) →") &&
+      page.includes("← Previous lesson") &&
+      page.includes("Next lesson →") &&
+      page.includes("Swipe on mobile, or use ← → above."),
+    "concise explainer + one worked example + practice link + swipe navigation"
+  );
+  check(
+    "training paths: lesson header keeps long section names off a nowrap badge (390px)",
+    !page.includes('<span className="badge text-bg-primary">{pathLessonModule?.sectionName}</span>') &&
+      page.includes('<div className="small text-muted mb-1">{pathLessonModule?.sectionName}</div>') &&
+      page.includes('style={{ minWidth: 0 }}'),
+    "a nowrap .badge holding 'Developing Code for Data Processing using Python and SQL' forced the Databricks lesson screen 82px past 390px — the section name is a wrapping muted line, the title div can shrink"
+  );
+  check(
+    "training paths: no second bitesDone writer — completion goes through completeBite only",
+    (page.match(/bitesDone: \{ \.\.\.state\.bitesDone/g) || []).length === 1,
+    "a second writer would split the source of truth"
+  );
+
   // --- Known open item 2 (recorded, NOT gated): title omits Databricks.
   const titleOmitsDatabricks = !/Databricks/.test(layout.split("title:")[1].split("\n")[0]);
   console.log(
@@ -586,6 +736,9 @@ async function main() {
       check("live bundle ships the mobile stacked-cards rendering", bundle.includes("Your window") && bundle.includes("Best for:") && bundle.includes("Exam dates:"), "served page bundle");
       // "Mark done" only exists in the mobile week-plan cards.
       check("live bundle ships the mobile week-plan cards", bundle.includes("Mark done"), "served page bundle");
+      // Training paths (Dec 5): the new view ships in the served
+      // bundle — nav label, 3-step flow, lesson screen.
+      check("live bundle ships the Training paths view", bundle.includes("Training paths") && bundle.includes("Choose your path") && bundle.includes("Worked example"), "served page bundle");
     } catch (e) {
       check("live smoke check reachable", false, String(e && e.message ? e.message : e));
     }

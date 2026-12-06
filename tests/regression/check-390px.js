@@ -47,7 +47,7 @@ function seedState() {
 
 const EXAMS = [["cfa", "CFA Level I"], ["cpa", "US CPA"], ["cism", "CISM"], ["cissp", "CISSP"], ["databricks", "Databricks"]];
 const VIEWS = [
-  "dashboard", "plan", "guides", "bites", "practice", "mistakes",
+  "dashboard", "plan", "guides", "bites", "paths", "practice", "mistakes",
   "flashcards", "readiness", "training", "method", "guide", "formulas",
 ];
 
@@ -146,6 +146,60 @@ async function main() {
       const ok = rep.docOverflow === 0 && rep.bad.length === 0;
       console.log(`${ok ? "PASS" : "FAIL"}  390px ${examId}/${VIEWS[vi]}${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
       if (!ok) failures.push(`${examId}/${VIEWS[vi]}`);
+      // Training paths (Dec 5) has two more screens behind taps —
+      // step 2 (module list) and the lesson screen — which the nav
+      // click alone never reaches. Drive them and check overflow too.
+      // openTrack lands on the next lesson when one exists (the seed
+      // has none done, so the first lesson); the "2 · Learn" stepper
+      // returns to the module list, then the first lesson opens.
+      if (VIEWS[vi] === "paths") {
+        const trackName = examId === "databricks" ? "Databricks Data Engineer Professional" : examName;
+        const openTrack = page.getByRole("button", { name: `Open ${trackName} training path`, exact: true });
+        const overflowNow = async () => page.evaluate(() => {
+          const vw = window.innerWidth;
+          const bad = [];
+          for (const el of document.querySelectorAll("body *")) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            const cs = getComputedStyle(el);
+            if (cs.visibility === "hidden" || cs.display === "none") continue;
+            if (cs.position === "fixed") continue;
+            if (r.right > vw + 1) bad.push(`overflow <${el.tagName.toLowerCase()}> right=${Math.round(r.right)} "${(el.textContent || "").trim().slice(0, 50)}"`);
+          }
+          return { docOverflow: document.documentElement.scrollWidth - vw, bad: bad.slice(0, 5) };
+        });
+        if (await openTrack.count()) {
+          await openTrack.first().evaluate((el) => el.click());
+          await page.waitForTimeout(600);
+          const learnStep = page.getByRole("button", { name: "2 · Learn", exact: true });
+          if (await learnStep.count()) {
+            await learnStep.first().evaluate((el) => el.click());
+            await page.waitForTimeout(600);
+            const rep2 = await overflowNow();
+            const ok2 = rep2.docOverflow === 0 && rep2.bad.length === 0;
+            console.log(`${ok2 ? "PASS" : "FAIL"}  390px ${examId}/paths-step2${ok2 ? "" : ` — docOverflow=${rep2.docOverflow} ${rep2.bad.join(" | ")}`}`);
+            if (!ok2) failures.push(`${examId}/paths-step2`);
+            const openLesson = page.getByRole("button", { name: /^Open lesson: / }).first();
+            if (await openLesson.count()) {
+              await openLesson.evaluate((el) => el.click());
+              await page.waitForTimeout(600);
+              const rep3 = await overflowNow();
+              const ok3 = rep3.docOverflow === 0 && rep3.bad.length === 0;
+              console.log(`${ok3 ? "PASS" : "FAIL"}  390px ${examId}/paths-lesson${ok3 ? "" : ` — docOverflow=${rep3.docOverflow} ${rep3.bad.join(" | ")}`}`);
+              if (!ok3) failures.push(`${examId}/paths-lesson`);
+            } else {
+              console.log(`FAIL  390px ${examId}/paths-lesson — no lesson button found after opening the track`);
+              failures.push(`${examId}/paths-lesson`);
+            }
+          } else {
+            console.log(`FAIL  390px ${examId}/paths-step2 — no "2 · Learn" stepper found`);
+            failures.push(`${examId}/paths-step2`);
+          }
+        } else {
+          console.log(`FAIL  390px ${examId}/paths-step2 — no track button found for ${trackName}`);
+          failures.push(`${examId}/paths-step2`);
+        }
+      }
     }
   }
   await browser.close();
