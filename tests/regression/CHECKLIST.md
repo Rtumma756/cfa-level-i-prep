@@ -113,6 +113,12 @@ the area, and never claim them verified without that test.
   (3) "Mark lesson complete" marks it done and the path % moves;
   (4) "Drill (5 questions)" starts a drill of that section, and
   "← Back to lesson" returns to the lesson; (5) "Continue where you
-  left off" resumes the next incomplete lesson after a reload.
+  left off" resumes the next incomplete lesson after a reload;
+  (6) the dashboard "Continue training →" button opens the next
+  incomplete lesson (Dec 5 fix round — it did nothing before);
+  (7) on Practice & mock, the Databricks section dropdown shows the
+  full name "Developing Code for Data Processing using Python and
+  SQL" (Dec 5 fix round — it truncated to "...Python and SQ").
   (Automated half: run.js Training paths checks + check-390px.js
-  paths-step2/paths-lesson overflow gates.)
+  paths-step2/paths-lesson overflow gates + check-training-continue.js
+  dashboard-button click-through.)

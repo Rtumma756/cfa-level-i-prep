@@ -681,6 +681,33 @@ async function main() {
     (page.match(/bitesDone: \{ \.\.\.state\.bitesDone/g) || []).length === 1,
     "a second writer would split the source of truth"
   );
+  // Dec 5 UAT defect: the dashboard "Continue training →" button did
+  // nothing for the current track — openPathLesson only switched to
+  // the "paths" view inside the exam-switch branch, which the
+  // dashboard call (same exam) never enters. The view switch must be
+  // unconditional; the browser click-through is pinned separately by
+  // tests/regression/check-training-continue.js.
+  const openPathLessonSrc = (page.match(/function openPathLesson[\s\S]*?\n  \}/) || [""])[0];
+  check(
+    "training paths: openPathLesson switches to the paths view unconditionally",
+    openPathLessonSrc.includes('setView("paths")') &&
+      !/if \(examId !== exam\) \{\s*switchExam\(examId\);\s*setView\("paths"\);/.test(openPathLessonSrc),
+    "setView(\"paths\") inside the exam-switch branch leaves the dashboard button dead for the current track"
+  );
+  // Dec 5 UAT defect: the Practice & mock section dropdown truncated
+  // the Databricks name to "...Python and SQ" — measured 362px wide
+  // against 449px of text at 1440px. The selects are full-width now,
+  // and below md (where even full width cannot hold the 55-char name)
+  // the selected section's full name renders as a wrapping muted
+  // line, the lesson-header pattern for this name.
+  check(
+    "training paths: section dropdowns are full-width with a wrapping full-name line below md",
+    page.includes('id="drill-topic"') && page.includes('id="practice-topic"') &&
+      page.includes("{cfg.sectionLabel}: {cfg.sections.find((t) => t.id === drillTopic)?.name ?? \"\"}") &&
+      page.includes("{cfg.sectionLabel}: {cfg.sections.find((t) => t.id === practiceTopic)?.name ?? \"\"}") &&
+      page.includes('className="text-muted d-block d-md-none mt-1"'),
+    "a native select cannot wrap: widen it where the width exists, show the full name as a wrapping line where it does not"
+  );
 
   // --- Known open item 2 (recorded, NOT gated): title omits Databricks.
   const titleOmitsDatabricks = !/Databricks/.test(layout.split("title:")[1].split("\n")[0]);

@@ -351,7 +351,20 @@ file covers it too.
 4. **The dashboard carries a Training card.** Current track's path:
    lessons done/total, %, minutes learned, next lesson, "Continue
    training →" opens the next incomplete lesson. Same derivation as
-   the Training view — the two can never disagree.
+   the Training view — the two can never disagree. (Dec 5 fix round:
+   the button did nothing for the current track because
+   `openPathLesson` only switched to the "paths" view inside the
+   exam-switch branch — the view switch is unconditional now, pinned
+   by `tests/regression/check-training-continue.js`, which clicks the
+   dashboard button and asserts it lands on the next lesson.)
+5. **Section dropdowns show the full section name.** The Practice &
+   mock section selects are full-width, and below md — where even
+   full width cannot hold the 55-char Databricks name ("Developing
+   Code for Data Processing using Python and SQL", 449px of text) — the
+   selected section's full name also renders as a wrapping muted line
+   under the select, the lesson-header pattern for this name. (Dec 5
+   fix round: the drill select was 362px wide at 1440px and truncated
+   the name to "...Python and SQ".)
 
 ## Process rule (user, Dec 3)
 

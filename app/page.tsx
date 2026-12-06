@@ -1373,8 +1373,12 @@ export default function Home() {
   function openPathLesson(examId: ExamId, lessonId: string) {
     if (examId !== exam) {
       switchExam(examId);
-      setView("paths");
     }
+    // The view switch must NOT live inside the exam-switch branch:
+    // the dashboard card opens the current track's next lesson, so
+    // the branch is skipped and the user never left the dashboard
+    // (Dec 5 UAT: "Continue training →" did nothing, 4 clicks).
+    setView("paths");
     setPathStep(2);
     setPathLesson(lessonId);
     setPathLessonFlipped(false);
@@ -1385,8 +1389,11 @@ export default function Home() {
     const t = allTrackProgress.find((x) => x.id === examId);
     if (examId !== exam) {
       switchExam(examId);
-      setView("paths");
     }
+    // Same rule as openPathLesson: the view switch is unconditional —
+    // a caller already on the paths view is unaffected, and a caller
+    // from anywhere else still lands on the path.
+    setView("paths");
     setPathStep(2);
     if (t?.progress.nextLesson) {
       setPathLesson(t.progress.nextLesson.id);
@@ -4859,7 +4866,7 @@ export default function Home() {
                   </div>
                 )}
                 <div className="row g-3 align-items-end">
-                  <div className="col-md-5">
+                  <div className="col-md-9">
                     <h3 className="h5 mb-1">
                       {drillMode === "review"
                         ? "Review drill — spaced repetition"
@@ -4879,7 +4886,16 @@ export default function Home() {
                             : `5 questions on one ${cfg.sectionLabel.toLowerCase()}, untimed. Pass at ${DRILL_PASS}% to unlock the mixed set.`}
                     </p>
                   </div>
-                  <div className="col-md-4">
+                  {/* The section select is full-width: at 1440px the
+                      col-md-4 it used to sit in was 362px wide while
+                      the Databricks name needs 449px, so it truncated
+                      to "...Python and SQ" (Dec 5 UAT). A native select
+                      cannot wrap, so below md — where even full width
+                      cannot hold the 55-char name — the selected
+                      section's full name also renders as a wrapping
+                      muted line, the same pattern the lesson header
+                      uses for this name. */}
+                  <div className="col-12">
                     <label className="form-label" htmlFor="drill-topic">{cfg.sectionLabel}</label>
                     <select id="drill-topic" className="form-select" value={drillTopic} onChange={(e) => { setDrillTopic(e.target.value); setDrillMode("topic"); }}>
                       {cfg.sections.map((t) => (
@@ -4888,6 +4904,9 @@ export default function Home() {
                         </option>
                       ))}
                     </select>
+                    <small className="text-muted d-block d-md-none mt-1">
+                      {cfg.sectionLabel}: {cfg.sections.find((t) => t.id === drillTopic)?.name ?? ""}
+                    </small>
                     {exam === "cpa" && (
                       <small className="text-muted d-block mt-1">Drills cover all 6 sections; you take 4 on exam day (3 Core + your Discipline).</small>
                     )}
@@ -5649,7 +5668,13 @@ export default function Home() {
                       Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
                     </p>
                   </div>
-                  <div className="col-md-6">
+                  {/* Full-width for the same reason as #drill-topic
+                      above: the Databricks section name needs 449px
+                      and the col-md-6 it sat in truncated it at
+                      narrower desktop widths and at 390px. Below md
+                      the selected section's full name also renders as
+                      a wrapping muted line. */}
+                  <div className="col-12">
                     <label className="form-label" htmlFor="practice-topic">Filter by {cfg.sectionLabel.toLowerCase()}</label>
                     <select id="practice-topic" className="form-select" value={practiceTopic} onChange={(e) => setPracticeTopic(e.target.value)}>
                       <option value="all">All {cfg.sectionsLabel} ({cfg.questions.length})</option>
@@ -5657,6 +5682,11 @@ export default function Home() {
                         <option key={t.id} value={t.id}>{t.name}</option>
                       ))}
                     </select>
+                    {practiceTopic !== "all" && (
+                      <small className="text-muted d-block d-md-none mt-1">
+                        {cfg.sectionLabel}: {cfg.sections.find((t) => t.id === practiceTopic)?.name ?? ""}
+                      </small>
+                    )}
                   </div>
                 </div>
               </div>
