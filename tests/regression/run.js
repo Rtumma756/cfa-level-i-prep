@@ -68,7 +68,10 @@ function loadTsModule(rel) {
 
 async function main() {
   const skipLive = process.argv.includes("--skip-live");
-  const page = read("app/page.tsx");
+  // The app itself moved to app/app/page.tsx (Dec 6, 2026); the root
+  // is now the hero landing page (app/page.tsx), front door to /app.
+  const page = read("app/app/page.tsx");
+  const hero = read("app/page.tsx");
   const layout = read("app/layout.tsx");
   const genie = read("components/Genie.tsx");
   const genieLib = read("lib/genie.ts");
@@ -116,7 +119,7 @@ async function main() {
   check(
     "exam countdown is client-side only (loaded-gated)",
     /daysToExam = exam === "cfa" && loaded \? daysUntil\(/.test(page),
-    "app/page.tsx:1037"
+    "app/app/page.tsx:1037"
   );
 
   // --- Dec 2 blocker: full-mock submit guard.
@@ -124,7 +127,7 @@ async function main() {
     "submit buttons disabled while any written answer unscored",
     page.includes("submit buttons stay disabled while any is unscored") ||
       /stay disabled while any is unscored/.test(page),
-    "app/page.tsx:1387"
+    "app/app/page.tsx:1387"
   );
 
   // --- Standing rule 6 + Dec 4 fix: one shared source of truth for
@@ -223,7 +226,7 @@ async function main() {
       page.includes('MockProgress.ladderStatus(state.mockResults, "full")') &&
       page.includes("MockProgress.externalLadderStatus(state.mockResults)") &&
       page.includes("MockProgress.bestMockTile(state.mockResults)"),
-    "app/page.tsx reads lib/mock-progress.ts"
+    "app/app/page.tsx reads lib/mock-progress.ts"
   );
   check(
     "mock progress: no best > 0 attempted-gating left in page or Genie",
@@ -278,7 +281,7 @@ async function main() {
   );
   // Wiring: every recorded date in the page goes through lib/dates.
   check(
-    "dates: no UTC date recording left in app/page.tsx",
+    "dates: no UTC date recording left in app/app/page.tsx",
     !page.includes("toISOString().slice(0, 10)") &&
       page.includes('from "@/lib/dates"') &&
       page.includes("todayLocal()") &&
@@ -709,13 +712,55 @@ async function main() {
     "a native select cannot wrap: widen it where the width exists, show the full name as a wrapping line where it does not"
   );
 
+  // --- Hero landing page (Dec 6, 2026): the root is the front door,
+  // the app lives at /app. Source-level: every CTA opens the app, the
+  // page carries the W6 sections, and every figure is computed from
+  // the same sources the app uses — never a hard-coded showcase
+  // number (the suite pins the bank totals separately, so a drift in
+  // either place is caught by npm test).
+  check(
+    "hero: every CTA opens the app at /app",
+    (hero.match(/href="\/app"/g) || []).length >= 3 &&
+      hero.includes("Launch app"),
+    "nav + hero + closing CTA, all plain links to /app"
+  );
+  check(
+    "hero: W6 sections present — hero line, 3 steps, feature cards, free note, closing CTA",
+    hero.includes("Study smarter. Pass sooner.") &&
+      hero.includes("How it works") &&
+      hero.includes("Choose your path") &&
+      hero.includes("Learn") &&
+      hero.includes("Practice & track") &&
+      hero.includes("What you get") &&
+      hero.includes("Free, always") &&
+      hero.includes("Ready when you are."),
+    "app/page.tsx"
+  );
+  check(
+    "hero: figures computed from the bank, not hard-coded",
+    hero.includes('from "@/lib/exams"') &&
+      hero.includes("buildModules") &&
+      hero.includes("TOTAL_QUESTIONS") &&
+      hero.includes("TOTAL_MODULES") &&
+      hero.includes("TOTAL_LESSONS") &&
+      !hero.includes("582"),
+    "counts derive from EXAMS configs + lib/paths"
+  );
+  check(
+    "hero: entrance animation respects reduced motion",
+    read("app/globals.css").includes("@media (prefers-reduced-motion: reduce)") &&
+      read("app/globals.css").includes(".landing-enter { animation: none; }"),
+    "app/globals.css"
+  );
+
   // --- Known open item 2 (recorded, NOT gated): title omits Databricks.
   const titleOmitsDatabricks = !/Databricks/.test(layout.split("title:")[1].split("\n")[0]);
   console.log(
     `${titleOmitsDatabricks ? "NOTE" : "INFO"}  page title ${titleOmitsDatabricks ? "still omits Databricks (known open item, not gated)" : "now mentions Databricks — update QUALITY-BAR.md known open items"}`
   );
 
-  // --- Live smoke check: homepage 200 + key flows reachable.
+  // --- Live smoke check: hero at / (200 + hero copy in SSR HTML)
+  // and the app at /app (200 + loading gate + key flows reachable).
   if (skipLive) {
     console.log("SKIP  live smoke check (--skip-live)");
   } else {
@@ -725,24 +770,49 @@ async function main() {
       const res = await fetch(LIVE_URL, { signal: ctrl.signal });
       clearTimeout(t);
       const body = await res.text();
-      check("live homepage returns 200", res.status === 200, `HTTP ${res.status}`);
+      check("live homepage (hero) returns 200", res.status === 200, `HTTP ${res.status}`);
+      check(
+        "live hero renders headline, value line and Launch app CTA",
+        body.includes("Study smarter. Pass sooner.") &&
+          body.includes("Launch app") &&
+          body.includes('href="/app"'),
+        "hero SSR HTML"
+      );
+      check(
+        "live hero proof numbers are the bank totals (582 / 37 / 94)",
+        body.includes(">582<") && body.includes(">37<") && body.includes(">94<"),
+        "computed from EXAMS configs + lib/paths, rendered in SSR HTML"
+      );
+      check(
+        "live hero carries the free note and the 3 steps",
+        body.includes("Free, always") &&
+          body.includes("Choose your path") &&
+          body.includes("Practice &amp; track"),
+        "hero SSR HTML"
+      );
+      const appCtrl = new AbortController();
+      const appT = setTimeout(() => appCtrl.abort(), 20000);
+      const appRes = await fetch(LIVE_URL + "/app", { signal: appCtrl.signal });
+      clearTimeout(appT);
+      const appBody = await appRes.text();
+      check("live app at /app returns 200", appRes.status === 200, `HTTP ${appRes.status}`);
       // First render is the loading card (Dec 4 UAT fix): the
       // dashboard's numbers come from localStorage after mount, so SSR
       // HTML must carry the gate — never false zeros, never the
       // dashboard copy before the client has loaded.
-      check("live first render shows the loading card, not false zeros", body.includes("Loading your progress"), "SSR HTML carries the gate");
+      check("live first render shows the loading card, not false zeros", appBody.includes("Loading your progress"), "SSR HTML carries the gate");
       // Sidebar gate (Dec 4 UAT residual): the sidebar's Coverage /
       // Readiness card renders the same loading line before the
       // client has loaded, so SSR HTML carries it twice — dashboard
       // card + sidebar card — never a 0% / 0-100 flash.
       check(
         "live first render gates the sidebar too, not just the dashboard",
-        (body.match(/Loading your progress/g) || []).length >= 2,
+        (appBody.match(/Loading your progress/g) || []).length >= 2,
         "dashboard + sidebar loading lines in SSR HTML"
       );
       // Dashboard copy renders after client load, so it is asserted in
       // the served page bundle instead of in SSR HTML.
-      const chunkUrls = [...new Set([...body.matchAll(/\/_next\/static\/[^"'\s]+\.js/g)].map((m) => m[0]))];
+      const chunkUrls = [...new Set([...appBody.matchAll(/\/_next\/static\/[^"'\s]+\.js/g)].map((m) => m[0]))];
       let bundle = "";
       for (const u of chunkUrls) {
         try {

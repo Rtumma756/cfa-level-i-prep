@@ -21,6 +21,8 @@ const fs = require("fs");
 const path = require("path");
 
 const BASE = process.argv[2] || process.env.BASE || "https://cfa-level-i-prep.vercel.app";
+// The app itself lives at /app (Dec 6, 2026); the root is the hero.
+const APP_URL = BASE.replace(/\/$/, "") + "/app";
 
 // CFA lesson 1 done, lesson 2 ("Gifts and independence") next —
 // the exact state the Dec 5 UAT had when the button did nothing.
@@ -63,7 +65,7 @@ async function main() {
   // Credentials go in the launch `proxy` option, NOT embedded in a
   // --proxy-server URL. Values are read at runtime, never printed
   // or stored.
-  const launchArgs = ["--no-sandbox"];
+  const launchArgs = ["--no-sandbox", "--disable-dev-shm-usage"]; // /dev/shm is 794M in this sandbox; without this Chromium dies mid-run
   const launchOpts = { args: launchArgs };
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
   if (proxy && !BASE.includes("localhost") && !BASE.includes("127.0.0.1")) {
@@ -96,7 +98,7 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   await page.addInitScript((s) => { localStorage.setItem("exam-prep-v3", JSON.stringify(s)); }, seedState());
-  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.goto(APP_URL, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2500);
   const cont = page.getByText("Continue with this progress");
   if (await cont.count()) await cont.first().click().catch(() => {});

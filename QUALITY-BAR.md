@@ -174,6 +174,25 @@ file covers it too.
 2. **Genie Talk-only now live on Exam Prep too** (voice, no typing;
    `components/Genie.tsx`, `lib/genie.ts`).
 
+## Proven good — hero landing page (Dec 6, 2026, never drop)
+
+1. **The root URL is the front door, the app is one click away.**
+   `/` is the hero landing page (W6 pattern: sticky nav → hero with
+   headline + one-line value + dual CTA → proof numbers → how it works
+   in 3 steps → feature cards → five exam cards → free note → closing
+   CTA → minimal footer). The app itself lives at `/app`
+   (`app/app/page.tsx`, moved verbatim — no screen, data, seed, or
+   entry-flow change). Every CTA is a plain link to `/app` (nav, hero,
+   closing). Animated entrance (fade + slide, staggered) disabled for
+   reduced motion.
+2. **Hero figures are computed, never hard-coded.** Exam count,
+   question total (582), module count (37) and lesson count (94) derive
+   from the EXAMS configs + `lib/paths` `buildModules` — the same
+   sources the app uses — so the hero and the app can never disagree.
+   Pinned by `run.js` (source + live SSR checks) and by the 390px
+   hero overflow + CTA gates in `check-390px.js`. Phone check owed
+   (CHECKLIST P-T11).
+
 ## Proven good — live checks
 
 1. **Live check Dec 3, 2026** (this rollout, fresh fetch of the live
@@ -181,6 +200,8 @@ file covers it too.
    gating ("Not enough data yet — 0 answered, 5 more to measure
    mastery"), next-session direction ("Next session: Ethical and
    Professional Standards"), and "136 study days to the exam".
+   (Dec 6: the homepage is now the hero; the dashboard lives at
+   `/app` — the live smoke check in `run.js` covers both.)
 2. **Daily calendar-check cron live** (exam dates / countdown
    watched daily).
 

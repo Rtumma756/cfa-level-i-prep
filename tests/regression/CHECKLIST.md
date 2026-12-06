@@ -96,15 +96,25 @@ the area, and never claim them verified without that test.
   (Dec 4 UAT state: 152 vs 172 before the fix — a reload must heal
   it to 172 or higher).
 - [ ] **M-9 — 390px overflow gate (Dec 5 benchmark).**
-  `node tests/regression/check-390px.js [base-url]` — all five exams
-  × all thirteen views at 390×844, no horizontal overflow, no clipped
-  text, no element past the right edge — including the Training paths
-  step-2 module list and lesson screen, reached by tapping through. Run it against the local
+  `node tests/regression/check-390px.js [base-url]` — the hero landing
+  page at 390×844 plus all five exams × all thirteen views at
+  390×844, no horizontal overflow, no clipped text, no element past
+  the right edge — including the Training paths step-2 module list and
+  lesson screen, reached by tapping through. Run it against the local
   production build before deploy and against the live site after.
   It SKIPs (exit 0) when playwright-core or a Chromium is missing;
   install the devDependency (`npm install`) for it to run as a hard
   gate. The source-level half lives in `run.js` (stacked-cards
   markers) and runs with `npm test`.
+- [ ] **P-T11 — Hero landing page on his phone (Dec 6).** At ~390px on
+  his phone: the root URL shows the hero (not the app dashboard) —
+  headline "Study smarter. Pass sooner.", one-line value, proof
+  numbers (5 exams, 582 questions, 37 modules, 94 lessons), How it
+  works in 3 steps, feature cards, five exam cards, the "Free,
+  always" note, and the closing CTA; "Launch app" opens the app at
+  /app in one tap. Nothing clipped, nothing overflowing.
+  (Automated half: run.js hero source + live checks and the
+  check-390px.js hero overflow + CTA gates.)
 - [ ] **P-T10 — Training paths on his phone (Dec 5).** At ~390px on
   his phone: (1) Training paths → choose a track — the track cards
   show modules, lessons, minutes and a % with no clipped labels;

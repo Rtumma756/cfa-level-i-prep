@@ -26,6 +26,10 @@ const fs = require("fs");
 const path = require("path");
 
 const BASE = process.argv[2] || process.env.BASE || "https://cfa-level-i-prep.vercel.app";
+// The app itself lives at /app (Dec 6, 2026); the root is the hero
+// landing page. App-view checks run against APP_URL; the hero gets
+// its own 390px overflow check at BASE.
+const APP_URL = BASE.replace(/\/$/, "") + "/app";
 
 function seedState() {
   const mk = (practiceCount, attempts, mocks, streakCount, streakLast) => {
@@ -91,7 +95,7 @@ async function main() {
   // characters breaks Chromium's proxy-URL parsing and surfaces as
   // ERR_NO_SUPPORTED_PROXIES. The value is read at runtime, never
   // printed or stored.
-  const launchArgs = ["--no-sandbox"];
+  const launchArgs = ["--no-sandbox", "--disable-dev-shm-usage"]; // /dev/shm is 794M in this sandbox; without this Chromium dies mid-run
   const launchOpts = { args: launchArgs };
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
   if (proxy && !BASE.includes("localhost") && !BASE.includes("127.0.0.1")) {
@@ -131,7 +135,42 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   await page.addInitScript((s) => { localStorage.setItem("exam-prep-v3", JSON.stringify(s)); }, seedState());
+  // Hero (root) at 390px first: same overflow / clipped-text rules as
+  // the app views. The Genie FAB does not exist on the hero; fixed
+  // elements are still excluded, as in the app-view check.
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const heroFailures = [];
+  {
+    const rep = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const bad = [];
+      for (const el of document.querySelectorAll("body *")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        if (cs.position === "fixed") continue;
+        if (r.right > vw + 1) {
+          bad.push(`overflow <${el.tagName.toLowerCase()}> right=${Math.round(r.right)} "${(el.textContent || "").trim().slice(0, 50)}"`);
+        }
+        if (el.scrollWidth > el.clientWidth + 2 && el.children.length === 0 && (el.textContent || "").trim()
+            && cs.overflowX !== "auto" && cs.overflowX !== "scroll") {
+          bad.push(`clipped <${el.tagName.toLowerCase()}> "${(el.textContent || "").trim().slice(0, 50)}"`);
+        }
+      }
+      return { docOverflow: document.documentElement.scrollWidth - vw, bad: bad.slice(0, 5) };
+    });
+    const ok = rep.docOverflow === 0 && rep.bad.length === 0;
+    console.log(`${ok ? "PASS" : "FAIL"}  390px hero${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
+    if (!ok) heroFailures.push("hero");
+    // The hero's Launch app CTA must reach the app.
+    const cta = page.getByRole("link", { name: "Launch app", exact: true }).first();
+    const ctaOk = (await cta.count()) > 0 && (await cta.getAttribute("href")) === "/app";
+    console.log(`${ctaOk ? "PASS" : "FAIL"}  390px hero CTA links to /app`);
+    if (!ctaOk) heroFailures.push("hero-cta");
+  }
+  await page.goto(APP_URL, { waitUntil: "domcontentloaded" });
   // networkidle is unreliable through proxies (a single slow
   // third-party request stalls it forever); the app hydrates from
   // localStorage after load, so a fixed settle wait is the robust
@@ -140,7 +179,7 @@ async function main() {
   const cont = page.getByText("Continue with this progress");
   if (await cont.count()) await cont.first().click().catch(() => {});
   await page.waitForTimeout(400);
-  const failures = [];
+  const failures = [...heroFailures];
   for (const [examId, examName] of EXAMS) {
     await page.getByRole("button", { name: examName, exact: true }).first()
       .evaluate((el) => el.click()).catch(() => {});
