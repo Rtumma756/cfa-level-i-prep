@@ -207,9 +207,9 @@ file covers it too.
 
 ## Known open items (recorded, NOT fixed here)
 
-1. **Page title still omits Databricks.** `app/layout.tsx:6`:
-   "Exam Prep — CFA Level I, US CPA, CISM & CISSP". Databricks is a
-   live fifth track but is not in the title.
+1. ~~Page title omits Databricks~~ — fixed Dec 20, 2026: title is
+   "Exam Prep (Beta) — CFA Level I, US CPA, CISM, CISSP & Databricks",
+   Beta pill on landing + app (incl. mobile header).
 2. **Timer expiry auto-submits.** The submit guard covers the buttons
    only; when the clock runs out, whatever is there is submitted.
    (Known caveat from the Dec 2 fix.)

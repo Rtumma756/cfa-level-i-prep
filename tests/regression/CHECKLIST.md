@@ -83,8 +83,7 @@ the area, and never claim them verified without that test.
 - [ ] **M-6 — Countdown.** Dashboard countdown matches the real days
   to the CFA window (May 11–17, 2027) and renders only after load
   (no hydration mismatch).
-- [ ] **M-7 — Page title.** Still omits Databricks (known open item)
-  — update QUALITY-BAR.md if it is ever fixed.
+- [x] **M-7 — Page title.** Includes Databricks + Beta (fixed Dec 20, 2026).
 - [ ] **M-8 — First render + live banner (desktop).** Reload with
   stored progress: the dashboard shows "Loading your progress…"
   first, never a flash of zeros; the LEFT SIDEBAR shows the same

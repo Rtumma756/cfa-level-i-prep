@@ -3338,7 +3338,7 @@ export default function Home() {
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 no-print">
             <div>
               <h1 className="h4 mb-0">{NAV.find((n) => n.id === view)?.id === "guides" ? cfg.guideLabel : NAV.find((n) => n.id === view)?.id === "formulas" ? cfg.formulaLabel : NAV.find((n) => n.id === view)?.label}</h1>
-              <small className="text-muted">{cfg.name} · Guest — progress saved in this browser only, separately per exam</small>
+              <span className="beta-pill me-1">Beta</span><small className="text-muted">{cfg.name} · Guest — progress saved in this browser only, separately per exam</small>
             </div>
             <div className="d-flex gap-2 align-items-center flex-wrap">
               <div className="btn-group" role="group" aria-label="Choose exam">
