@@ -3226,7 +3226,7 @@ export default function Home() {
           <div className="d-flex align-items-center gap-2 mb-1">
             <span className="fs-3" aria-hidden="true">🎓</span>
             <div>
-              <div className="fw-bold lh-1">Exam Prep</div>
+              <div className="fw-bold lh-1">Exam Prep <span className="beta-pill">Beta</span></div>
               <small className="text-muted">{cfg.name} · {cfg.tagline}</small>
             </div>
           </div>

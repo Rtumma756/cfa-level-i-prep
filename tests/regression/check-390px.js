@@ -132,7 +132,9 @@ async function main() {
   // fails ERR_CERT_AUTHORITY_INVALID. This is a layout check only;
   // site identity is verified by run.js's live fetch, which performs
   // full certificate validation.
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  const WIDTH = Number(process.env.WIDTH || 390);
+  const HEIGHT = WIDTH <= 430 ? 844 : WIDTH <= 900 ? 1024 : 900;
+  const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   await page.addInitScript((s) => { localStorage.setItem("exam-prep-v3", JSON.stringify(s)); }, seedState());
   // Hero (root) at 390px first: same overflow / clipped-text rules as
@@ -162,12 +164,12 @@ async function main() {
       return { docOverflow: document.documentElement.scrollWidth - vw, bad: bad.slice(0, 5) };
     });
     const ok = rep.docOverflow === 0 && rep.bad.length === 0;
-    console.log(`${ok ? "PASS" : "FAIL"}  390px hero${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
+    console.log(`${ok ? "PASS" : "FAIL"}  ${WIDTH}px hero${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
     if (!ok) heroFailures.push("hero");
     // The hero's Launch app CTA must reach the app.
     const cta = page.getByRole("link", { name: "Launch app", exact: true }).first();
     const ctaOk = (await cta.count()) > 0 && (await cta.getAttribute("href")) === "/app";
-    console.log(`${ctaOk ? "PASS" : "FAIL"}  390px hero CTA links to /app`);
+    console.log(`${ctaOk ? "PASS" : "FAIL"}  ${WIDTH}px hero CTA links to /app`);
     if (!ctaOk) heroFailures.push("hero-cta");
   }
   await page.goto(APP_URL, { waitUntil: "domcontentloaded" });
@@ -208,7 +210,7 @@ async function main() {
         return { docOverflow: document.documentElement.scrollWidth - vw, bad: bad.slice(0, 5) };
       });
       const ok = rep.docOverflow === 0 && rep.bad.length === 0;
-      console.log(`${ok ? "PASS" : "FAIL"}  390px ${examId}/${VIEWS[vi]}${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
+      console.log(`${ok ? "PASS" : "FAIL"}  ${WIDTH}px ${examId}/${VIEWS[vi]}${ok ? "" : ` — docOverflow=${rep.docOverflow} ${rep.bad.join(" | ")}`}`);
       if (!ok) failures.push(`${examId}/${VIEWS[vi]}`);
       // Training paths (Dec 5) has two more screens behind taps —
       // step 2 (module list) and the lesson screen — which the nav
@@ -241,7 +243,7 @@ async function main() {
             await page.waitForTimeout(600);
             const rep2 = await overflowNow();
             const ok2 = rep2.docOverflow === 0 && rep2.bad.length === 0;
-            console.log(`${ok2 ? "PASS" : "FAIL"}  390px ${examId}/paths-step2${ok2 ? "" : ` — docOverflow=${rep2.docOverflow} ${rep2.bad.join(" | ")}`}`);
+            console.log(`${ok2 ? "PASS" : "FAIL"}  ${WIDTH}px ${examId}/paths-step2${ok2 ? "" : ` — docOverflow=${rep2.docOverflow} ${rep2.bad.join(" | ")}`}`);
             if (!ok2) failures.push(`${examId}/paths-step2`);
             const openLesson = page.getByRole("button", { name: /^Open lesson: / }).first();
             if (await openLesson.count()) {
@@ -249,18 +251,18 @@ async function main() {
               await page.waitForTimeout(600);
               const rep3 = await overflowNow();
               const ok3 = rep3.docOverflow === 0 && rep3.bad.length === 0;
-              console.log(`${ok3 ? "PASS" : "FAIL"}  390px ${examId}/paths-lesson${ok3 ? "" : ` — docOverflow=${rep3.docOverflow} ${rep3.bad.join(" | ")}`}`);
+              console.log(`${ok3 ? "PASS" : "FAIL"}  ${WIDTH}px ${examId}/paths-lesson${ok3 ? "" : ` — docOverflow=${rep3.docOverflow} ${rep3.bad.join(" | ")}`}`);
               if (!ok3) failures.push(`${examId}/paths-lesson`);
             } else {
-              console.log(`FAIL  390px ${examId}/paths-lesson — no lesson button found after opening the track`);
+              console.log(`FAIL  ${WIDTH}px ${examId}/paths-lesson — no lesson button found after opening the track`);
               failures.push(`${examId}/paths-lesson`);
             }
           } else {
-            console.log(`FAIL  390px ${examId}/paths-step2 — no "2 · Learn" stepper found`);
+            console.log(`FAIL  ${WIDTH}px ${examId}/paths-step2 — no "2 · Learn" stepper found`);
             failures.push(`${examId}/paths-step2`);
           }
         } else {
-          console.log(`FAIL  390px ${examId}/paths-step2 — no track button found for ${trackName}`);
+          console.log(`FAIL  ${WIDTH}px ${examId}/paths-step2 — no track button found for ${trackName}`);
           failures.push(`${examId}/paths-step2`);
         }
       }
@@ -268,10 +270,10 @@ async function main() {
   }
   await browser.close();
   if (failures.length) {
-    console.log(`\n390px check FAILED on: ${failures.join(", ")}`);
+    console.log(`\n${WIDTH}px check FAILED on: ${failures.join(", ")}`);
     process.exit(1);
   }
-  console.log("\n390px check GREEN — every view, all five exams, no overflow at 390px.");
+  console.log(`\n${WIDTH}px check GREEN — every view, all five exams, no overflow at ${WIDTH}px.`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

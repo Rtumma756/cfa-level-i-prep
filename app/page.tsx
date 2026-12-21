@@ -25,6 +25,23 @@ const TOTAL_MODULES = TRACKS.reduce(
 );
 const TOTAL_LESSONS = TRACKS.reduce((sum, cfg) => sum + cfg.bites.length, 0);
 
+
+const ICON_PATHS: Record<string, string> = {
+  pen: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-14v6l4 2",
+  target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-4a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+  repeat: "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",
+  notebook: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Zm0 0A2.5 2.5 0 0 0 6.5 22H20v-5",
+  layers: "m12 2 9 5-9 5-9-5 9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5",
+  check: "M20 6 9 17l-5-5",
+};
+function Icon({ name }: { name: string }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>
+  );
+}
+const SAMPLE_QUESTION = EXAMS.cfa.questions[0];
+
 const STEPS = [
   {
     n: "1",
@@ -45,32 +62,32 @@ const STEPS = [
 
 const FEATURES = [
   {
-    icon: "✎",
+    icon: "pen",
     title: "Original questions",
     text: "Written to the official syllabi — with hints that never leak the answer.",
   },
   {
-    icon: "◷",
+    icon: "clock",
     title: "Timed mocks, real pace",
     text: "Exam conditions, honestly labelled: CFA at 90 seconds a question, two sessions, no going back.",
   },
   {
-    icon: "◎",
+    icon: "target",
     title: "Concept mastery",
     text: "See which concepts you have actually mastered — and what to study next.",
   },
   {
-    icon: "↻",
+    icon: "repeat",
     title: "Spaced repetition",
     text: "Re-tests at 1, 3 and 7 days. Mastery holds only if the re-test passes.",
   },
   {
-    icon: "✕",
+    icon: "notebook",
     title: "Mistake notebook",
     text: "Every miss, the right answer, and why — grouped by topic.",
   },
   {
-    icon: "▤",
+    icon: "layers",
     title: "Flashcards & readiness",
     text: "Spaced flashcards and a readiness score against the 70% prep benchmark.",
   },
@@ -83,7 +100,7 @@ export default function LandingPage() {
       <header className="landing-nav sticky-top">
         <div className="container d-flex align-items-center justify-content-between py-2">
           <Link href="/" className="landing-logo text-decoration-none">
-            <span className="landing-logo-mark" aria-hidden="true">✓</span> Exam Prep
+            <span className="landing-logo-mark" aria-hidden="true"><Icon name="check" /></span> Exam Prep <span className="beta-pill">Beta</span>
           </Link>
           <nav className="d-none d-md-flex align-items-center gap-4" aria-label="Page">
             <a href="#how" className="landing-nav-link">How it works</a>
@@ -97,31 +114,50 @@ export default function LandingPage() {
       </header>
 
       <main>
-        {/* Hero — headline + one-line value + dual CTA (W6). */}
+        {/* Hero — cinematic gradient, copy left, real product UI right. */}
         <section className="landing-hero">
-          <div className="container text-center py-5">
-            <p className="landing-eyebrow landing-enter">Free exam prep · No account · No paywall</p>
-            <h1 className="landing-title landing-enter" style={{ animationDelay: "80ms" }}>
-              Study smarter. Pass sooner.
-            </h1>
-            <p className="landing-value landing-enter mx-auto" style={{ animationDelay: "160ms" }}>
-              Exam prep for CFA Level I, US CPA, CISM, CISSP and Databricks — practice
-              questions, timed mocks, and a plan that points at your weakest topic.
-            </p>
-            <div
-              className="d-flex flex-column flex-sm-row gap-2 justify-content-center landing-enter"
-              style={{ animationDelay: "240ms" }}
-            >
-              <Link href="/app" className="btn btn-light btn-lg landing-cta-hero">
-                Launch app
-              </Link>
-              <a href="#how" className="btn btn-outline-light btn-lg">
-                See how it works
-              </a>
+          <div className="container py-5">
+            <div className="row align-items-center g-4 g-lg-5">
+              <div className="col-12 col-lg-6 text-center text-lg-start">
+                <p className="landing-eyebrow landing-enter">Beta · Free exam prep · No account · No paywall</p>
+                <h1 className="landing-title landing-enter" style={{ animationDelay: "80ms" }}>
+                  Study smarter. Pass sooner.
+                </h1>
+                <p className="landing-value landing-enter" style={{ animationDelay: "160ms" }}>
+                  Exam prep for CFA Level I, US CPA, CISM, CISSP and Databricks — practice
+                  questions, timed mocks, and a plan that points at your weakest topic.
+                </p>
+                <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center justify-content-lg-start landing-enter" style={{ animationDelay: "240ms" }}>
+                  <Link href="/app" className="btn btn-light btn-lg landing-cta-hero">Launch app</Link>
+                  <a href="#how" className="btn btn-outline-light btn-lg">See how it works</a>
+                </div>
+                <p className="landing-hero-note landing-enter" style={{ animationDelay: "320ms" }}>
+                  Free — no sign-up. Your progress stays in your browser.
+                </p>
+              </div>
+              <div className="col-12 col-lg-6 landing-enter" style={{ animationDelay: "200ms" }}>
+                <div className="hero-product" aria-label="Preview of the Exam Prep app">
+                  <div className="hero-product-bar"><span /><span /><span /><strong>Exam Prep</strong><span className="beta-pill">Beta</span></div>
+                  <div className="hero-product-grid">
+                    {TRACKS.map((cfg) => (
+                      <div key={cfg.id} className="hero-track">
+                        <strong>{cfg.name}</strong>
+                        <span>{cfg.questions.length} questions</span>
+                      </div>
+                    ))}
+                    <div className="hero-track hero-track-total">
+                      <strong>{TOTAL_QUESTIONS} questions</strong>
+                      <span>{TOTAL_MODULES} modules · {TOTAL_LESSONS} lessons</span>
+                    </div>
+                  </div>
+                  <div className="hero-question">
+                    <span className="hero-question-label">Sample question · CFA Level I</span>
+                    <p>{SAMPLE_QUESTION.question}</p>
+                    <span className="hero-question-hint">Hints never leak the answer.</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p className="landing-hero-note landing-enter" style={{ animationDelay: "320ms" }}>
-              Free — no sign-up. Your progress stays in your browser.
-            </p>
           </div>
         </section>
 
@@ -180,7 +216,7 @@ export default function LandingPage() {
             {FEATURES.map((f) => (
               <div key={f.title} className="col-12 col-sm-6 col-lg-4">
                 <div className="card h-100 p-3">
-                  <div className="landing-feature-icon" aria-hidden="true">{f.icon}</div>
+                  <div className="landing-feature-icon" aria-hidden="true"><Icon name={f.icon} /></div>
                   <h3 className="h6 mt-2 mb-1">{f.title}</h3>
                   <p className="text-muted mb-0">{f.text}</p>
                 </div>

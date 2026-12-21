@@ -753,11 +753,10 @@ async function main() {
     "app/globals.css"
   );
 
-  // --- Known open item 2 (recorded, NOT gated): title omits Databricks.
-  const titleOmitsDatabricks = !/Databricks/.test(layout.split("title:")[1].split("\n")[0]);
-  console.log(
-    `${titleOmitsDatabricks ? "NOTE" : "INFO"}  page title ${titleOmitsDatabricks ? "still omits Databricks (known open item, not gated)" : "now mentions Databricks — update QUALITY-BAR.md known open items"}`
-  );
+  // Dec 20 2026 premium round: Beta pill + Databricks in title, gated.
+  check("title includes Databricks and Beta", /Databricks/.test(layout.split("title:")[1].split("\n")[0]) && /Beta/.test(layout), "app/layout.tsx");
+  check("Beta pill on landing and in app", hero.includes("beta-pill") && page.includes("beta-pill"), "app/page.tsx + app/app/page.tsx");
+  check("hero shows real product UI (computed tracks + sample question)", hero.includes("hero-product") && hero.includes("SAMPLE_QUESTION"), "app/page.tsx");
 
   // --- Live smoke check: hero at / (200 + hero copy in SSR HTML)
   // and the app at /app (200 + loading gate + key flows reachable).
