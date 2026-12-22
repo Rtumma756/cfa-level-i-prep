@@ -499,3 +499,9 @@ main.col-lg-9 { padding-bottom: 6rem !important; }
 @media (hover:hover){.landing .card{transition:transform .25s ease,box-shadow .25s ease}.landing .card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(16,24,40,.12)}}
 @media (max-width:575.98px){.hero-product-grid{grid-template-columns:1fr 1fr}.landing-title{font-size:2.15rem}}
 @media (prefers-reduced-motion:reduce){.landing .card{transition:none}.landing .card:hover{transform:none}}
+
+/* Audit 2026-12-21: touch targets + overflow guard */
+html, body { overflow-x: clip; }
+button, .btn, a.btn, [role="button"], input, select, textarea { min-height: 44px; }
+.btn-sm { min-height: 44px; }
+img, svg, video { max-width: 100%; }

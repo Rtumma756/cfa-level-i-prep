@@ -758,6 +758,13 @@ async function main() {
   check("Beta pill on landing and in app", hero.includes("beta-pill") && page.includes("beta-pill"), "app/page.tsx + app/app/page.tsx");
   check("hero shows real product UI (computed tracks + sample question)", hero.includes("hero-product") && hero.includes("SAMPLE_QUESTION"), "app/page.tsx");
 
+  // Dec 21 2026 audit: headers/CSRF/body-cap middleware + touch/overflow.
+  const mw = read("middleware.ts");
+  check("audit: CSP + frame/nosniff headers in middleware", mw.includes("Content-Security-Policy") && mw.includes("frame-ancestors 'none'") && mw.includes("X-Content-Type-Options"), "middleware.ts");
+  check("audit: cross-site mutating API POSTs 403", mw.includes("sec-fetch-site") && mw.includes("cross_site") && mw.includes("403"), "middleware.ts");
+  check("audit: oversize API body 413", mw.includes("payload_too_large") && mw.includes("413"), "middleware.ts");
+  check("audit: 44px touch + overflow guard", read("app/globals.css").includes("min-height: 44px") && read("app/globals.css").includes("overflow-x: clip"), "app/globals.css");
+
   // --- Live smoke check: hero at / (200 + hero copy in SSR HTML)
   // and the app at /app (200 + loading gate + key flows reachable).
   if (skipLive) {
