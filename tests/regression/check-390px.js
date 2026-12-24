@@ -268,6 +268,79 @@ async function main() {
       }
     }
   }
+  // Option D running-mock check: seed a persisted Timed attempt
+  // (4:00 left, so the 5-minute warning shows) per track, resume it,
+  // and assert the sticky bar is visible after scrolling, the
+  // warning names blanks, the paused card hides questions, and
+  // nothing overflows. Fixed elements are excluded from the generic
+  // overflow scan, so bar visibility is asserted explicitly here.
+  for (const [examId, examName] of EXAMS) {
+    await page.evaluate((id) => {
+      const root = JSON.parse(localStorage.getItem("exam-prep-v3") || "{}");
+      root.exam = id;
+      localStorage.setItem("exam-prep-v3", JSON.stringify(root));
+      const total = id === "cism" ? 1920 : id === "databricks" ? 2400 : 1800;
+      const ids = id === "cpa" || id === "cissp" ? Array.from({ length: 20 }, (_, i) => 101 + i) : Array.from({ length: 20 }, (_, i) => i + 1);
+      localStorage.setItem("exam-prep-active-attempt-v1", JSON.stringify({
+        version: 1, id: "att-390-" + id, exam: id, mode: "timed", section: "",
+        session: 1, phase: "running", totalSeconds: total,
+        deadlineMs: Date.now() + 240000, breakDeadlineMs: null, session2DeadlineMs: null,
+        paused: false, pausedEver: false, pausedRemaining: total,
+        baseActiveSeconds: 0, announced: [], autoSubmitted: false, expiryDate: null,
+        sessionTimes: [], sessionCounts: [], questionIds: ids, answers: {}, freeText: {}, firstAnswers: {},
+      }));
+    }, examId);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1800);
+    const cont2 = page.getByText("Continue with this progress");
+    if (await cont2.count()) await cont2.first().click().catch(() => {});
+    await page.waitForTimeout(400);
+    const resume = page.getByRole("button", { name: /Resume attempt|and resume/ });
+    if (await resume.count()) await resume.first().click().catch(() => {});
+    await page.waitForTimeout(800);
+    const rep = await page.evaluate(() => {
+      const bar = document.querySelector('[data-testid="mock-sticky-bar"]');
+      const warn = document.querySelector('[data-testid="time-almost-up-warning"], [data-testid="time-final-countdown"]');
+      const card = bar ? bar.parentElement : null;
+      const cardBottom = card ? card.getBoundingClientRect().bottom + window.scrollY : document.body.scrollHeight;
+      window.scrollTo({ top: Math.max(0, cardBottom - window.innerHeight - 100), behavior: "instant" });
+      const r = bar ? bar.getBoundingClientRect() : null;
+      return {
+        bar: !!bar,
+        barVisibleAfterScroll: !!r && r.top >= -2 && r.top < window.innerHeight && r.right <= window.innerWidth + 1,
+        warnText: warn ? warn.textContent : "",
+        docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    await page.waitForTimeout(300);
+    const rep2 = await page.evaluate(() => {
+      const bar = document.querySelector('[data-testid="mock-sticky-bar"]');
+      const r = bar ? bar.getBoundingClientRect() : null;
+      return { barTop: r ? Math.round(r.top) : null, barRight: r ? Math.round(r.right) : null, vw: window.innerWidth };
+    });
+    const okBar = rep.bar && rep2.barTop !== null && rep2.barTop >= -2 && rep2.barTop < 200 && rep2.barRight <= rep2.vw + 1;
+    const okWarn = /still blank/.test(rep.warnText);
+    console.log(`${okBar && okWarn && rep.docOverflow === 0 ? "PASS" : "FAIL"}  ${WIDTH}px ${examId}/running-mock sticky+warning${okBar && okWarn ? "" : ` — bar=${rep.bar} top=${rep2.barTop} right=${rep2.barRight}/${rep2.vw} warn="${rep.warnText.slice(0, 60)}" docOverflow=${rep.docOverflow}`}`);
+    if (!(okBar && okWarn && rep.docOverflow === 0)) failures.push(`${examId}/running-mock`);
+    const pauseBtn = page.getByRole("button", { name: "Pause", exact: true });
+    if (await pauseBtn.count()) await pauseBtn.first().click().catch(() => {});
+    await page.waitForTimeout(500);
+    const paused = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="mock-paused-card"]');
+      return { card: !!card, overflow: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    console.log(`${paused.card && paused.overflow === 0 ? "PASS" : "FAIL"}  ${WIDTH}px ${examId}/paused-mock card`);
+    if (!(paused.card && paused.overflow === 0)) failures.push(`${examId}/paused-mock`);
+    // Finish the paused attempt so the beforeunload flush cannot
+    // rewrite it over the next track's seed.
+    const submitBtn = page.getByRole("button", { name: "Submit mock", exact: true });
+    if (await submitBtn.count()) await submitBtn.first().click().catch(() => {});
+    await page.waitForTimeout(400);
+    const confirmBtn = page.getByRole("button", { name: "Submit anyway", exact: true });
+    if (await confirmBtn.count()) await confirmBtn.first().click().catch(() => {});
+    await page.waitForTimeout(600);
+    await page.evaluate(() => localStorage.removeItem("exam-prep-active-attempt-v1"));
+  }
   await browser.close();
   if (failures.length) {
     console.log(`\n${WIDTH}px check FAILED on: ${failures.join(", ")}`);

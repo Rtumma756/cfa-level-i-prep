@@ -122,12 +122,16 @@ async function main() {
     "app/app/page.tsx:1037"
   );
 
-  // --- Dec 2 blocker: full-mock submit guard.
+  // --- Option D (Dec 23 2026): post-clock written scoring replaces
+  // the disabled-submit guard — any finish routes unscored written
+  // answers to scoring after the clock stops, never silent zero.
   check(
-    "submit buttons disabled while any written answer unscored",
-    page.includes("submit buttons stay disabled while any is unscored") ||
-      /stay disabled while any is unscored/.test(page),
-    "app/app/page.tsx:1387"
+    "post-clock scoring routes unscored written answers (no silent zero)",
+    page.includes("unscoredAttemptedCount") &&
+      page.includes('data-testid="mock-scoring"') &&
+      page.includes('data-testid="full-scoring"') &&
+      page.includes("Score your written answers — the clock has stopped"),
+    "timed + full + sim scoring steps"
   );
 
   // --- Standing rule 6 + Dec 4 fix: one shared source of truth for
@@ -235,6 +239,137 @@ async function main() {
       genieLib.includes("mockCounts.") &&
       genieLib.includes("mockExamsTaken > 0"),
     "attempted-ness comes from counts, not scores"
+  );
+
+  // --- Option D tiered mock timer (Dec 23 2026): pure core in
+  // lib/mock-timer.ts + paused exclusion in lib/mock-progress.ts.
+  const mt = loadTsModule("lib/mock-timer.ts");
+  check(
+    "timer: Timed durations per exam pace (CFA/CPA/CISSP 1800, CISM 1920, Databricks 2400)",
+    mt.timedMockSeconds("cfa") === 1800 && mt.timedMockSeconds("cpa") === 1800 &&
+      mt.timedMockSeconds("cism") === 1920 && mt.timedMockSeconds("cissp") === 1800 &&
+      mt.timedMockSeconds("databricks") === 2400,
+    "20 questions at real pace"
+  );
+  check(
+    "timer: wall-clock deadline deducts background jump in full",
+    mt.remainingSeconds(mt.deadlineFrom(1000000, 1800), 1000000) === 1800 &&
+      mt.remainingSeconds(mt.deadlineFrom(1000000, 1800), 1000000 + 10 * 60 * 1000) === 1200 &&
+      mt.remainingSeconds(mt.deadlineFrom(1000000, 1800), 1000000 + 31 * 60 * 1000) === 0 &&
+      mt.isExpired(mt.deadlineFrom(1000000, 1800), 1000000 + 1800 * 1000),
+    "10 min away = 10 min deducted; expiry at deadline"
+  );
+  check(
+    "timer: warning thresholds by session length",
+    JSON.stringify(mt.warningThresholds(14400)) === "[1800,600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(2250)) === "[600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(3840)) === "[600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(2400, true)) === "[300,60]" &&
+      JSON.stringify(mt.warningThresholds(1800)) === "[300,60]",
+    ">=2h 30/10/5/1; 37-64min 10/5/1; Timed 5/1"
+  );
+  check(
+    "timer: background jump announces only current threshold, once",
+    mt.currentWarning(14400, 1700, []) === 1800 &&
+      mt.currentWarning(14400, 240, []) === 300 &&
+      mt.currentWarning(14400, 240, [300]) === null &&
+      mt.currentWarning(14400, 50, [300]) === 60 &&
+      mt.currentWarning(1800, 400, []) === null,
+    "jump 30->5 announces 5 only"
+  );
+  check(
+    "timer: pause freezes remaining, resume re-arms deadline",
+    mt.pausedRemaining(mt.deadlineFrom(0, 1800), 600000) === 1200 &&
+      mt.remainingSeconds(mt.resumedDeadline(5000000, 1200), 5000000) === 1200,
+    "paused time never counts"
+  );
+  check(
+    "timer: active time excludes pause/break and caps at duration",
+    mt.activeTimeUsed(0, 0, 600000, 1800) === 600 &&
+      mt.activeTimeUsed(600, null, 99999999, 1800) === 600 &&
+      mt.activeTimeUsed(0, 0, 99999999, 1800) === 1800,
+    "expiry-while-away caps at session total"
+  );
+  check(
+    "timer: CFA cascade deadlines derive from Session 1 deadline",
+    (() => { const c = mt.cascadeDeadlines(1000000, 1800, 2250);
+      return c.breakDeadlineMs === 1000000 + 1800000 && c.session2DeadlineMs === 1000000 + 4050000; })(),
+    "scoring/away cannot manufacture break"
+  );
+  check(
+    "timer: expiry-while-away dated to expiry day (local)",
+    mt.expiryLocalDate(new Date(2026, 11, 4, 23, 59).getTime()) === "2026-12-04",
+    "not return day"
+  );
+  check(
+    "timer: passive gaps between first answers, longest first",
+    (() => { const g = mt.longestGaps([
+      { at: 90, label: "Q1", topic: "Ethics" },
+      { at: 400, label: "Q2", topic: "Quant" },
+      { at: 460, label: "Q3", topic: "FSA" },
+    ], 2);
+      return g.length === 2 && g[0].label === "Q2" && g[0].gapSeconds === 310 && g[1].gapSeconds === 90; })(),
+    "gaps, never claimed dwell"
+  );
+  const pausedOnly = [{ kind: "timed", pct: 90, paused: true, date: "2026-12-23", score: 18, total: 20 }];
+  const pausedPlusReal = [...pausedOnly, R("timed", 60)];
+  check(
+    "timer: paused Timed counts as taken, excluded from best/ladder/readiness",
+    mp.mockCount(pausedOnly, "timed") === 1 &&
+      mp.mockExamsTaken(pausedOnly) === 1 &&
+      mp.bestMock(pausedOnly, "timed") === 0 &&
+      mp.bestAnyMock(pausedOnly) === 0 &&
+      mp.ladderStatus(pausedOnly, "timed") !== "Not attempted" &&
+      mp.bestMockTile(pausedOnly) === "Paused only" &&
+      mp.bestMock(pausedPlusReal, "timed") === 60 &&
+      mp.ladderStatus(pausedPlusReal, "timed") === "Best 60%",
+    "paused-only rung never Not attempted; unpaused best wins"
+  );
+  check(
+    "timer: old MockResult without new fields still counts (grandfathered)",
+    mp.bestMock([R("timed", 75)], "timed") === 75 &&
+      mp.ladderStatus([R("timed", 0)], "timed") === "Best 0%",
+    "0% semantics intact"
+  );
+  check(
+    "timer wiring: no decrement timers remain; deadline tick + visibility recompute",
+    !/set(Mock|Full|Sim)Seconds\(\(s\) => s - 1\)/.test(page) &&
+      page.includes("remainingSeconds(m.deadlineMs, Date.now())") &&
+      page.includes("visibilitychange"),
+    "wall-clock only"
+  );
+  check(
+    "timer wiring: sticky bar + warnings in all three modes, blanks named",
+    (page.match(/<StickyTimerBar/g) || []).length === 3 &&
+      (page.match(/<TimeAlmostUpWarning/g) || []).length === 3 &&
+      page.includes("still blank") &&
+      page.includes('data-testid="mock-sticky-bar"'),
+    "simulation gains warnings too"
+  );
+  check(
+    "timer wiring: duration truth derived from pace config, no hardcoded 90s/30:00 copy",
+    page.includes("timedMockSeconds(exam)") &&
+      page.includes("cfg.mockPaceLabel") &&
+      !page.includes("90 seconds each") &&
+      !genieLib.includes("90 seconds each") &&
+      genieLib.includes("TIMED_PACE_SECONDS[ctx.exam]"),
+    "card/ladder/toast/progress/Genie agree"
+  );
+  check(
+    "timer wiring: pause only Timed, questions hidden, Genie blocked",
+    page.includes('data-testid="mock-paused-card"') &&
+      page.includes("disabled={!!mockPaused}") &&
+      !/pauseFull|pauseSim/.test(page),
+    "Full/Simulation never pause"
+  );
+  check(
+    "timer wiring: refresh-resume persistence + confirm + allowReveal false while clock runs",
+    page.includes("exam-prep-active-attempt-v1") &&
+      page.includes("restoreAttempt") &&
+      page.includes('data-testid="confirm-finish"') &&
+      (page.match(/allowReveal: false/g) || []).length >= 4 &&
+      page.includes("clock keeps running and you resume against the deadline"),
+    "strict auto-resume, Timed resume-or-discard"
   );
 
   // --- Dec 4 UAT side-observations: local dates (lib/dates.ts),

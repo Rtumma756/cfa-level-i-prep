@@ -12,6 +12,7 @@ import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADA
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import * as MockProgress from "@/lib/mock-progress";
+import { TIMED_PACE_SECONDS, timedMockSeconds, deadlineFrom, remainingSeconds, currentWarning, warningLabel, warningThresholds, cascadeDeadlines, expiryLocalDate, longestGaps, type FirstAnswer, type AnswerGap } from "@/lib/mock-timer";
 import { localDateStr, todayLocal, yesterdayLocal, nextStreak } from "@/lib/dates";
 import { reconcileExamCounters, totalAttemptsAnswered } from "@/lib/progress-counts";
 import { buildModules, pathProgress, type PathModule } from "@/lib/paths";
@@ -45,7 +46,51 @@ interface MockResult {
   provider?: string;
   /** Set when this result came from an exam-condition simulation (Priority 6) — a full mock sat under exam rules. */
   simulation?: boolean;
+  /** Option D (Dec 23 2026): active seconds used (pause/break excluded, capped at session total). */
+  timeUsedSeconds?: number;
+  /** Timed practice mock that was paused — taken, but excluded from best/ladder/readiness/Genie. */
+  paused?: boolean;
+  /** Clock expired (incl. expiry while away) rather than manual submit. */
+  autoSubmitted?: boolean;
+  /** Passive pace: longest gaps before first answers, honestly labelled gaps. */
+  slowestGaps?: AnswerGap[];
 }
+
+type AttemptMode = "timed" | "full" | "sim";
+interface FreeTextEntry { text: string; revealed: boolean; covered: Record<number, boolean>; }
+/** The single active timed attempt (Option D). Persisted to
+ *  localStorage so refresh/background resumes against the wall-clock
+ *  deadline instead of losing the mock. */
+interface AttemptMeta {
+  id: string;
+  exam: ExamId;
+  mode: AttemptMode;
+  section: string;
+  session: number;
+  phase: "running" | "scoring" | "break";
+  totalSeconds: number;
+  deadlineMs: number | null;
+  breakDeadlineMs: number | null;
+  session2DeadlineMs: number | null;
+  paused: boolean;
+  pausedEver: boolean;
+  pausedRemaining: number;
+  /** Active seconds banked before the current session. */
+  baseActiveSeconds: number;
+  announced: number[];
+  autoSubmitted: boolean;
+  expiryDate: string | null;
+  sessionTimes: number[];
+  sessionCounts: number[];
+}
+interface AttemptRecord extends AttemptMeta {
+  version: 1;
+  questionIds: number[];
+  answers: Record<string, number>;
+  freeText: Record<string, FreeTextEntry>;
+  firstAnswers: Record<string, FirstAnswer>;
+}
+const ATTEMPT_KEY = "exam-prep-active-attempt-v1";
 
 interface FlashState {
   grade: string;
@@ -297,26 +342,53 @@ function fmtClock(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// "Time almost up" warning for timed mocks (timed mock + full mock):
-// amber at 5 minutes remaining, red final-countdown state in the last
-// minute. Warning only — auto-submit at 0:00 is unchanged.
-function TimeAlmostUpWarning({ seconds }: { seconds: number }) {
+// Time warnings (Option D): thresholds by session length, naming
+// blanks remaining. Visual only — the single live region in the
+// sticky bar announces once per threshold, never per second.
+function TimeAlmostUpWarning({ seconds, total, blanks, timed }: { seconds: number; total: number; blanks: number; timed?: boolean }) {
   if (seconds <= 0) return null;
-  if (seconds <= 60) {
-    return (
-      <div className="alert alert-danger mt-2 mb-0" role="alert" data-testid="time-final-countdown" aria-live="assertive">
-        ⏰ Final minute — {fmtClock(seconds)} left. Your mock will auto-submit when the timer reaches 0:00, so submit now if you are done.
+  const crossed = warningThresholds(total, !!timed).filter((t) => seconds <= t);
+  if (crossed.length === 0) return null;
+  const threshold = Math.min(...crossed);
+  const final = seconds <= 60;
+  return (
+    <div className={`alert ${final ? "alert-danger" : "alert-warning"} mt-2 mb-0`} data-testid={final ? "time-final-countdown" : "time-almost-up-warning"} aria-hidden="true">
+      ⏰ {warningLabel(threshold)} — {fmtClock(seconds)} left · {blanks} question{blanks === 1 ? "" : "s"} still blank. Your mock will auto-submit when the timer reaches 0:00{blanks > 0 ? " — a guess beats a blank" : ""}.
+    </div>
+  );
+}
+
+// Sticky timer bar: clock + answered/total (MCQ + written + TBS) +
+// submit stay visible while scrolling the one-page question list,
+// on phone and desktop. One live region announces warnings once.
+function StickyTimerBar(props: {
+  label: string; seconds: number; total: number; answered: number; totalQuestions: number;
+  announce: string; submitLabel: string; onSubmit: () => void;
+  paused?: boolean; onPause?: () => void; onResume?: () => void;
+}) {
+  const blanks = Math.max(0, props.totalQuestions - props.answered);
+  return (
+    <div className="mock-sticky-bar" data-testid="mock-sticky-bar">
+      <span className="fw-bold small">{props.label}</span>
+      <span className={`fs-5 fw-bold ${props.seconds <= 60 && !props.paused ? "text-danger" : ""}`}>⏱ {fmtClock(props.seconds)}{props.paused ? " (paused)" : ""}</span>
+      <span className="badge text-bg-primary">{props.answered} / {props.totalQuestions} answered{blanks > 0 ? ` · ${blanks} blank` : ""}</span>
+      <span className="visually-hidden" role="status" aria-live="polite">{props.announce}</span>
+      {props.onPause && !props.paused && <button className="btn btn-outline-secondary btn-sm" onClick={props.onPause}>Pause</button>}
+      {props.onResume && props.paused && <button className="btn btn-primary btn-sm" onClick={props.onResume}>Resume mock</button>}
+      <button className="btn btn-success btn-sm" onClick={props.onSubmit}>{props.submitLabel}</button>
+      <div className="progress progress-thin w-100" role="progressbar" aria-valuenow={props.seconds} aria-valuemin={0} aria-valuemax={props.total}>
+        <div className="progress-bar" style={{ width: `${props.total > 0 ? Math.min(100, (props.seconds / props.total) * 100) : 0}%` }} />
       </div>
-    );
-  }
-  if (seconds <= 300) {
-    return (
-      <div className="alert alert-warning mt-2 mb-0" role="alert" data-testid="time-almost-up-warning" aria-live="polite">
-        ⏰ Time almost up — {fmtClock(seconds)} left. Your mock will auto-submit when the timer reaches 0:00.
-      </div>
-    );
-  }
-  return null;
+    </div>
+  );
+}
+
+function resultExtras(m: MockResult): string {
+  const bits: string[] = [];
+  if (m.paused) bits.push("paused");
+  if (m.autoSubmitted) bits.push("auto-submitted");
+  if (m.timeUsedSeconds !== undefined) bits.push(`time used ${fmtClock(m.timeUsedSeconds)}`);
+  return bits.length ? ` (${bits.join(" · ")})` : "";
 }
 
 const CPA_SECTION_HOURS_MID: Record<string, number> = {
@@ -552,7 +624,6 @@ export default function Home() {
   // verdict is persisted — in `seen` for sets, in `practice` for bank
   // questions — never the typed text. A new set clears its own mode's
   // entries so last set's answers never leak into the next one.
-  interface FreeTextEntry { text: string; revealed: boolean; covered: Record<number, boolean>; }
   const [freeText, setFreeText] = useState<Record<string, FreeTextEntry>>({});
   function freeKey(mode: string, qid: number, quiz?: boolean): string {
     return `${quiz ? "quiz:" : ""}${mode}:${qid}`;
@@ -562,6 +633,11 @@ export default function Home() {
   }
   function setFreeEntry(mode: string, qid: number, patch: Partial<FreeTextEntry>, quiz?: boolean) {
     const k = freeKey(mode, qid, quiz);
+    // Passive pace: first non-empty written text in a timed attempt.
+    if ((mode === "mock" || mode === "full" || mode === "sim") && patch.text !== undefined && patch.text.trim() !== "") {
+      const q = cfg.questions.find((x) => x.id === qid);
+      if (q) recordFirstAnswer(`${mode}:${qid}`, `Q${qid}`, syllabusTopicName(q));
+    }
     setFreeText((f) => ({ ...f, [k]: { ...(f[k] ?? { text: "", revealed: false, covered: {} }), ...patch } }));
   }
   // Voice answer capture: append a spoken chunk to the free-text answer
@@ -612,6 +688,23 @@ export default function Home() {
   }
   function unscoredFreeCount(qs: Question[], mode: string, quiz?: boolean): number {
     return qs.filter((q) => isFreeQ(q) && !freeScored(mode, q, quiz)).length;
+  }
+  // Written answers actually attempted but not yet self-scored — the
+  // ones routed to post-clock scoring (Option D). A blank written
+  // item scores as blank; it is never routed to scoring.
+  function unscoredAttemptedCount(qs: Question[], mode: string): number {
+    return qs.filter((q) => isFreeQ(q) && freeAttempted(mode, q) && !freeScored(mode, q)).length;
+  }
+  // Answered/total across MCQ + written + TBS parts, for the sticky
+  // bar and blanks warnings (never MCQ-only).
+  function answeredTotals(qs: Question[], answers: Record<string | number, number>, mode: string, tbs?: TbsTask | null): { answered: number; total: number; blanks: number } {
+    let answered = scoreSet(qs, answers, mode).attempted;
+    let total = qs.length;
+    if (tbs) {
+      total += tbs.parts.length;
+      tbs.parts.forEach((part, i) => { if (answers[`tbs-${tbs.id}-${i}`] !== undefined) answered += 1; });
+    }
+    return { answered, total, blanks: Math.max(0, total - answered) };
   }
   // Label for a free-text item. Where the real exam is MCQ-only
   // (CFA / CISM / Databricks) it is labelled a knowledge check and never presented
@@ -723,6 +816,73 @@ export default function Home() {
   const [simReview, setSimReview] = useState(true);
   const [simSection, setSimSection] = useState("far");
   const [simSessionTotal, setSimSessionTotal] = useState(0);
+  // ---- Option D tiered mock timer state ----
+  const [mockTotal, setMockTotal] = useState(0);
+  const [fullTotal, setFullTotal] = useState(0);
+  const [mockScoring, setMockScoring] = useState(false);
+  const [fullScoring, setFullScoring] = useState(false);
+  const [fullBreakSeconds, setFullBreakSeconds] = useState<number | null>(null);
+  const [attemptMeta, setAttemptMetaState] = useState<AttemptMeta | null>(null);
+  const attemptMetaRef = useRef<AttemptMeta | null>(null);
+  const [pendingAttempt, setPendingAttempt] = useState<AttemptRecord | null>(null);
+  const pendingHandledRef = useRef(false);
+  const [firstAnswers, setFirstAnswers] = useState<Record<string, FirstAnswer>>({});
+  const firstAnswersRef = useRef<Record<string, FirstAnswer>>({});
+  const [warningAnnounce, setWarningAnnounce] = useState("");
+  const [confirmFinish, setConfirmFinish] = useState<{ mode: AttemptMode; blanks: number; unscored: number } | null>(null);
+  function setAttempt(meta: AttemptMeta | null) {
+    attemptMetaRef.current = meta;
+    setAttemptMetaState(meta);
+  }
+  const mockPaused = attemptMeta?.mode === "timed" && attemptMeta.paused && !mockDone;
+  const attemptActive = !!attemptMeta && !mockDone && !fullDone && !simDone;
+  function newAttemptId(): string {
+    return `att-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+  /** Active-elapsed seconds now (pause/break excluded): banked base
+   *  plus current-session elapsed derived from the deadline. */
+  function activeElapsedNow(): number {
+    const m = attemptMetaRef.current;
+    if (!m) return 0;
+    if (m.phase !== "running") return m.baseActiveSeconds;
+    const remaining = m.paused ? m.pausedRemaining : m.deadlineMs ? remainingSeconds(m.deadlineMs, Date.now()) : m.totalSeconds;
+    return m.baseActiveSeconds + Math.max(0, m.totalSeconds - remaining);
+  }
+  function recordFirstAnswer(key: string, label: string, topic: string) {
+    if (!attemptMetaRef.current) return;
+    if (firstAnswersRef.current[key]) return;
+    const next = { ...firstAnswersRef.current, [key]: { at: activeElapsedNow(), label, topic } };
+    firstAnswersRef.current = next;
+    setFirstAnswers(next);
+  }
+  function gapsForResult(qs?: Question[] | null): AnswerGap[] {
+    const entries = Object.entries(firstAnswersRef.current).map(([key, fa]) => {
+      const qid = Number(key.split(":")[1]);
+      const idx = qs && Number.isFinite(qid) ? qs.findIndex((q) => q.id === qid) : -1;
+      return idx >= 0 ? { ...fa, label: `Q${idx + 1}` } : fa;
+    });
+    return longestGaps(entries, 3);
+  }
+  /** Two-tab guard: first finaliser writes a tombstone for the
+   *  attempt id; a second tab finalising the same attempt aborts. */
+  function claimFinalize(id: string): boolean {
+    try {
+      const raw = localStorage.getItem(ATTEMPT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { finalizedId?: string };
+        if (parsed.finalizedId === id) return false;
+      }
+      localStorage.setItem(ATTEMPT_KEY, JSON.stringify({ version: 1, finalizedId: id }));
+    } catch { /* storage unavailable — in-tab guard still applies */ }
+    return true;
+  }
+  function blockIfAttemptActive(): boolean {
+    if (attemptActive) {
+      toast("A timed attempt is already running — finish it before starting another. One active attempt at a time.");
+      return true;
+    }
+    return false;
+  }
   // TBS
   const [activeTbs, setActiveTbs] = useState<TbsTask | null>(null);
   const [tbsAnswers, setTbsAnswers] = useState<Record<number, number>>({});
@@ -797,6 +957,101 @@ export default function Home() {
       /* storage full or unavailable */
     }
   }, [root, loaded]);
+
+  // Option D: a persisted in-progress attempt from a previous
+  // session (refresh / tab close / phone lock). Parsed once; corrupt
+  // records are discarded with a toast, never a crash.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ATTEMPT_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<AttemptRecord> & { finalizedId?: string };
+      if (parsed.finalizedId) return;
+      const exams: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
+      const valid =
+        parsed.version === 1 && typeof parsed.id === "string" &&
+        (parsed.mode === "timed" || parsed.mode === "full" || parsed.mode === "sim") &&
+        !!parsed.exam && exams.includes(parsed.exam) &&
+        Array.isArray(parsed.questionIds) && parsed.questionIds.length > 0 &&
+        parsed.questionIds.every((n) => typeof n === "number");
+      if (!valid) {
+        localStorage.removeItem(ATTEMPT_KEY);
+        toast("A saved in-progress mock could not be read and was discarded.");
+        return;
+      }
+      setPendingAttempt(parsed as AttemptRecord);
+    } catch {
+      try { localStorage.removeItem(ATTEMPT_KEY); } catch { /* ignore */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist the single active attempt on change (debounced for
+  // typing). Snapshot builder is kept in a ref so beforeunload /
+  // visibility-hidden can flush synchronously.
+  const attemptSnapshotRef = useRef<(() => AttemptRecord | null) | null>(null);
+  attemptSnapshotRef.current = () => {
+    const m = attemptMetaRef.current;
+    if (!m) return null;
+    const qs = m.mode === "timed" ? mockQs : m.mode === "full" ? fullQs : simQs;
+    if (!qs) return null;
+    const done = m.mode === "timed" ? mockDone : m.mode === "full" ? fullDone : simDone;
+    if (done) return null;
+    const prefix = m.mode === "timed" ? "mock:" : m.mode === "full" ? "full:" : "sim:";
+    const ft: Record<string, FreeTextEntry> = {};
+    for (const [k, v] of Object.entries(freeText)) if (k.startsWith(prefix)) ft[k] = v;
+    const answers = m.mode === "timed" ? mockAnswers : m.mode === "full" ? fullAnswers : simAnswers;
+    return {
+      ...m, version: 1 as const,
+      questionIds: qs.map((q) => q.id),
+      answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [String(k), v])),
+      freeText: ft,
+      firstAnswers: firstAnswersRef.current,
+    };
+  };
+  useEffect(() => {
+    if (!attemptMeta) return;
+    const t = window.setTimeout(() => {
+      const snap = attemptSnapshotRef.current?.();
+      if (!snap) return;
+      try { localStorage.setItem(ATTEMPT_KEY, JSON.stringify(snap)); } catch { /* storage full */ }
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [attemptMeta, mockQs, mockAnswers, fullQs, fullAnswers, simQs, simAnswers, freeText, firstAnswers, mockDone, fullDone, simDone]);
+  useEffect(() => {
+    const flush = () => {
+      const snap = attemptSnapshotRef.current?.();
+      if (snap) { try { localStorage.setItem(ATTEMPT_KEY, JSON.stringify(snap)); } catch { /* ignore */ } }
+    };
+    const onVis = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+  // Another tab finalised this attempt: stop this tab's clocks so it
+  // cannot double-log.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== ATTEMPT_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as { finalizedId?: string };
+        const m = attemptMetaRef.current;
+        if (parsed.finalizedId && m && parsed.finalizedId === m.id) {
+          mockSubmittedRef.current = true;
+          fullSubmittedRef.current = true;
+          simSubmittedRef.current = true;
+          setAttempt(null);
+          toast("This attempt was finished in another tab — it has been logged once.");
+        }
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Hydrate the bank's in-memory answer maps from the persisted per-track
   // record, so marks, disabled state and explanations render after a
@@ -906,6 +1161,24 @@ export default function Home() {
     setFullSeconds(0);
     setFullDone(null);
     setFullSection("far");
+    setSimQs(null);
+    setSimAnswers({});
+    setSimSession(1);
+    setSimSeconds(0);
+    setSimBreakSeconds(null);
+    setSimScoring(false);
+    setSimDone(null);
+    setSimReport(null);
+    setSimIntro(false);
+    setMockScoring(false);
+    setFullScoring(false);
+    setFullBreakSeconds(null);
+    setAttempt(null);
+    setPendingAttempt(null);
+    firstAnswersRef.current = {};
+    setFirstAnswers({});
+    setConfirmFinish(null);
+    setWarningAnnounce("");
     setActiveTbs(null);
     setTbsAnswers({});
     setTbsDone(null);
@@ -922,6 +1195,7 @@ export default function Home() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_KEY);
+      localStorage.removeItem(ATTEMPT_KEY);
     } catch {
       /* storage unavailable */
     }
@@ -983,6 +1257,10 @@ export default function Home() {
 
   function switchExam(next: ExamId) {
     if (next === exam) return;
+    if (attemptActive) {
+      toast(mockPaused ? "Resume or finish your paused timed mock before switching exam — questions stay hidden while paused." : "A timed attempt is running — finish it before switching exam. The clock keeps running.");
+      return;
+    }
     setResetArmed(false);
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
@@ -1567,17 +1845,11 @@ export default function Home() {
   // before the user has scored their written work.
   const drillUnscored = drillQs ? unscoredFreeCount(drillQs, "drill") : 0;
   const mixedUnscored = mixedQs ? unscoredFreeCount(mixedQs, "mixed") : 0;
-  // Full mock: the guard counts only the questions actually
-  // presented (CFA presents 50 of a 150-question bank, 25 per
-  // session; the other exams present the whole bank). "Finish
-  // Session 1" is gated on session 1's written answers — once you
-  // leave session 1 you cannot go back to self-score them — while
-  // "Submit full mock" is gated on every presented written
-  // answer, mirroring the drill guard above.
+  // Full mock presents CFA 50 (25/session), others whole bank/section.
+  // Option D: unscored written answers route to post-clock scoring
+  // on any finish (manual or expiry) instead of disabling submit.
   const fullPresentedQs = fullQs ? (exam === "cfa" ? fullQs.slice(0, CFA_FULL_MOCK_SIZE) : fullQs) : null;
   const fullSessionQs = exam === "cfa" && fullQs ? fullQs.slice((fullSession - 1) * 25, fullSession * 25) : fullPresentedQs;
-  const fullUnscored = fullPresentedQs ? unscoredFreeCount(fullPresentedQs, "full") : 0;
-  const fullSessionUnscored = fullSessionQs ? unscoredFreeCount(fullSessionQs, "full") : 0;
   // Drills passed on the sections the candidate actually takes (for CPA:
   // 3 Core + the chosen Discipline, not all 6 guides) — the ladder and
   // sidebar count taken sections everywhere, so this must match.
@@ -1604,98 +1876,194 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exam, state.firstPassDate, creditMonths]);
 
-  // ---- mock timers ----
-  useEffect(() => {
-    if (!mockQs || mockDone) return;
-    if (mockSeconds <= 0) {
-      finishMock();
+  // ---- Option D wall-clock timers ----
+  // One tick recomputes remaining from the stored deadline, so
+  // backgrounding / phone lock / timer throttling cannot stretch
+  // the clock: on return the real elapsed time is already deducted.
+  // visibilitychange forces an immediate recompute + expiry check.
+  function updateMeta(patch: Partial<AttemptMeta>) {
+    const m = attemptMetaRef.current;
+    if (!m) return;
+    setAttempt({ ...m, ...patch });
+  }
+  function beginAttempt(meta: AttemptMeta) {
+    firstAnswersRef.current = {};
+    setFirstAnswers({});
+    setWarningAnnounce("");
+    setConfirmFinish(null);
+    setAttempt(meta);
+  }
+  function makeMeta(mode: AttemptMode, totalSeconds: number, section = ""): AttemptMeta {
+    const now = Date.now();
+    return {
+      id: newAttemptId(), exam, mode, section, session: 1, phase: "running",
+      totalSeconds, deadlineMs: deadlineFrom(now, totalSeconds),
+      breakDeadlineMs: null, session2DeadlineMs: null,
+      paused: false, pausedEver: false, pausedRemaining: totalSeconds,
+      baseActiveSeconds: 0, announced: [], autoSubmitted: false, expiryDate: null,
+      sessionTimes: [], sessionCounts: [],
+    };
+  }
+  function blanksNow(mode: AttemptMode): number {
+    if (mode === "timed") return mockQs ? answeredTotals(mockQs, mockAnswers, "mock").blanks : 0;
+    if (mode === "full") {
+      const tbs = exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null;
+      return fullSessionQs ? answeredTotals(fullSessionQs, fullAnswers, "full", exam === "cfa" ? null : tbs).blanks : 0;
+    }
+    return simSessionQs ? answeredTotals(simSessionQs, simAnswers, "sim", exam === "cpa" ? simTbs : null).blanks : 0;
+  }
+  const tickRef = useRef<() => void>(() => {});
+  tickRef.current = () => {
+    const m = attemptMetaRef.current;
+    if (!m) return;
+    const now = Date.now();
+    if (m.phase === "break") {
+      if (!m.breakDeadlineMs) return;
+      const rem = remainingSeconds(m.breakDeadlineMs, now);
+      if (m.mode === "full") setFullBreakSeconds(rem); else setSimBreakSeconds(rem);
+      if (rem <= 0) {
+        if (m.mode === "full") startFullSession2(false); else startSimSession2(false);
+      }
       return;
     }
-    const id = window.setInterval(() => setMockSeconds((s) => s - 1), 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mockQs, mockSeconds, mockDone]);
+    if (m.phase !== "running") return;
+    if (m.paused) { setMockSeconds(m.pausedRemaining); return; }
+    if (!m.deadlineMs) return;
+    const rem = remainingSeconds(m.deadlineMs, now);
+    if (m.mode === "timed") setMockSeconds(rem);
+    else if (m.mode === "full") setFullSeconds(rem);
+    else setSimSeconds(rem);
+    if (rem <= 0) {
+      const date = expiryLocalDate(m.deadlineMs);
+      if (m.mode === "timed") finishMock({ auto: true, date });
+      else if (m.mode === "full") finishFullSession({ auto: true, date });
+      else endSimSession({ auto: true, date });
+      return;
+    }
+    const warn = currentWarning(m.totalSeconds, rem, m.announced, m.mode === "timed");
+    if (warn !== null) {
+      const blanks = blanksNow(m.mode);
+      updateMeta({ announced: [...m.announced, warn] });
+      setWarningAnnounce(`${warningLabel(warn)} — ${blanks} question${blanks === 1 ? "" : "s"} still blank. Auto-submit at 0:00.`);
+    }
+  };
+  useEffect(() => {
+    const id = window.setInterval(() => tickRef.current(), 250);
+    const onVis = () => { if (document.visibilityState === "visible") tickRef.current(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
 
+  // While paused, any view change bounces back to Practice.
   useEffect(() => {
-    if (!fullQs || fullDone) return;
-    if (fullSeconds <= 0) {
-      finishFullSession();
-      return;
-    }
-    const id = window.setInterval(() => setFullSeconds((s) => s - 1), 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullQs, fullSeconds, fullDone]);
+    if (mockPaused && view !== "practice") setView("practice");
+  }, [mockPaused, view]);
 
-  // ---- exam simulation timers (Priority 6) ----
-  // The session clock never pauses: the effect only stops when the
-  // simulation is done, on break, or in the post-clock scoring step
-  // (the clock has already stopped by then). When the clock hits
-  // zero the session ends, as on exam day.
-  useEffect(() => {
-    if (!simQs || simDone || simBreakSeconds !== null || simScoring) return;
-    if (simSeconds <= 0) {
-      endSimSession();
+  // Manual finish: confirmation always in Full/Simulation, and in
+  // Timed when blanks/unscored remain (mis-tap protection).
+  function requestFinish(mode: AttemptMode) {
+    const blanks = blanksNow(mode);
+    const unscored =
+      mode === "timed" ? (mockQs ? unscoredAttemptedCount(mockQs, "mock") : 0)
+      : mode === "full" ? (fullSessionQs ? unscoredAttemptedCount(fullSessionQs, "full") : 0)
+      : (simSessionQs ? unscoredAttemptedCount(simSessionQs, "sim") : 0);
+    if (mode !== "timed" || blanks > 0 || unscored > 0) {
+      setConfirmFinish({ mode, blanks, unscored });
       return;
     }
-    const id = window.setInterval(() => setSimSeconds((s) => s - 1), 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simQs, simSeconds, simDone, simBreakSeconds, simScoring]);
-
-  // The break clock (CFA only): session 2 starts automatically when
-  // it expires, as on exam day.
-  useEffect(() => {
-    if (simBreakSeconds === null || simDone) return;
-    if (simBreakSeconds <= 0) {
-      startSimSession2();
-      return;
-    }
-    const id = window.setInterval(() => setSimBreakSeconds((s) => (s === null ? null : s - 1)), 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simBreakSeconds, simDone]);
+    doFinish(mode);
+  }
+  function doFinish(mode: AttemptMode) {
+    setConfirmFinish(null);
+    if (mode === "timed") finishMock({});
+    else if (mode === "full") finishFullSession({});
+    else endSimSession({});
+  }
+  // Pause — Timed practice mock only. Questions hide, view/exam
+  // switching and Genie are blocked while paused (see guards).
+  function pauseMock() {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "timed" || m.paused || m.phase !== "running" || !m.deadlineMs) return;
+    const rem = remainingSeconds(m.deadlineMs, Date.now());
+    updateMeta({ paused: true, pausedEver: true, pausedRemaining: rem, deadlineMs: null, baseActiveSeconds: 0 });
+    setMockSeconds(rem);
+    toast("Timed mock paused — questions are hidden. A paused result counts as taken, but only an unpaused pass unlocks Rung 4 or counts toward readiness.");
+  }
+  function resumeMock() {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "timed" || !m.paused) return;
+    updateMeta({ paused: false, deadlineMs: deadlineFrom(Date.now(), m.pausedRemaining), baseActiveSeconds: 0 });
+    toast("Timed mock resumed — clock running.");
+  }
 
   function startMock() {
-    // Rotation + mix: unseen first, then wrong, then least-recently-seen
-    // within each type, drawn from the live bank size. The mix follows
-    // the exam's real format (see MOCK_MIX): CFA/CISM/Databricks mocks are MCQ-only,
-    // CPA includes simulation-style items, CISSP scenario-based items.
-    // No cross-type fill for MCQ-only mocks: if the MCQ pool ever ran
-    // short, the mock comes up short honestly instead of substituting
-    // free-text (with 100 CFA / 40 CISM / 90 Databricks MCQs in the bank, a 20-question
-    // mock cannot run short in practice).
+    if (blockIfAttemptActive()) return;
+    // Rotation + mix follows the exam's real format (MOCK_MIX).
+    // Duration is the exam's real pace (lib/mock-timer): CFA/CPA/
+    // CISSP 30:00, CISM 32:00, Databricks 40:00.
     const mix = MOCK_MIX[exam];
     const { picked: qs, allSeen } = pickMixed(cfg.questions, mix.mcq, mix.free, state.seen ?? {}, state.practice, isFreeQ, mix.free > 0);
+    const total = timedMockSeconds(exam, qs.length);
     clearFreeMode("mock:");
     setMockQs(qs);
     setMockAnswers({});
-    setMockSeconds(20 * 90);
+    setMockTotal(total);
+    setMockSeconds(total);
     setMockDone(null);
     setMockReview(false);
+    setMockScoring(false);
     mockSubmittedRef.current = false;
+    beginAttempt(makeMeta("timed", total));
     toast(
       allSeen
-        ? `Mock started — ${qs.length} questions, 30 minutes, 90 seconds each. You have seen the whole bank, so this reviews your weakest first.`
-        : `Mock started — ${qs.length} questions, 30 minutes, 90 seconds each. Good luck.`
+        ? `Mock started — ${qs.length} questions, ${fmtClock(total)}, ${TIMED_PACE_SECONDS[exam]} seconds each. You have seen the whole bank, so this reviews your weakest first. Pause is allowed for practice; a paused pass does not unlock Rung 4.`
+        : `Mock started — ${qs.length} questions, ${fmtClock(total)}, ${TIMED_PACE_SECONDS[exam]} seconds each. Good luck. Pause is allowed for practice; a paused pass does not unlock Rung 4.`
     );
   }
 
-  function finishMock() {
-    if (!mockQs) return;
+  function finishMock(opts: { auto?: boolean; date?: string; scored?: boolean }) {
+    if (!mockQs || mockDone) return;
+    const m = attemptMetaRef.current;
+    if (m?.mode !== "timed") return;
+    if (mockScoring && !opts.scored) return;
+    // Post-clock scoring: unscored written answers are scored after
+    // the clock stops (model answer hidden until then), never
+    // silently zeroed — manual finish and expiry alike.
+    if (!opts.scored && unscoredAttemptedCount(mockQs, "mock") > 0) {
+      updateMeta({
+        phase: "scoring", deadlineMs: null, paused: false,
+        baseActiveSeconds: Math.min(mockTotal, activeElapsedNow()),
+        autoSubmitted: !!opts.auto || m.autoSubmitted,
+        expiryDate: opts.date ?? m.expiryDate,
+      });
+      setMockScoring(true);
+      toast("The clock has stopped — score your written answers against the model answers, then finalize.");
+      return;
+    }
     if (mockSubmittedRef.current) return;
+    if (!claimFinalize(m.id)) { mockSubmittedRef.current = true; setAttempt(null); return; }
     mockSubmittedRef.current = true;
     const { score, attempted, entries } = scoreSet(mockQs, mockAnswers, "mock");
     const pct = Math.round((score / mockQs.length) * 100);
-    const result: MockResult = { date: todayLocal(), score, total: mockQs.length, pct, kind: "timed" };
+    const auto = !!opts.auto || m.autoSubmitted;
+    const result: MockResult = {
+      date: opts.date ?? m.expiryDate ?? todayLocal(), score, total: mockQs.length, pct, kind: "timed",
+      timeUsedSeconds: Math.min(mockTotal, m.phase === "scoring" ? m.baseActiveSeconds : activeElapsedNow()),
+      paused: m.pausedEver || undefined,
+      autoSubmitted: auto || undefined,
+      slowestGaps: gapsForResult(mockQs),
+    };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, entries), ...bankOutcomePatch(entries, mockAnswers) });
     setMockDone(result);
     setMockReview(true);
-    toast(`Mock finished: ${score}/${mockQs.length} (${pct}%). ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
+    setMockScoring(false);
+    setAttempt(null);
+    toast(`${auto ? "Time expired — mock auto-submitted" : "Mock finished"}: ${score}/${mockQs.length} (${pct}%).${m.pausedEver ? " Paused attempt — counts as taken; only an unpaused pass unlocks Rung 4 or counts toward readiness." : ""} ${pct >= MOCK_BENCHMARK ? `At or above the ${cfg.benchmarkName} — well done.` : `Below the ${cfg.benchmarkName} — review the wrong answers below.`}`);
   }
 
   // ---- drill (rung 1) ----
   function startDrillFor(topic: string) {
+    if (mockPaused) { toast("Resume or finish your paused timed mock first — pause is a break, not study time."); return; }
     const pool = cfg.questions.filter((q) => q.topic === topic);
     if (pool.length < 5) {
       toast("Not enough questions for this section yet.");
@@ -1966,6 +2334,7 @@ export default function Home() {
 
   // ---- mixed set (rung 2) ----
   function startMixed() {
+    if (mockPaused) { toast("Resume or finish your paused timed mock first — pause is a break, not study time."); return; }
     // Same 3:2 mix as drills, scaled to 20 questions.
     const { picked: qs, allSeen } = pickMixed(cfg.questions, MIXED_MIX.mcq, MIXED_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("mixed:");
@@ -1999,85 +2368,147 @@ export default function Home() {
   // then least-recently seen — the first session still starts on the
   // freshest material.
   function startFull() {
-    // The whole bank (or section) reordered fresh-first — free-text
-    // items ride along in freshness order, scored by self-score.
+    if (blockIfAttemptActive()) return;
     clearFreeMode("full:");
+    setFullScoring(false);
+    setFullBreakSeconds(null);
     if (exam === "cfa") {
-      // Draw exactly the 50 questions the two sessions present (25
-      // each). Drawing the whole 150-question bank while presenting 50
-      // scored a perfect run 50/150 — the denominator must be the
-      // questions presented, never the bank.
       const { picked: qs } = pickFresh(cfg.questions, CFA_FULL_MOCK_SIZE, state.seen ?? {}, state.practice);
-      setFullQs(qs);
-      setFullAnswers({});
-      setFullSession(1);
-      setFullSeconds(25 * 90);
-      setFullDone(null);
-      setFullReview(true);
-      fullSubmittedRef.current = false;
-      toast("Full mock started — Session 1 of 2 (25 questions, 37:30). Session 2 follows immediately.");
+      setFullQs(qs); setFullAnswers({}); setFullSession(1);
+      setFullTotal(25 * 90); setFullSeconds(25 * 90);
+      setFullDone(null); setFullReview(true); fullSubmittedRef.current = false;
+      beginAttempt(makeMeta("full", 25 * 90));
+      toast("Full mock started — Session 1 of 2 (25 questions, 37:30), then a real 30-minute break. No pause; refresh resumes against the clock.");
     } else if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
       const { picked: qs } = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice);
-      setFullQs(qs);
-      setFullAnswers({});
-      setFullSession(1);
-      setFullSeconds(4 * 3600);
-      setFullDone(null);
-      fullSubmittedRef.current = false;
-      toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} MCQs plus the simulation task, 4 hours, as on exam day.`);
+      setFullQs(qs); setFullAnswers({}); setFullSession(1);
+      setFullTotal(4 * 3600); setFullSeconds(4 * 3600);
+      setFullDone(null); fullSubmittedRef.current = false;
+      beginAttempt(makeMeta("full", 4 * 3600, fullSection));
+      toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} questions plus the simulation task, 4 hours. No pause; refresh resumes against the clock.`);
     } else {
-      // CISM / CISSP: full-bank timed simulation, one sitting, whole question bank.
       const { picked: qs } = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice);
-      setFullQs(qs);
-      setFullAnswers({});
-      setFullSession(1);
-      setFullSeconds(cfg.fullMockSeconds);
-      setFullDone(null);
-      fullSubmittedRef.current = false;
-      toast(`Full simulation started — all ${qs.length} questions from this app's bank, ${Math.round(cfg.fullMockSeconds / 3600)} hours, as on exam day.`);
+      setFullQs(qs); setFullAnswers({}); setFullSession(1);
+      setFullTotal(cfg.fullMockSeconds); setFullSeconds(cfg.fullMockSeconds);
+      setFullDone(null); fullSubmittedRef.current = false;
+      beginAttempt(makeMeta("full", cfg.fullMockSeconds));
+      toast(`Full simulation started — all ${qs.length} questions from this app's bank, ${fmtClock(cfg.fullMockSeconds)} on the clock. No pause; refresh resumes against the clock.`);
     }
   }
 
-  function finishFullSession() {
-    if (!fullQs) return;
-    if (exam === "cfa" && fullSession === 1) {
+  // CFA Session 1 clock stopped (manual or expiry): break and
+  // Session 2 deadlines cascade from the stop point, so scoring
+  // time or time away cannot manufacture extra break.
+  function advanceFullAfterSession1() {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "full") return;
+    const now = Date.now();
+    setFullScoring(false);
+    if (m.session2DeadlineMs && now >= m.session2DeadlineMs) {
+      // Session 2 expired while away/scoring — auto-submit it blank.
+      updateMeta({ phase: "running", session: 2, autoSubmitted: true, expiryDate: expiryLocalDate(m.session2DeadlineMs), baseActiveSeconds: m.baseActiveSeconds + 25 * 90, deadlineMs: m.session2DeadlineMs });
       setFullSession(2);
-      setFullSeconds(25 * 90);
-      toast("Session 1 done — take the real break, then Session 2 begins.");
+      finalizeFull({ auto: true, date: expiryLocalDate(m.session2DeadlineMs), timeUsedOverride: m.baseActiveSeconds + 25 * 90 });
       return;
     }
+    if (m.breakDeadlineMs && now < m.breakDeadlineMs) {
+      updateMeta({ phase: "break", session: 1 });
+      setFullBreakSeconds(remainingSeconds(m.breakDeadlineMs, now));
+      toast("Session 1 done — the 30-minute break starts now. Session 2 begins when it ends, or sooner if you end the break early.");
+      return;
+    }
+    startFullSession2(false);
+  }
+
+  function startFullSession2(early: boolean) {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "full") return;
+    const total = 25 * 90;
+    const deadline = early || !m.session2DeadlineMs ? deadlineFrom(Date.now(), total) : m.session2DeadlineMs;
+    setFullBreakSeconds(null);
+    setFullSession(2);
+    setFullTotal(total);
+    setFullSeconds(remainingSeconds(deadline, Date.now()));
+    updateMeta({ phase: "running", session: 2, totalSeconds: total, deadlineMs: deadline, announced: [] });
+    setWarningAnnounce("");
+    toast("Session 2 begins — 25 questions, 37:30. Session 1 is closed; you cannot go back.");
+  }
+
+  function finishFullSession(opts: { auto?: boolean; date?: string; scored?: boolean }) {
+    if (!fullQs || fullDone) return;
+    const m = attemptMetaRef.current;
+    if (m?.mode !== "full" || m.phase === "break") return;
+    if (fullScoring && !opts.scored) return;
+    const sessionQs = exam === "cfa" ? fullQs.slice((fullSession - 1) * 25, fullSession * 25) : fullQs;
+    if (exam === "cfa" && fullSession === 1 && !opts.scored) {
+      const stopMs = opts.auto && m.deadlineMs ? m.deadlineMs : Date.now();
+      const { breakDeadlineMs, session2DeadlineMs } = cascadeDeadlines(stopMs, 1800, 25 * 90);
+      const used = Math.min(25 * 90, activeElapsedNow());
+      updateMeta({
+        breakDeadlineMs, session2DeadlineMs, baseActiveSeconds: used,
+        autoSubmitted: !!opts.auto || m.autoSubmitted, expiryDate: opts.date ?? m.expiryDate,
+        phase: unscoredAttemptedCount(sessionQs, "full") > 0 ? "scoring" : m.phase,
+        deadlineMs: unscoredAttemptedCount(sessionQs, "full") > 0 ? null : m.deadlineMs,
+      });
+      if (unscoredAttemptedCount(sessionQs, "full") > 0) {
+        setFullScoring(true);
+        toast("Session 1 clock stopped — score your written answers, then the break begins. Scoring time does not extend the break.");
+        return;
+      }
+      // advance reads meta from ref — updateMeta already set it.
+      advanceFullAfterSession1();
+      return;
+    }
+    if (!opts.scored && unscoredAttemptedCount(sessionQs, "full") > 0) {
+      updateMeta({
+        phase: "scoring", deadlineMs: null,
+        baseActiveSeconds: Math.min(m.baseActiveSeconds + m.totalSeconds, activeElapsedNow()),
+        autoSubmitted: !!opts.auto || m.autoSubmitted, expiryDate: opts.date ?? m.expiryDate,
+      });
+      setFullScoring(true);
+      toast("The clock has stopped — score your written answers against the model answers, then finalize.");
+      return;
+    }
+    finalizeFull(opts);
+  }
+
+  function finalizeFull(opts: { auto?: boolean; date?: string; timeUsedOverride?: number }) {
+    if (!fullQs || fullDone) return;
+    const m = attemptMetaRef.current;
+    if (m?.mode !== "full") return;
     if (fullSubmittedRef.current) return;
+    if (!claimFinalize(m.id)) { fullSubmittedRef.current = true; setAttempt(null); return; }
     fullSubmittedRef.current = true;
-    // Score only the questions actually presented. CFA presents 50 (25
-    // per session) from a 150-question bank — scoring out of the whole
-    // bank made a perfect run 50/150. The other exams present the whole
-    // bank (CISM 60, CISSP 120, Databricks 162) or the whole section
-    // plus its TBS parts (CPA: 15 MCQs + 3 TBS parts = 18), so presented
-    // === fullQs there and the denominator is unchanged.
     const presentedQs = exam === "cfa" ? fullQs.slice(0, CFA_FULL_MOCK_SIZE) : fullQs;
     const fullScore = scoreSet(presentedQs, fullAnswers, "full");
     let score = fullScore.score;
     let attempted = fullScore.attempted;
-    let total = 0;
+    let total = presentedQs.length;
     if (exam === "cpa") {
       const tbs = cfg.tbs.find((t) => t.section === fullSection);
       total = presentedQs.length + (tbs ? tbs.parts.length : 0);
-      if (tbs) {
-        tbs.parts.forEach((p, i) => {
-          if (fullAnswers[`tbs-${tbs.id}-${i}`] !== undefined) attempted += 1;
-          if (fullAnswers[`tbs-${tbs.id}-${i}`] === p.answer) score += 1;
-        });
-      }
-    } else {
-      total = presentedQs.length;
+      if (tbs) tbs.parts.forEach((part, i) => {
+        if (fullAnswers[`tbs-${tbs.id}-${i}`] !== undefined) attempted += 1;
+        if (fullAnswers[`tbs-${tbs.id}-${i}`] === part.answer) score += 1;
+      });
     }
     const pct = Math.round((score / total) * 100);
-    const result: MockResult = { date: todayLocal(), score, total, pct, kind: "full" };
+    const auto = !!opts.auto || m.autoSubmitted;
+    const cap = exam === "cfa" ? 2 * 25 * 90 : m.totalSeconds;
+    const result: MockResult = {
+      date: opts.date ?? m.expiryDate ?? todayLocal(), score, total, pct, kind: "full",
+      timeUsedSeconds: Math.min(cap, opts.timeUsedOverride ?? (m.phase === "scoring" ? m.baseActiveSeconds : activeElapsedNow())),
+      autoSubmitted: auto || undefined,
+      slowestGaps: gapsForResult(presentedQs),
+    };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries), ...bankOutcomePatch(fullScore.entries, fullAnswers) });
     setFullDone(result);
     setFullReview(true);
-    toast(pct >= MOCK_BENCHMARK ? `Full mock finished: ${score}/${total} (${pct}%) — at or above the ${cfg.benchmarkName}. Exam-day ready.` : `Full mock finished: ${score}/${total} (${pct}%). Review every wrong answer — that is where the score improves.`);
+    setFullScoring(false);
+    setFullBreakSeconds(null);
+    setAttempt(null);
+    toast(`${auto ? "Time expired — full mock auto-submitted" : "Full mock finished"}: ${score}/${total} (${pct}%) — ${pct >= MOCK_BENCHMARK ? `at or above the ${cfg.benchmarkName}. Exam-day ready.` : `below the ${cfg.benchmarkName} — review every wrong answer.`}`);
   }
 
   // ---- exam simulation (Priority 6) ----
@@ -2111,21 +2542,12 @@ export default function Home() {
           : `The real section is 4 hours of MCQs plus task-based simulations — this simulation runs the app's ${simMcqCount} section questions plus its simulation task in one 4-hour sitting.`;
 
   function startSimulation() {
-    // The draw mirrors the full mock, with one exam-real difference:
-    // exams whose real format is MCQ-only (CFA, CISM, CISSP,
-    // Databricks) draw MCQs only — the written "knowledge check"
-    // items are not the exam's format. CPA keeps the whole section
-    // — MCQs plus the written constructed-response items — plus the
-    // task-based simulation, as the real section does.
+    if (blockIfAttemptActive()) return;
     clearFreeMode("sim:");
     let qs: Question[];
     if (exam === "cfa") {
       qs = pickMixed(cfg.questions, SIMULATION_CFA_SESSION_SIZE * 2, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
     } else if (exam === "cpa") {
-      // The whole section, as the full mock draws it — MCQs plus the
-      // written constructed-response items, plus the TBS task below.
-      // The real section has constructed response, so the written
-      // items stay; the other exams are MCQ-only by their real format.
       const sectionQs = cfg.questions.filter((q) => q.topic === simSection);
       qs = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice).picked;
     } else {
@@ -2147,66 +2569,101 @@ export default function Home() {
     setSimIntro(false);
     setSimReview(true);
     simSubmittedRef.current = false;
+    beginAttempt(makeMeta("sim", sessionSeconds, exam === "cpa" ? simSection : ""));
     toast(
       exam === "cfa"
-        ? "Simulation started — Session 1 of 2 (25 MCQs, 37:30). No hints, no answers until the clock stops, no pausing."
+        ? "Simulation started — Session 1 of 2 (25 MCQs, 37:30). No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock."
         : exam === "cpa"
-          ? `Simulation started — ${qs.length} questions plus the simulation task, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing.`
-          : `Simulation started — ${qs.length} MCQs, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing.`
+          ? `Simulation started — ${qs.length} questions plus the simulation task, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock.`
+          : `Simulation started — ${qs.length} MCQs, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock.`
     );
   }
 
-  // Ends the running session — by the Finish button or by the clock
-  // hitting zero. The clock has stopped either way: written answers
-  // are scored now, against the model answers, because the model
-  // answer stays hidden mid-session and cannot be scored before the
-  // clock stops. Times and counts are threaded through as arguments
-  // because the state setters above have not flushed yet when the
-  // session advances without a scoring step.
-  function endSimSession() {
+  // Ends the running session — Finish button or clock expiry.
+  // Written answers are scored post-clock; CFA break/Session 2
+  // deadlines cascade from the stop point.
+  function endSimSession(opts: { auto?: boolean; date?: string } = {}) {
     if (!simQs || simDone || simScoring || simBreakSeconds !== null) return;
-    const used = Math.max(0, simSessionTotal - simSeconds);
+    const m = attemptMetaRef.current;
+    if (m?.mode !== "sim" || m.phase !== "running") return;
+    const used = Math.min(m.totalSeconds, Math.max(0, activeElapsedNow() - m.baseActiveSeconds));
     let answered = scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted;
-    // CPA: the TBS parts are answered in the same sitting, so they
-    // count toward the session's answered total too.
     if (exam === "cpa" && simTbs) {
-      simTbs.parts.forEach((p, i) => {
+      simTbs.parts.forEach((part, i) => {
         if (simAnswers[`tbs-${simTbs.id}-${i}`] !== undefined) answered += 1;
       });
     }
-    const times = [...simSessionTimes, used];
-    const counts = [...simSessionCounts, answered];
+    const times = [...m.sessionTimes, used];
+    const counts = [...m.sessionCounts, answered];
     setSimSessionTimes(times);
     setSimSessionCounts(counts);
-    if (simSessionUnscored > 0) {
+    const patch: Partial<AttemptMeta> = {
+      sessionTimes: times, sessionCounts: counts,
+      baseActiveSeconds: m.baseActiveSeconds + used,
+      autoSubmitted: !!opts.auto || m.autoSubmitted,
+      expiryDate: opts.date ?? m.expiryDate,
+    };
+    if (exam === "cfa" && simSession === 1) {
+      const stopMs = opts.auto && m.deadlineMs ? m.deadlineMs : Date.now();
+      const casc = cascadeDeadlines(stopMs, simulationBreakSeconds("cfa") ?? 1800, simulationSessionSeconds("cfa", SIMULATION_CFA_SESSION_SIZE));
+      patch.breakDeadlineMs = casc.breakDeadlineMs;
+      patch.session2DeadlineMs = casc.session2DeadlineMs;
+    }
+    const unscored = simSessionQs ? unscoredAttemptedCount(simSessionQs, "sim") : 0;
+    if (unscored > 0) {
+      updateMeta({ ...patch, phase: "scoring", deadlineMs: null });
       setSimScoring(true);
       toast("The clock has stopped — this session is closed. Score your written answers against the model answers, then continue.");
     } else {
+      updateMeta(patch);
       advanceAfterSimSession(times, counts);
     }
   }
 
   function advanceAfterSimSession(times: number[], counts: number[]) {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "sim") return;
     setSimScoring(false);
     if (exam === "cfa" && simSession === 1) {
-      setSimBreakSeconds(simulationBreakSeconds("cfa"));
-      toast("Session 1 done — the 30-minute break starts now. Session 2 begins when it ends, or sooner if you end the break early.");
+      const now = Date.now();
+      if (m.session2DeadlineMs && now >= m.session2DeadlineMs) {
+        const s2Total = simulationSessionSeconds("cfa", SIMULATION_CFA_SESSION_SIZE);
+        updateMeta({ phase: "running", session: 2, autoSubmitted: true, expiryDate: expiryLocalDate(m.session2DeadlineMs) });
+        setSimSession(2);
+        finalizeSimulation([...times, s2Total], [...counts, 0], { auto: true, date: expiryLocalDate(m.session2DeadlineMs) });
+        return;
+      }
+      if (m.breakDeadlineMs && now < m.breakDeadlineMs) {
+        updateMeta({ phase: "break", session: 1 });
+        setSimBreakSeconds(remainingSeconds(m.breakDeadlineMs, now));
+        toast("Session 1 done — the 30-minute break starts now. Session 2 begins when it ends, or sooner if you end the break early.");
+        return;
+      }
+      startSimSession2(false);
     } else {
       finalizeSimulation(times, counts);
     }
   }
 
-  function startSimSession2() {
+  function startSimSession2(early: boolean) {
+    const m = attemptMetaRef.current;
+    if (!m || m.mode !== "sim") return;
     const sessionSeconds = simulationSessionSeconds("cfa", SIMULATION_CFA_SESSION_SIZE);
+    const deadline = early || !m.session2DeadlineMs ? deadlineFrom(Date.now(), sessionSeconds) : m.session2DeadlineMs;
     setSimBreakSeconds(null);
     setSimSession(2);
-    setSimSeconds(sessionSeconds);
+    setSimSeconds(remainingSeconds(deadline, Date.now()));
     setSimSessionTotal(sessionSeconds);
+    updateMeta({ phase: "running", session: 2, totalSeconds: sessionSeconds, deadlineMs: deadline, announced: [] });
+    setWarningAnnounce("");
     toast("Session 2 begins — 25 MCQs, 37:30. Session 1 is closed; you cannot go back.");
   }
 
-  function finalizeSimulation(times: number[], counts: number[]) {
+  function finalizeSimulation(times: number[], counts: number[], opts: { auto?: boolean; date?: string } = {}) {
     if (!simQs || simSubmittedRef.current) return;
+    const m = attemptMetaRef.current;
+    if (m?.mode !== "sim") return;
+    if (!claimFinalize(m.id)) { simSubmittedRef.current = true; setAttempt(null); return; }
     simSubmittedRef.current = true;
     const presentedQs = exam === "cfa" ? simQs.slice(0, SIMULATION_CFA_SESSION_SIZE * 2) : simQs;
     const simScore = scoreSet(presentedQs, simAnswers, "sim");
@@ -2215,15 +2672,19 @@ export default function Home() {
     let total = presentedQs.length;
     if (exam === "cpa" && simTbs) {
       total = presentedQs.length + simTbs.parts.length;
-      simTbs.parts.forEach((p, i) => {
+      simTbs.parts.forEach((part, i) => {
         if (simAnswers[`tbs-${simTbs.id}-${i}`] !== undefined) attempted += 1;
-        if (simAnswers[`tbs-${simTbs.id}-${i}`] === p.answer) score += 1;
+        if (simAnswers[`tbs-${simTbs.id}-${i}`] === part.answer) score += 1;
       });
     }
     const pct = Math.round((score / total) * 100);
-    const result: MockResult = { date: todayLocal(), score, total, pct, kind: "full", simulation: true };
-    // Weakest topics from this simulation alone. A blank counts as a
-    // miss — on exam day a blank is a miss.
+    const auto = !!opts.auto || m.autoSubmitted;
+    const result: MockResult = {
+      date: opts.date ?? m.expiryDate ?? todayLocal(), score, total, pct, kind: "full", simulation: true,
+      timeUsedSeconds: times.reduce((a, b) => a + b, 0),
+      autoSubmitted: auto || undefined,
+      slowestGaps: gapsForResult(presentedQs),
+    };
     const outcomes: SimulationTopicOutcome[] = presentedQs.map((q) => ({
       topicId: q.topic,
       topicName: syllabusTopicName(q),
@@ -2238,9 +2699,7 @@ export default function Home() {
       allowedSecondsPerQuestion: simAllowedPerQuestion,
     }));
     const report = buildSimulationReport({
-      score,
-      total,
-      pct,
+      score, total, pct,
       benchmark: MOCK_BENCHMARK,
       benchmarkName: cfg.benchmarkName,
       sessions: sessionInputs,
@@ -2251,8 +2710,91 @@ export default function Home() {
     setSimDone(result);
     setSimReport(report);
     setSimReview(true);
-    toast(report.verdictLine);
+    setSimScoring(false);
+    setSimBreakSeconds(null);
+    setAttempt(null);
+    toast(auto ? `Time expired — simulation auto-submitted. ${report.verdictLine}` : report.verdictLine);
   }
+
+  // ---- restore a persisted attempt (refresh / return) ----
+  function restoreAttempt(rec: AttemptRecord) {
+    const bank = EXAMS[rec.exam].questions;
+    const qs = rec.questionIds.map((id) => bank.find((q) => q.id === id));
+    if (qs.some((q) => !q)) {
+      try { localStorage.removeItem(ATTEMPT_KEY); } catch { /* ignore */ }
+      setPendingAttempt(null);
+      toast("A saved in-progress mock no longer matches the question bank and was discarded.");
+      return;
+    }
+    const questions = qs as Question[];
+    if (rec.exam !== exam) setRoot((r) => ({ ...r, exam: rec.exam }));
+    setView("practice");
+    setPendingAttempt(null);
+    pendingHandledRef.current = true;
+    setFreeText((f) => ({ ...f, ...rec.freeText }));
+    firstAnswersRef.current = rec.firstAnswers ?? {};
+    setFirstAnswers(firstAnswersRef.current);
+    setWarningAnnounce("");
+    setConfirmFinish(null);
+    const meta: AttemptMeta = {
+      id: rec.id, exam: rec.exam, mode: rec.mode, section: rec.section ?? "",
+      session: rec.session ?? 1, phase: rec.phase ?? "running",
+      totalSeconds: rec.totalSeconds, deadlineMs: rec.deadlineMs ?? null,
+      breakDeadlineMs: rec.breakDeadlineMs ?? null, session2DeadlineMs: rec.session2DeadlineMs ?? null,
+      paused: !!rec.paused, pausedEver: !!rec.pausedEver, pausedRemaining: rec.pausedRemaining ?? rec.totalSeconds,
+      baseActiveSeconds: rec.baseActiveSeconds ?? 0, announced: rec.announced ?? [],
+      autoSubmitted: !!rec.autoSubmitted, expiryDate: rec.expiryDate ?? null,
+      sessionTimes: rec.sessionTimes ?? [], sessionCounts: rec.sessionCounts ?? [],
+    };
+    setAttempt(meta);
+    const now = Date.now();
+    const rem = meta.paused ? meta.pausedRemaining : meta.deadlineMs ? remainingSeconds(meta.deadlineMs, now) : meta.totalSeconds;
+    if (rec.mode === "timed") {
+      mockSubmittedRef.current = false;
+      setMockQs(questions);
+      setMockAnswers(Object.fromEntries(Object.entries(rec.answers).map(([k, v]) => [Number(k), v])));
+      setMockTotal(meta.totalSeconds); setMockSeconds(rem);
+      setMockDone(null); setMockScoring(meta.phase === "scoring");
+    } else if (rec.mode === "full") {
+      fullSubmittedRef.current = false;
+      setFullQs(questions); setFullAnswers(rec.answers);
+      setFullSession(meta.session); if (meta.section) setFullSection(meta.section);
+      setFullTotal(meta.totalSeconds); setFullSeconds(rem);
+      setFullDone(null); setFullScoring(meta.phase === "scoring");
+      setFullBreakSeconds(meta.phase === "break" && meta.breakDeadlineMs ? remainingSeconds(meta.breakDeadlineMs, now) : null);
+    } else {
+      simSubmittedRef.current = false;
+      setSimQs(questions); setSimAnswers(rec.answers);
+      setSimSession(meta.session); if (meta.section) setSimSection(meta.section);
+      setSimSessionTotal(meta.totalSeconds); setSimSeconds(rem);
+      setSimSessionTimes(meta.sessionTimes); setSimSessionCounts(meta.sessionCounts);
+      setSimDone(null); setSimReport(null); setSimIntro(false);
+      setSimScoring(meta.phase === "scoring");
+      setSimBreakSeconds(meta.phase === "break" && meta.breakDeadlineMs ? remainingSeconds(meta.breakDeadlineMs, now) : null);
+    }
+    toast(
+      meta.paused ? "Paused timed mock restored — questions stay hidden until you resume."
+      : meta.phase === "scoring" ? "Attempt restored — the clock has stopped; finish scoring your written answers."
+      : meta.phase === "break" ? "Attempt restored — you are on the break; Session 2 starts when it ends."
+      : rem <= 0 ? "Your mock clock expired while you were away — auto-submitting now."
+      : `Attempt resumed — ${fmtClock(rem)} left on the clock. Time away counted.`
+    );
+  }
+  function discardPendingAttempt() {
+    try { localStorage.removeItem(ATTEMPT_KEY); } catch { /* ignore */ }
+    setPendingAttempt(null);
+    toast("Saved timed mock discarded.");
+  }
+  // Full/Simulation auto-resume (no discard choice); Timed offers
+  // resume-or-discard in the banner. Never adopted silently over
+  // the found-progress choice.
+  useEffect(() => {
+    if (!loaded || foundPriorProgress || !pendingAttempt || attemptMeta) return;
+    if (pendingAttempt.mode !== "timed" && pendingAttempt.exam === exam) {
+      restoreAttempt(pendingAttempt);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, foundPriorProgress, pendingAttempt, exam, attemptMeta]);
 
   // ---- study plan ----
   const plan = useMemo(() => {
@@ -2543,6 +3085,7 @@ export default function Home() {
   }
 
   function startDailyQuiz() {
+    if (mockPaused) { toast("Resume or finish your paused timed mock first — pause is a break, not study time."); return; }
     // Same 3 MCQ + 2 free-text mix as drills, drawn from the whole bank.
     const { picked: qs, allSeen } = pickMixed(cfg.questions, DRILL_MIX.mcq, DRILL_MIX.free, state.seen ?? {}, state.practice, isFreeQ);
     clearFreeMode("quiz:");
@@ -2854,7 +3397,7 @@ export default function Home() {
       const score = freeScore(opts.mode, q, opts.quiz);
       const lab = freeLabel();
       const done = show || (opts.mode === "mock" && mockDone !== null);
-      const showModel = e.revealed || done;
+      const showModel = (e.revealed && opts.allowReveal !== false) || done;
       const coveredCount = pts.filter((_, i) => e.covered[i]).length;
       return (
         <div key={q.id} className="card p-3 mb-3">
@@ -2933,7 +3476,7 @@ export default function Home() {
                     type="checkbox"
                     id={`fp-${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}-${i}`}
                     checked={!!e.covered[i]}
-                    disabled={done}
+                    disabled={done || !e.text.trim()}
                     onChange={() => toggleFreePoint(opts.mode, q, i, opts.quiz)}
                   />
                   <label className="form-check-label" htmlFor={`fp-${opts.quiz ? "quiz-" : ""}${opts.mode}-${q.id}-${i}`}>
@@ -3152,6 +3695,7 @@ export default function Home() {
     bestFull,
     bestExternal,
     mockExamsTaken,
+    timedEligibleCount: state.mockResults.filter((m) => m.kind === "timed" && !m.paused).length,
     mockCounts: {
       timed: MockProgress.mockCount(state.mockResults, "timed"),
       mixed: MockProgress.mockCount(state.mockResults, "mixed"),
@@ -3238,7 +3782,7 @@ export default function Home() {
               <button
                 key={n.id}
                 className={`nav-link-cfa ${view === n.id ? "active" : ""}`}
-                onClick={() => setView(n.id)}
+                onClick={() => { if (mockPaused && n.id !== "practice") { toast("Resume or finish your paused timed mock first — questions stay hidden while paused."); return; } setView(n.id); }}
                 aria-current={view === n.id ? "page" : undefined}
               >
                 <span aria-hidden="true">{n.icon}</span> {n.id === "guides" ? cfg.guideLabel : n.id === "formulas" ? cfg.formulaLabel : n.label}
@@ -3333,6 +3877,40 @@ export default function Home() {
               {resetArmed && (
                 <p className="small text-danger mt-2 mb-0">Start fresh clears your sections, hours, practice, mocks, bites and flashcards for all five exams. Confirm within 30 seconds.</p>
               )}
+            </div>
+          )}
+          {pendingAttempt && !foundPriorProgress && !attemptMeta && (
+            <div className="alert alert-info" role="status" data-testid="pending-attempt-banner">
+              <strong>{pendingAttempt.mode === "timed" ? "A timed mock was left in progress" : "A strict attempt was left in progress"} ({EXAMS[pendingAttempt.exam].name})</strong>
+              <p className="mb-2 mt-1">
+                {pendingAttempt.mode === "timed"
+                  ? pendingAttempt.paused
+                    ? "It is paused — questions stay hidden until you resume. Resume it, or discard it."
+                    : "The clock kept running while you were away. Resume against the deadline, or discard it."
+                  : "Full mock / simulation clocks keep running while you are away — resume against the deadline. There is no discard for a strict attempt; if it expired, it auto-submits on resume."}
+              </p>
+              <div className="d-flex flex-wrap gap-2">
+                <button className="btn btn-primary btn-sm" onClick={() => restoreAttempt(pendingAttempt)}>
+                  {pendingAttempt.exam !== exam ? `Switch to ${EXAMS[pendingAttempt.exam].name} and resume` : "Resume attempt"}
+                </button>
+                {pendingAttempt.mode === "timed" && (
+                  <button className="btn btn-outline-danger btn-sm" onClick={discardPendingAttempt}>Discard timed mock</button>
+                )}
+              </div>
+            </div>
+          )}
+          {confirmFinish && (
+            <div className="card p-3 shadow" role="alertdialog" aria-label="Confirm submit" data-testid="confirm-finish" style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 1080, width: "min(92vw, 420px)" }}>
+              <h4 className="h6">Submit now?</h4>
+              <p className="small mb-3">
+                {confirmFinish.blanks > 0 ? `${confirmFinish.blanks} question${confirmFinish.blanks === 1 ? "" : "s"} still blank — blanks score as wrong. ` : "Every question is answered. "}
+                {confirmFinish.unscored > 0 ? `${confirmFinish.unscored} written answer${confirmFinish.unscored === 1 ? "" : "s"} will be scored after the clock stops. ` : ""}
+                This ends the {confirmFinish.mode === "timed" ? "timed mock" : confirmFinish.mode === "full" ? "full mock session" : "simulation session"} — there is no undo.
+              </p>
+              <div className="d-flex flex-wrap gap-2">
+                <button className="btn btn-success btn-sm" onClick={() => doFinish(confirmFinish.mode)}>Submit anyway</button>
+                <button className="btn btn-outline-secondary btn-sm" onClick={() => setConfirmFinish(null)}>Keep answering</button>
+              </div>
             </div>
           )}
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 no-print">
@@ -4818,7 +5396,7 @@ export default function Home() {
                   {[
                     { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} passed`, unlocked: ladderUnlocked.drill },
                     { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: MockProgress.ladderStatus(state.mockResults, "mixed"), unlocked: ladderUnlocked.mixed },
-                    { n: 3, name: "Timed mock", detail: `20 questions · 90 sec each · pass ${cfg.benchmarkName}`, done: timedPassed, status: MockProgress.ladderStatus(state.mockResults, "timed"), unlocked: ladderUnlocked.timed },
+                    { n: 3, name: "Timed mock", detail: `20 questions · ${TIMED_PACE_SECONDS[exam]} sec each · ${fmtClock(timedMockSeconds(exam))} · pass ${cfg.benchmarkName}`, done: timedPassed, status: MockProgress.ladderStatus(state.mockResults, "timed"), unlocked: ladderUnlocked.timed },
                     { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: MockProgress.ladderStatus(state.mockResults, "full"), unlocked: ladderUnlocked.full },
                   ].map((r) => (
                     <div key={r.n} className="col-md-3">
@@ -5104,43 +5682,67 @@ export default function Home() {
                   <div className="col-md-8">
                     <h3 className="h5 mb-1">Rung 3 — Timed mock</h3>
                     <p className="small text-muted mb-0">
-                      20 questions, 30 minutes, 90 seconds each — the real pace. Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
+                      {cfg.mockPaceLabel} — {fmtClock(timedMockSeconds(exam))} on the clock, warnings at 5:00 and 1:00 with blanks counted, auto-submit at 0:00. Pause is allowed for practice (questions hide); a paused pass counts as taken but does not unlock Rung 4 or count toward readiness. Refresh resumes against the clock. Your accuracy so far: {practiceTotal > 0 ? `${practiceCorrect}/${practiceTotal} (${Math.round(practiceAcc * 100)}%)` : "none answered yet"}.
                     </p>
                   </div>
                   <div className="col-md-4">
-                    <button className="btn btn-primary w-100" onClick={startMock} disabled={(!mockQs && !ladderUnlocked.timed) || (!!mockQs && !mockDone)}>
-                      {ladderUnlocked.timed ? "▶ Start timed mock — 20 questions, 30:00" : "🔒 Pass a mixed set first"}
+                    <button className="btn btn-primary w-100" onClick={startMock} disabled={(!mockQs && !ladderUnlocked.timed) || (!!mockQs && !mockDone) || (attemptActive && attemptMeta?.mode !== "timed")}>
+                      {ladderUnlocked.timed ? `▶ Start timed mock — 20 questions, ${fmtClock(timedMockSeconds(exam))}` : "🔒 Pass a mixed set first"}
                     </button>
-                    <small className="text-muted d-block mt-1 text-center">Real pace: 90 seconds per question.</small>
+                    <small className="text-muted d-block mt-1 text-center">Real pace: {TIMED_PACE_SECONDS[exam]} seconds per question.</small>
                   </div>
                 </div>
 
-                {mockQs && !mockDone && (
-                  <div className="card p-3 mt-3 border-primary">
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <h3 className="h5 mb-0">Timed mock exam</h3>
-                      <div className="d-flex align-items-center gap-3">
-                        <span className={`fs-5 fw-bold ${mockSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">
-                          ⏱ {fmtClock(mockSeconds)}
-                        </span>
-                        <span className="badge text-bg-primary">
-                          {Object.keys(mockAnswers).length} / {mockQs.length} answered
-                        </span>
-                        <button className="btn btn-success btn-sm" onClick={finishMock}>Submit mock</button>
-                      </div>
-                    </div>
-                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={mockSeconds} aria-valuemin={0} aria-valuemax={1800}>
-                      <div className="progress-bar" style={{ width: `${(mockSeconds / 1800) * 100}%` }} />
-                    </div>
-                    <TimeAlmostUpWarning seconds={mockSeconds} />
-                    {mockQs.map((q, qi) =>
-                      questionCard(q, qi, {
-                        mode: "mock",
-                        answers: mockAnswers,
+                {mockQs && !mockDone && mockScoring && (
+                  <div className="card p-3 mt-3 border-primary" data-testid="mock-scoring">
+                    <h4 className="h6">Score your written answers — the clock has stopped</h4>
+                    <p className="small text-muted">The model answer is visible now. Tick the key points your answer covered. Your answers themselves are locked.</p>
+                    {mockQs.filter((q) => isFreeQ(q) && freeAttempted("mock", q)).map((q) =>
+                      questionCard(q, mockQs.indexOf(q), {
+                        mode: "mock", answers: mockAnswers,
                         onAnswer: (qid, oi) => setMockAnswers((a) => ({ ...a, [qid]: oi })),
+                        allowReveal: true, locked: true,
                       })
                     )}
-                    <button className="btn btn-success mt-3" onClick={finishMock}>Submit mock</button>
+                    <button className="btn btn-success" onClick={() => finishMock({ scored: true })} disabled={unscoredAttemptedCount(mockQs, "mock") > 0}>
+                      Finalize result{unscoredAttemptedCount(mockQs, "mock") > 0 ? ` — ${unscoredAttemptedCount(mockQs, "mock")} written answer(s) still to score` : ""}
+                    </button>
+                  </div>
+                )}
+                {mockQs && !mockDone && !mockScoring && (
+                  <div className="card p-3 mt-3 border-primary">
+                    <StickyTimerBar
+                      label="Timed mock"
+                      seconds={mockSeconds} total={mockTotal}
+                      answered={answeredTotals(mockQs, mockAnswers, "mock").answered}
+                      totalQuestions={mockQs.length}
+                      announce={warningAnnounce}
+                      submitLabel="Submit mock"
+                      onSubmit={() => requestFinish("timed")}
+                      paused={!!mockPaused}
+                      onPause={pauseMock}
+                      onResume={resumeMock}
+                    />
+                    <TimeAlmostUpWarning timed seconds={mockPaused ? 0 : mockSeconds} total={mockTotal} blanks={answeredTotals(mockQs, mockAnswers, "mock").blanks} />
+                    {mockPaused ? (
+                      <div className="text-center py-4" data-testid="mock-paused-card">
+                        <h4 className="h5">⏸ Timed mock paused — {fmtClock(mockSeconds)} left</h4>
+                        <p className="small text-muted">Questions are hidden while paused, and view switching, exam switching and Genie are blocked — pause is a break, not study time. This attempt will be flagged paused: it counts as taken, but only an unpaused pass unlocks Rung 4 or counts toward readiness.</p>
+                        <button className="btn btn-primary" onClick={resumeMock}>Resume mock</button>
+                      </div>
+                    ) : (
+                      <>
+                        {mockQs.map((q, qi) =>
+                          questionCard(q, qi, {
+                            mode: "mock",
+                            answers: mockAnswers,
+                            onAnswer: (qid, oi) => { recordFirstAnswer(`mock:${qid}`, `Q${qi + 1}`, syllabusTopicName(q)); setMockAnswers((a) => ({ ...a, [qid]: oi })); },
+                            allowReveal: false,
+                          })
+                        )}
+                        <button className="btn btn-success mt-3" onClick={() => requestFinish("timed")}>Submit mock</button>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -5153,6 +5755,7 @@ export default function Home() {
                         : `Below the ${cfg.benchmarkName} — that is what practice is for. Review the wrong answers below, then drill those ${cfg.sectionsLabel}.`}
                     </p>
                     <small className="text-muted d-block mb-2">{cfg.benchmarkNote}</small>
+                    <p className="small mb-2">{mockDone.paused ? "Paused attempt — counts as taken; only an unpaused pass unlocks Rung 4 or counts toward readiness. " : ""}{mockDone.autoSubmitted ? "Auto-submitted when the clock expired. " : ""}{mockDone.timeUsedSeconds !== undefined ? `Time used ${fmtClock(mockDone.timeUsedSeconds)} of ${fmtClock(mockTotal)}. ` : ""}{mockDone.slowestGaps && mockDone.slowestGaps.length > 0 ? `Longest gaps before answering: ${mockDone.slowestGaps.map((g) => `${g.label} (${g.topic}) ${fmtClock(g.gapSeconds)}`).join(" · ")}.` : ""}</p>
                     <div className="d-flex flex-wrap gap-2">
                       <button className="btn btn-outline-primary btn-sm" onClick={() => setMockReview((r) => !r)}>
                         {mockReview ? "Hide" : "Review wrong answers"}
@@ -5186,7 +5789,7 @@ export default function Home() {
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
-                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : m.simulation ? "Exam simulation" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)`).join(" · ")}
+                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : m.simulation ? "Exam simulation" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)${resultExtras(m)}`).join(" · ")}
                     </p>
                   </div>
                 )}
@@ -5200,6 +5803,9 @@ export default function Home() {
                     <p className="small text-muted mb-0">
                       {cfg.fullMockNote}
                     </p>
+                    <p className="small text-muted mb-0 mt-1">
+                      No pause — the wall clock keeps running if you switch views, background the tab or refresh (refresh resumes against the deadline; expiry while away auto-submits). Warnings name blanks remaining. Full mock rehearses format and coverage; Exam simulation below holds the real per-question pace — where the two paces differ, the simulation score is the exam-day predictor.
+                    </p>
                   </div>
                   <div className="col-md-4">
                     {exam === "cpa" && (
@@ -5209,30 +5815,57 @@ export default function Home() {
                         ))}
                       </select>
                     )}
-                    <button className="btn btn-primary w-100" onClick={startFull} disabled={!ladderUnlocked.full || (!!fullQs && !fullDone)}>
+                    <button className="btn btn-primary w-100" onClick={startFull} disabled={!ladderUnlocked.full || (!!fullQs && !fullDone) || (attemptActive && attemptMeta?.mode !== "full")}>
                       {ladderUnlocked.full ? "▶ Start full mock" : "🔒 Pass a timed mock first"}
                     </button>
                   </div>
                 </div>
-                {fullQs && !fullDone && (
+                {fullQs && !fullDone && fullScoring && (
+                  <div className="card p-3 mt-3 border-primary" data-testid="full-scoring">
+                    <h4 className="h6">Score your written answers — the clock has stopped</h4>
+                    <p className="small text-muted">The model answer is visible now. Tick the key points your answer covered. Your answers themselves are locked.{exam === "cfa" && fullSession === 1 ? " Scoring time does not extend the break — Session 2 starts on its deadline." : ""}</p>
+                    {(fullSessionQs ?? []).filter((q) => isFreeQ(q) && freeAttempted("full", q)).map((q) =>
+                      questionCard(q, fullQs.indexOf(q), {
+                        mode: "full", answers: fullAnswers,
+                        onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                        allowReveal: true, locked: true,
+                      })
+                    )}
+                    <button className="btn btn-success" disabled={unscoredAttemptedCount(fullSessionQs ?? [], "full") > 0}
+                      onClick={() => { if (exam === "cfa" && fullSession === 1) advanceFullAfterSession1(); else finishFullSession({ scored: true }); }}>
+                      {exam === "cfa" && fullSession === 1 ? "Finalize Session 1 — start break" : "Finalize result"}
+                      {unscoredAttemptedCount(fullSessionQs ?? [], "full") > 0 ? ` — ${unscoredAttemptedCount(fullSessionQs ?? [], "full")} written answer(s) still to score` : ""}
+                    </button>
+                  </div>
+                )}
+                {fullQs && !fullDone && fullBreakSeconds !== null && (
+                  <div className="card p-3 mt-3 border-primary text-center" data-testid="full-break">
+                    <h4 className="h5">☕ Break — Session 1 is closed</h4>
+                    <p className="fs-4 fw-bold mb-1">Session 2 starts in {fmtClock(fullBreakSeconds)}</p>
+                    <p className="small text-muted">Eat, drink water, and reset. Session 2 starts automatically when the break ends — refreshing resumes against the break deadline, and returning after the Session 2 deadline auto-submits Session 2.</p>
+                    <button className="btn btn-primary" onClick={() => startFullSession2(true)}>End break early — start Session 2</button>
+                  </div>
+                )}
+                {fullQs && !fullDone && !fullScoring && fullBreakSeconds === null && (
                   <div className="card p-3 mt-3 border-primary">
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <h3 className="h5 mb-0">{exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : exam === "cpa" ? `Full simulation — ${cfg.sections.find((s) => s.id === fullSection)?.short}` : `Full simulation — ${cfg.short}`}</h3>
-                      <div className="d-flex align-items-center gap-3">
-                        <span className={`fs-5 fw-bold ${fullSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(fullSeconds)}</span>
-                        <button className="btn btn-success btn-sm" onClick={finishFullSession} disabled={(exam === "cfa" && fullSession === 1 ? fullSessionUnscored : fullUnscored) > 0}>{exam === "cfa" && fullSession === 1 ? `Finish Session 1 (${scoreSet(fullSessionQs ?? [], fullAnswers, "full").attempted}/${fullSessionQs?.length ?? 0} answered${fullSessionUnscored > 0 ? ` · ${fullSessionUnscored} written answer${fullSessionUnscored === 1 ? "" : "s"} still to self-score` : ""})` : `Submit full mock (${scoreSet(fullPresentedQs ?? [], fullAnswers, "full").attempted}/${fullPresentedQs?.length ?? 0} answered${fullUnscored > 0 ? ` · ${fullUnscored} written answer${fullUnscored === 1 ? "" : "s"} still to self-score` : ""})`}</button>
-                      </div>
-                    </div>
-                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={fullSeconds} aria-valuemin={0} aria-valuemax={exam === "cfa" ? 2250 : cfg.fullMockSeconds}>
-                      <div className="progress-bar" style={{ width: `${(fullSeconds / (exam === "cfa" ? 2250 : cfg.fullMockSeconds)) * 100}%` }} />
-                    </div>
-                    <TimeAlmostUpWarning seconds={fullSeconds} />
+                    <StickyTimerBar
+                      label={exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : `Full simulation — ${cfg.short}`}
+                      seconds={fullSeconds} total={fullTotal}
+                      answered={answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).answered}
+                      totalQuestions={answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).total}
+                      announce={warningAnnounce}
+                      submitLabel={exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"}
+                      onSubmit={() => requestFinish("full")}
+                    />
+                    <TimeAlmostUpWarning seconds={fullSeconds} total={fullTotal} blanks={answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).blanks} />
+                    <p className="small text-muted mt-2 mb-0">No pause — the clock keeps running if you switch views or background the tab. Answers stay hidden until the clock stops; written answers are scored afterwards.</p>
                     {exam === "cfa" ? (
                       fullQs.slice((fullSession - 1) * 25, fullSession * 25).map((q, qi) =>
                         questionCard(q, (fullSession - 1) * 25 + qi, {
                           mode: "full",
                           answers: fullAnswers,
-                          onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                          onAnswer: (qid, oi) => { recordFirstAnswer(`full:${qid}`, `Q${qid}`, syllabusTopicName(q)); setFullAnswers((a) => ({ ...a, [String(qid)]: oi })); },
+                          allowReveal: false,
                         })
                       )
                     ) : (
@@ -5241,7 +5874,8 @@ export default function Home() {
                           questionCard(q, qi, {
                             mode: "full",
                             answers: fullAnswers,
-                            onAnswer: (qid, oi) => setFullAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                            onAnswer: (qid, oi) => { recordFirstAnswer(`full:${qid}`, `Q${qid}`, syllabusTopicName(q)); setFullAnswers((a) => ({ ...a, [String(qid)]: oi })); },
+                            allowReveal: false,
                           })
                         )}
                         {(() => {
@@ -5259,7 +5893,7 @@ export default function Home() {
                                       <button
                                         key={oi}
                                         className={`btn text-start ${fullAnswers[`tbs-${tbs.id}-${pi}`] === oi ? "btn-primary" : "btn-outline-secondary"}`}
-                                        onClick={() => setFullAnswers((a) => ({ ...a, [`tbs-${tbs.id}-${pi}`]: oi }))}
+                                        onClick={() => { recordFirstAnswer(`full:tbs-${pi}`, `TBS part ${pi + 1}`, "Task-based simulation"); setFullAnswers((a) => ({ ...a, [`tbs-${tbs.id}-${pi}`]: oi })); }}
                                       >
                                         {String.fromCharCode(65 + oi)}. {opt}
                                       </button>
@@ -5275,12 +5909,13 @@ export default function Home() {
                         })()}
                       </div>
                     )}
-                    <button className="btn btn-success mt-2" onClick={finishFullSession} disabled={(exam === "cfa" && fullSession === 1 ? fullSessionUnscored : fullUnscored) > 0}>{exam === "cfa" && fullSession === 1 ? `Finish Session 1 (${scoreSet(fullSessionQs ?? [], fullAnswers, "full").attempted}/${fullSessionQs?.length ?? 0} answered${fullSessionUnscored > 0 ? ` · ${fullSessionUnscored} written answer${fullSessionUnscored === 1 ? "" : "s"} still to self-score` : ""})` : `Submit full mock (${scoreSet(fullPresentedQs ?? [], fullAnswers, "full").attempted}/${fullPresentedQs?.length ?? 0} answered${fullUnscored > 0 ? ` · ${fullUnscored} written answer${fullUnscored === 1 ? "" : "s"} still to self-score` : ""})`}</button>
+                    <button className="btn btn-success mt-2" onClick={() => requestFinish("full")}>{exam === "cfa" && fullSession === 1 ? "Finish Session 1" : "Submit full mock"} ({answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).answered}/{answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).total} answered)</button>
                   </div>
                 )}
                 {fullDone && (
                   <div className="alert alert-info mt-3 mb-0">
-                    Full mock: {fullDone.score}/{fullDone.total} ({fullDone.pct}%) — {fullDone.pct >= MOCK_BENCHMARK ? `at or above the ${cfg.benchmarkName}. Exam-day ready.` : "below the benchmark — review every wrong answer; that is where the score improves."}
+                    Full mock: {fullDone.score}/{fullDone.total} ({fullDone.pct}%){resultExtras(fullDone)} — {fullDone.pct >= MOCK_BENCHMARK ? `at or above the ${cfg.benchmarkName}. Exam-day ready.` : "below the benchmark — review every wrong answer; that is where the score improves."}
+                    {fullDone.slowestGaps && fullDone.slowestGaps.length > 0 && <div className="small mt-1">Longest gaps before answering: {fullDone.slowestGaps.map((g) => `${g.label} (${g.topic}) ${fmtClock(g.gapSeconds)}`).join(" · ")}.</div>}
                     <div className="mt-2">
                       <button className="btn btn-outline-primary btn-sm" onClick={() => { setFullQs(null); setFullDone(null); startFull(); }}>Take another full mock</button>
                     </div>
@@ -5347,7 +5982,7 @@ export default function Home() {
                       </select>
                     )}
                     {!simQs && !simIntro && (
-                      <button className="btn btn-primary w-100" onClick={() => setSimIntro(true)} disabled={!ladderUnlocked.full}>
+                      <button className="btn btn-primary w-100" onClick={() => setSimIntro(true)} disabled={!ladderUnlocked.full || (attemptActive && attemptMeta?.mode !== "sim")}>
                         {ladderUnlocked.full ? "▶ Start exam simulation" : "🔒 Pass a timed mock first"}
                       </button>
                     )}
@@ -5357,9 +5992,9 @@ export default function Home() {
                   <div className="card p-3 mt-3 border-primary">
                     <h4 className="h6">Exam conditions — read before you begin</h4>
                     <ul className="small mb-3">
-                      <li>The clock never pauses — not even if you switch views. If you leave or refresh this page, the simulation ends.</li>
+                      <li>The clock never pauses — not even if you switch views, background the tab or lock your phone. If you leave or refresh, the clock keeps running and you resume against the deadline; if it expires while you are away, the simulation auto-submits on return. Warnings at 30/10/5/1 minutes (shorter sessions: 10/5/1) name how many questions are still blank.</li>
                       <li>No hints, no difficulty labels, and no answers until the clock stops.</li>
-                      {exam === "cfa" && <li>Two sessions with a 30-minute break between them. Session 2 starts when the break ends — or sooner if you end the break early. Once Session 2 starts you cannot go back to Session 1.</li>}
+                      {exam === "cfa" && <li>Two sessions with a 30-minute break between them. Session 2 starts when the break ends — or sooner if you end the break early. Scoring Session 1 written answers does not extend the break, and returning after the Session 2 deadline auto-submits Session 2. Once Session 2 starts you cannot go back to Session 1.</li>}
                       {exam === "cpa" && <li>Written answers are scored after the clock stops, against the model answers.</li>}
                       <li>Your result counts as a full mock in readiness and mock history.</li>
                     </ul>
@@ -5371,22 +6006,22 @@ export default function Home() {
                 )}
                 {simQs && !simDone && simBreakSeconds === null && !simScoring && (
                   <div className="card p-3 mt-3 border-primary">
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                      <h3 className="h5 mb-0">{exam === "cfa" ? `Exam simulation — Session ${simSession} of 2` : exam === "cpa" ? `Exam simulation — ${cfg.sections.find((s) => s.id === simSection)?.short}` : `Exam simulation — ${cfg.short}`}</h3>
-                      <div className="d-flex align-items-center gap-3">
-                        <span className={`fs-5 fw-bold ${simSeconds <= 60 ? "text-danger" : ""}`} aria-live="polite">⏱ {fmtClock(simSeconds)}</span>
-                        <button className="btn btn-success btn-sm" onClick={endSimSession}>{exam === "cfa" && simSession === 1 ? `Finish Session 1 (${scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted}/${simSessionQs?.length ?? 0} answered)` : `Submit simulation (${scoreSet(simPresentedQs ?? [], simAnswers, "sim").attempted}/${simPresentedQs?.length ?? 0} answered)`}</button>
-                      </div>
-                    </div>
-                    <div className="progress progress-thin mt-2" role="progressbar" aria-valuenow={simSeconds} aria-valuemin={0} aria-valuemax={simSessionTotal}>
-                      <div className="progress-bar" style={{ width: `${simSessionTotal > 0 ? (simSeconds / simSessionTotal) * 100 : 0}%` }} />
-                    </div>
-                    <p className="small text-muted mt-2 mb-0">The clock keeps running — there is no pause button. Answers stay hidden until the clock stops.</p>
+                    <StickyTimerBar
+                      label={exam === "cfa" ? `Exam simulation — Session ${simSession} of 2` : `Exam simulation — ${cfg.short}`}
+                      seconds={simSeconds} total={simSessionTotal}
+                      answered={answeredTotals(simSessionQs ?? [], simAnswers, "sim", exam === "cpa" ? simTbs : null).answered}
+                      totalQuestions={answeredTotals(simSessionQs ?? [], simAnswers, "sim", exam === "cpa" ? simTbs : null).total}
+                      announce={warningAnnounce}
+                      submitLabel={exam === "cfa" && simSession === 1 ? "Finish Session 1" : "Submit simulation"}
+                      onSubmit={() => requestFinish("sim")}
+                    />
+                    <TimeAlmostUpWarning seconds={simSeconds} total={simSessionTotal} blanks={answeredTotals(simSessionQs ?? [], simAnswers, "sim", exam === "cpa" ? simTbs : null).blanks} />
+                    <p className="small text-muted mt-2 mb-0">The clock keeps running — there is no pause button, and refresh resumes against the deadline. Answers stay hidden until the clock stops.</p>
                     {(simSessionQs ?? []).map((q, qi) =>
                       questionCard(q, (simPresentedQs ?? []).indexOf(q), {
                         mode: "sim",
                         answers: simAnswers,
-                        onAnswer: (qid, oi) => setSimAnswers((a) => ({ ...a, [String(qid)]: oi })),
+                        onAnswer: (qid, oi) => { recordFirstAnswer(`sim:${qid}`, `Q${qid}`, syllabusTopicName(q)); setSimAnswers((a) => ({ ...a, [String(qid)]: oi })); },
                         allowReveal: false,
                       })
                     )}
@@ -5402,7 +6037,7 @@ export default function Home() {
                                 <button
                                   key={oi}
                                   className={`btn text-start ${simAnswers[`tbs-${simTbs.id}-${pi}`] === oi ? "btn-primary" : "btn-outline-secondary"}`}
-                                  onClick={() => setSimAnswers((a) => ({ ...a, [`tbs-${simTbs.id}-${pi}`]: oi }))}
+                                  onClick={() => { recordFirstAnswer(`sim:tbs-${pi}`, `TBS part ${pi + 1}`, "Task-based simulation"); setSimAnswers((a) => ({ ...a, [`tbs-${simTbs.id}-${pi}`]: oi })); }}
                                 >
                                   {String.fromCharCode(65 + oi)}. {opt}
                                 </button>
@@ -5412,14 +6047,14 @@ export default function Home() {
                         ))}
                       </div>
                     )}
-                    <button className="btn btn-success mt-2" onClick={endSimSession}>{exam === "cfa" && simSession === 1 ? `Finish Session 1 (${scoreSet(simSessionQs ?? [], simAnswers, "sim").attempted}/${simSessionQs?.length ?? 0} answered)` : `Submit simulation (${scoreSet(simPresentedQs ?? [], simAnswers, "sim").attempted}/${simPresentedQs?.length ?? 0} answered)`}</button>
+                    <button className="btn btn-success mt-2" onClick={() => requestFinish("sim")}>{exam === "cfa" && simSession === 1 ? "Finish Session 1" : "Submit simulation"} ({answeredTotals(simSessionQs ?? [], simAnswers, "sim", exam === "cpa" ? simTbs : null).answered}/{answeredTotals(simSessionQs ?? [], simAnswers, "sim", exam === "cpa" ? simTbs : null).total} answered)</button>
                   </div>
                 )}
                 {simQs && !simDone && simScoring && (
                   <div className="card p-3 mt-3 border-primary">
                     <h4 className="h6">Score your written answers — the clock has stopped</h4>
                     <p className="small text-muted">The model answer is visible now. Tick the key points your answer covered for each question. The session is finalised only when every written answer is scored — your answers themselves are locked.</p>
-                    {simSessionFreeQs.map((q) =>
+                    {simSessionFreeQs.filter((q) => freeAttempted("sim", q)).map((q) =>
                       questionCard(q, (simPresentedQs ?? []).indexOf(q), {
                         mode: "sim",
                         answers: simAnswers,
@@ -5428,23 +6063,25 @@ export default function Home() {
                         locked: true,
                       })
                     )}
-                    <button className="btn btn-success" onClick={() => advanceAfterSimSession(simSessionTimes, simSessionCounts)} disabled={simSessionUnscored > 0}>
-                      {exam === "cfa" && simSession === 1 ? `Finalize Session 1${simSessionUnscored > 0 ? ` — ${simSessionUnscored} written answer${simSessionUnscored === 1 ? "" : "s"} still to score` : ""}` : `Finalize result${simSessionUnscored > 0 ? ` — ${simSessionUnscored} written answer${simSessionUnscored === 1 ? "" : "s"} still to score` : ""}`}
+                    <button className="btn btn-success" onClick={() => advanceAfterSimSession(simSessionTimes, simSessionCounts)} disabled={unscoredAttemptedCount(simSessionQs ?? [], "sim") > 0}>
+                      {exam === "cfa" && simSession === 1 ? "Finalize Session 1" : "Finalize result"}
+                      {unscoredAttemptedCount(simSessionQs ?? [], "sim") > 0 ? ` — ${unscoredAttemptedCount(simSessionQs ?? [], "sim")} written answer(s) still to score` : ""}
                     </button>
                   </div>
                 )}
                 {simQs && !simDone && simBreakSeconds !== null && (
                   <div className="card p-3 mt-3 border-primary text-center">
                     <h4 className="h5">☕ Break — Session 1 is closed</h4>
-                    <p className="fs-4 fw-bold mb-1" aria-live="polite">Session 2 starts in {fmtClock(simBreakSeconds)}</p>
-                    <p className="small text-muted">Eat, drink water, and reset — not to cram. Session 2 starts automatically when the break ends.</p>
-                    <button className="btn btn-primary" onClick={startSimSession2}>End break early — start Session 2</button>
+                    <p className="fs-4 fw-bold mb-1">Session 2 starts in {fmtClock(simBreakSeconds)}</p>
+                    <p className="small text-muted">Eat, drink water, and reset — not to cram. Session 2 starts automatically when the break ends; refreshing resumes against the break deadline, and returning after the Session 2 deadline auto-submits Session 2.</p>
+                    <button className="btn btn-primary" onClick={() => startSimSession2(true)}>End break early — start Session 2</button>
                   </div>
                 )}
                 {simDone && simReport && (
                   <div className="card p-3 mt-3">
                     <h4 className="h6 mb-2">Exam simulation — your result</h4>
-                    <p className="mb-2"><strong>{simReport.verdictLine}</strong></p>
+                    <p className="mb-2"><strong>{simReport.verdictLine}</strong>{resultExtras(simDone)}</p>
+                    {simDone.slowestGaps && simDone.slowestGaps.length > 0 && <p className="small mb-2">Longest gaps before answering: {simDone.slowestGaps.map((g) => `${g.label} (${g.topic}) ${fmtClock(g.gapSeconds)}`).join(" · ")}.</p>}
                     <div className="table-responsive">
                       <table className="table table-sm mb-2">
                         <thead><tr><th>Session</th><th>Questions</th><th>Answered</th><th>Time used</th><th>Pace</th></tr></thead>
@@ -6711,7 +7348,7 @@ export default function Home() {
         ))}
       </div>
 
-      <Genie ctx={genieCtx} />
+      <Genie ctx={genieCtx} disabled={!!mockPaused} />
     </div>
   );
 }

@@ -164,7 +164,9 @@ const TALK_NOTE_TEXT: Record<TalkNoteKey, string> = {
   fallbackFailed: "Live voice couldn't connect, so Talk is using your browser's voice instead.",
 };
 
-export default function Genie({ ctx }: { ctx: GenieContext }) {
+export default function Genie({ ctx, disabled }: { ctx: GenieContext; disabled?: boolean }) {
+  // Disabled while a Timed practice mock is paused (Option D):
+  // pause must not become free study time via Genie.
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   /** A Talk session is running (Live or browser voice). False = the
@@ -876,6 +878,11 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
     refreshLiveConfigured();
   }
 
+  useEffect(() => {
+    if (disabled && open) closePanel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled]);
+
   function closePanel() {
     stopAll();
     talkActiveRef.current = false;
@@ -915,12 +922,14 @@ export default function Genie({ ctx }: { ctx: GenieContext }) {
         <button
           type="button"
           className="genie-fab no-print"
-          onClick={openPanel}
-          aria-label={UI_STRINGS.ask}
+          onClick={disabled ? undefined : openPanel}
+          disabled={disabled}
+          aria-label={disabled ? "Genie unavailable while mock is paused" : UI_STRINGS.ask}
           data-testid="genie-fab"
+          title={disabled ? "Genie is unavailable while your timed mock is paused" : undefined}
         >
           <GenieLamp />
-          <span>{UI_STRINGS.ask}</span>
+          <span>{disabled ? "Genie paused" : UI_STRINGS.ask}</span>
         </button>
       )}
 

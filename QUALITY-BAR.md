@@ -130,7 +130,10 @@ file covers it too.
    pace (CISM 96s, CISSP 90s, Databricks 120s; CPA whole section in
    one 4-hour sitting with TBS). Strict conditions: no hints, no
    difficulty labels, no answers until the clock stops, no pause,
-   clock runs even on view switch, leaving/refreshing ends it.
+   clock runs even on view switch/background/refresh — refresh
+   resumes against the wall-clock deadline, expiry while away
+   auto-submits on return (Option D, Dec 23 2026; supersedes the
+   old "leaving/refreshing ends it" clause by Rakesh's approval).
 5. **Full-mock scoring is honest.** A mock scores out of the questions
    attempted, not the whole bank — a perfect run can pass. (UAT
    blocker #1, fixed Dec 1.)
@@ -155,16 +158,34 @@ file covers it too.
    multi-mock fixtures, plus wiring checks that no `best > 0`
    attempted-gating remains.
 
+8. **Tiered mock timer — Option D (Dec 23 2026, Preview).** Strict
+   wall-clock deadline for Full mock + Exam simulation (no pause,
+   background/refresh deducted, auto-resume, expiry-while-away
+   auto-submits dated to expiry day, CFA real break with cascade
+   deadlines); pause only on Rung 3 Timed practice (questions hidden,
+   view/exam/Genie blocked, result flagged paused and excluded from
+   best/ladder-pass/readiness/Genie, counted as taken); warnings by
+   session length naming blanks, announced once per threshold;
+   sticky timer bar (answered/total incl. written+TBS); manual-finish
+   confirmation; Timed duration at real per-exam pace (CFA/CPA/CISSP
+   30:00, CISM 32:00, Databricks 40:00) everywhere incl. Genie;
+   passive longest-gaps pace report; MockResult timeUsed/paused/
+   autoSubmitted/slowestGaps (additive). Core math in
+   `lib/mock-timer.ts`, pinned by the regression suite. Phone proof
+   still owed (CHECKLIST P-T12) — never claim it without his phone.
+
 ## Proven good — Dec 2 blockers, fixed + live (never regress)
 
 1. **Hydration #418 — countdown is client-side only.** The exam
    countdown renders only after the client has loaded (`loaded ?
    daysUntil(...)`, `app/page.tsx:1037`) and shows the correct count.
    Live check Dec 3: dashboard shows "136 study days to the exam".
-2. **Full-mock submit guard.** The submit buttons stay disabled while
-   any presented written answer is unscored — a mock cannot be
-   submitted with unscored written answers. (`app/page.tsx:1387`.)
-   Caveat: timer expiry still auto-submits whatever is there.
+2. **Written answers never silently zeroed (Option D, Dec 23 2026).**
+   Any finish — manual or timer expiry, Timed/Full/Simulation,
+   incl. CFA Session 1 — routes unscored written answers to
+   post-clock self-scoring (model answer hidden and text locked
+   until the clock stops). Supersedes the Dec 2 disabled-submit
+   guard and its expiry caveat.
 
 ## Proven good — voice & Genie (never drop)
 
@@ -210,9 +231,8 @@ file covers it too.
 1. ~~Page title omits Databricks~~ — fixed Dec 20, 2026: title is
    "Exam Prep (Beta) — CFA Level I, US CPA, CISM, CISSP & Databricks",
    Beta pill on landing + app (incl. mobile header).
-2. **Timer expiry auto-submits.** The submit guard covers the buttons
-   only; when the clock runs out, whatever is there is submitted.
-   (Known caveat from the Dec 2 fix.)
+2. ~~**Timer expiry auto-submits unscored written answers.**~~ —
+   closed Dec 23 2026 by Option D post-clock scoring (above).
 3. **Mobile narrow-width swipe NOT directly verified live.** The
    topic guides say "Swipe on mobile, or use Next →" but no live
    phone check has confirmed the swipe. Needs his phone test.

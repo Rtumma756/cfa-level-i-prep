@@ -505,3 +505,9 @@ html, body { overflow-x: clip; }
 button, .btn, a.btn, [role="button"], input, select, textarea { min-height: 44px; }
 .btn-sm { min-height: 44px; }
 img, svg, video { max-width: 100%; }
+
+/* Option D mock timer: sticky bar stays visible while scrolling
+   the one-page question list (phone + desktop). */
+.mock-sticky-bar{position:sticky;top:0;z-index:1020;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.6rem .75rem;margin:-.25rem -.25rem .75rem;background:var(--cfa-surface,#fff);border:1px solid var(--cfa-border,#dee2e6);border-radius:.75rem;box-shadow:0 6px 18px rgba(16,24,40,.12)}
+.mock-sticky-bar .progress{flex-basis:100%}
+@media (max-width:575.98px){.mock-sticky-bar{gap:.35rem;padding:.5rem}.mock-sticky-bar .btn{flex:1 1 auto}.mock-sticky-bar .fs-5{font-size:1.05rem!important}}

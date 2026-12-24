@@ -21,8 +21,10 @@ the area, and never claim them verified without that test.
 - [ ] **P-T4 — Timed mock on his phone.** No hint button visible
   anywhere in a timed mock or exam simulation; no answers until the
   clock stops.
-- [ ] **P-T5 — Full-mock submit guard, seen live.** A written answer
-  left unscored keeps Submit disabled; scoring it enables Submit.
+- [ ] **P-T5 — Post-clock written scoring, seen live (Option D).**
+  Finish a mock with a written answer unscored (and again by letting
+  the clock expire): it routes to post-clock scoring, model answer
+  hidden until the clock stops, never silently zero.
 - [ ] **P-T6 — Adaptive drill, seen live.** Drill starts at the level
   matching the topic's mastery; steps up after two right, down after
   a miss; result shows the difficulty path.
@@ -75,9 +77,11 @@ the area, and never claim them verified without that test.
   topic; dashboard and ladder agree on drills passed.
 - [ ] **M-3 — Guest fresh start.** A new browser profile shows 0
   mocks, 0 readiness, no leftover progress.
-- [ ] **M-4 — Simulation strictness.** CFA simulation: 2 × 25 MCQs,
-  37:30/session, 30-min break, no going back to Session 1, no pause,
-  leaving/refreshing ends it.
+- [ ] **M-4 — Simulation strictness (Option D).** CFA simulation:
+  2 × 25 MCQs, 37:30/session, real 30-min break (cascade deadlines),
+  no going back to Session 1, no pause; background/refresh resumes
+  against the deadline, expiry while away auto-submits on return;
+  warnings name blanks; sticky bar visible while scrolling.
 - [ ] **M-5 — Resources card.** 5 official links only; no dump-site
   links anywhere on the page.
 - [ ] **M-6 — Countdown.** Dashboard countdown matches the real days
@@ -131,3 +135,12 @@ the area, and never claim them verified without that test.
   (Automated half: run.js Training paths checks + check-390px.js
   paths-step2/paths-lesson overflow gates + check-training-continue.js
   dashboard-button click-through.)
+
+- [ ] **P-T12 — Tiered mock timer on his phone (Option D, Dec 23
+  2026).** (1) Timed mock: lock phone 3 min, unlock — clock honest;
+  scroll to last question — sticky bar + warning visible; pause —
+  questions hidden, Genie/view blocked; resume works. (2) Refresh
+  mid-Full-mock — auto-resume with honest remaining. (3) Mis-tap
+  Submit (blanks and all-answered) — confirmation saves the attempt.
+  (4) CISM Timed reads 32:00, Databricks 40:00. Never claim verified
+  without this phone test.

@@ -28,6 +28,7 @@
  * blurb.
  */
 import type { ExamId } from "./exams";
+import { TIMED_PACE_SECONDS, timedMockSeconds } from "./mock-timer";
 
 /** One exam area (topic / section / domain) with its live numbers. */
 export interface GenieArea {
@@ -97,6 +98,8 @@ export interface GenieContext {
    * never from whether the best score is above zero, so a mock taken
    * and scored 0% still reads as taken. */
   mockCounts: { timed: number; mixed: number; full: number; external: number };
+  /** Unpaused Timed attempts — paused practice is excluded from best/readiness figures. */
+  timedEligibleCount?: number;
   benchmark: number;
   benchmarkName: string;
   weakest: { name: string; readiness: number }[];
@@ -122,6 +125,12 @@ export interface GenieContext {
   sections: { name: string; weight: string }[];
   /** CFA facts only — null on the CPA / CISM / CISSP tracks. */
   cfaFacts: CfaFacts | null;
+}
+
+function fmtClock(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const sec = totalSeconds % 60;
+  return `${m}:${String(sec).padStart(2, "0")}`;
 }
 
 /** UI strings for the Genie panel (English only). */
@@ -311,7 +320,7 @@ function hoursAnswer(ctx: GenieContext): string {
 }
 
 function practiceAnswer(ctx: GenieContext): string {
-  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${ctx.mockCounts.timed > 0 ? `${ctx.bestTimed}%` : "not attempted"}, full simulation ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.mockCounts.external > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
+  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `${ctx.bestTimed}%` : ctx.mockCounts.timed > 0 ? "paused attempt only — unpaused best pending" : "not attempted"}, full simulation ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.mockCounts.external > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
 }
 
 function flashcardsAnswer(ctx: GenieContext): string {
@@ -430,9 +439,9 @@ const INTENTS: Intent[] = [
       steps("Here is exactly how to take a timed mock (Rung 3 of the test ladder):", [
         "Open 'Practice & mock' in the left menu.",
         "Find 'Rung 3 — Timed mock'. It unlocks after you pass a mixed set (Rung 2).",
-        "Tap 'Start timed mock — 20 questions, 30:00'. You get 20 questions with 90 seconds each — the real exam pace — and a 30-minute countdown.",
-        "Answer as many as you can before the timer ends. The mock submits itself when time runs out.",
-        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full simulation${ctx.mockCounts.timed > 0 ? `. Your best timed mock so far is ${ctx.bestTimed}%.` : "."}`,
+        `Tap 'Start timed mock — 20 questions, ${fmtClock(timedMockSeconds(ctx.exam))}'. You get 20 questions with ${TIMED_PACE_SECONDS[ctx.exam]} seconds each — the real exam pace — and a ${fmtClock(timedMockSeconds(ctx.exam))} countdown. You may pause this practice mock (questions hide while paused), but a paused pass does not unlock Rung 4 or count toward readiness.`,
+        "Answer as many as you can before the timer ends. The mock submits itself when time runs out, and written answers are scored after the clock stops.",
+        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full simulation${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `. Your best unpaused timed mock so far is ${ctx.bestTimed}%.` : ctx.mockCounts.timed > 0 ? ". You have a paused timed attempt — it counts as taken, but only an unpaused pass unlocks Rung 4." : "."}`,
       ]),
   },
   {
@@ -478,7 +487,7 @@ const INTENTS: Intent[] = [
           [
             `Rung 1 — Topic drill: 5 questions on one ${ctx.sectionLabel.toLowerCase()}, pass at 60%.`,
             `Rung 2 — Mixed set: 20 questions across all ${ctx.sectionLabel.toLowerCase()}s, pass at the ${ctx.benchmarkName}.`,
-            `Rung 3 — Timed mock: 20 questions, 90 seconds each, pass at the ${ctx.benchmarkName}.`,
+            `Rung 3 — Timed mock: 20 questions, ${TIMED_PACE_SECONDS[ctx.exam]} seconds each (${fmtClock(timedMockSeconds(ctx.exam))}), pass at the ${ctx.benchmarkName}. Pause is allowed for practice, but only an unpaused pass unlocks Rung 4.`,
             "Rung 4 — Full simulation: the whole exam format in one sitting.",
             "Rung 5 — External mock: log a score from a provider's site; it feeds readiness like an in-app mock.",
           ],
