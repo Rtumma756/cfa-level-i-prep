@@ -12,7 +12,7 @@ import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADA
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
 import { STATE_BOARDS, getStateBoard, pickFresh, pickMixed, recordOneSeen, recordSeenMixed, FREE_TEXT_PASS_PCT, freeTextScorePct, type SeenEntry } from "@/lib/states";
 import * as MockProgress from "@/lib/mock-progress";
-import { TIMED_PACE_SECONDS, timedMockSeconds, deadlineFrom, remainingSeconds, currentWarning, warningLabel, warningThresholds, cascadeDeadlines, expiryLocalDate, longestGaps, type FirstAnswer, type AnswerGap } from "@/lib/mock-timer";
+import { TIMED_PACE_SECONDS, timedMockSeconds, mockPlan, fullMockCopy, deadlineFrom, remainingSeconds, currentWarning, warningLabel, warningThresholds, cascadeDeadlines, expiryLocalDate, longestGaps, type FirstAnswer, type AnswerGap } from "@/lib/mock-timer";
 import { localDateStr, todayLocal, yesterdayLocal, nextStreak } from "@/lib/dates";
 import { reconcileExamCounters, totalAttemptsAnswered } from "@/lib/progress-counts";
 import { buildModules, pathProgress, type PathModule } from "@/lib/paths";
@@ -54,6 +54,11 @@ interface MockResult {
   autoSubmitted?: boolean;
   /** Passive pace: longest gaps before first answers, honestly labelled gaps. */
   slowestGaps?: AnswerGap[];
+  /** Pace equalisation (Dec 24 2026): 2 = Full/Simulation sat at the
+   *  equalised real pace. Absent on pre-equalisation results, which
+   *  stay in history but stop setting the best once a v2 result exists
+   *  (lib/mock-progress.ts legacy-best rule). */
+  paceVersion?: 2;
 }
 
 type AttemptMode = "timed" | "full" | "sim";
@@ -82,6 +87,11 @@ interface AttemptMeta {
   expiryDate: string | null;
   sessionTimes: number[];
   sessionCounts: number[];
+  /** Pace version stamped at start (Dec 24 2026): 2 for Full/
+   *  Simulation attempts started after equalisation. An attempt
+   *  persisted before the change has no stamp and finishes — and
+   *  records — as legacy, under the rules it started with. */
+  paceVersion?: 2;
 }
 interface AttemptRecord extends AttemptMeta {
   version: 1;
@@ -567,7 +577,7 @@ export default function Home() {
   const [quizRevealed, setQuizRevealed] = useState<Record<string, boolean>>({});
   // 💡 Idea hints: per-question open/closed, keyed like the answer maps.
   // Hints only ever render on practice modes (drill / daily set / mixed /
-  // full-list practice) — never on timed mocks or the full simulation.
+  // full-list practice) — never on timed mocks or the full mock.
   const [hintOpen, setHintOpen] = useState<Record<string, boolean>>({});
   const [biteReturn, setBiteReturn] = useState<string | null>(null);
   // Submission guards: a finish handler must log exactly one result even
@@ -1305,6 +1315,23 @@ export default function Home() {
     setFullQs(null);
     setFullAnswers({});
     setFullDone(null);
+    setFullSession(1);
+    setFullBreakSeconds(null);
+    setFullScoring(false);
+    // Simulation state resets too (found in pace-equalisation UAT,
+    // Dec 24 2026): without this the sim card carried the previous
+    // track's questions/result into the new track and lost its
+    // Start button.
+    setSimQs(null);
+    setSimAnswers({});
+    setSimDone(null);
+    setSimReport(null);
+    setSimIntro(false);
+    setSimSession(1);
+    setSimBreakSeconds(null);
+    setSimScoring(false);
+    setSimSessionTimes([]);
+    setSimSessionCounts([]);
     setActiveTbs(null);
     setTbsAnswers({});
     setTbsDone(null);
@@ -1345,6 +1372,22 @@ export default function Home() {
   const bestExternal = MockProgress.bestMock(state.mockResults, "external");
   const bestAnyMock = MockProgress.bestAnyMock(state.mockResults);
   const mockExamsTaken = MockProgress.mockExamsTaken(state.mockResults);
+  // Pace equalisation (Dec 24 2026, packet Option D): the Full mock
+  // and Exam simulation plans — presented count/mix, sessions, clock
+  // — derive from the one pace source + bank counts (lib/mock-timer
+  // mockPlan). Draws, toasts, cards, ladder, history and Genie all
+  // read these, so copy cannot claim a pace the clock does not run.
+  const bankCounts = {
+    mcq: cfg.questions.filter((q) => !isFreeQ(q)).length,
+    free: cfg.questions.filter(isFreeQ).length,
+  };
+  const sectionCounts = (section: string) => {
+    const qs = cfg.questions.filter((q) => q.topic === section);
+    return { mcq: qs.filter((q) => !isFreeQ(q)).length, free: qs.filter(isFreeQ).length };
+  };
+  const fullPlan = mockPlan(exam, "full", exam === "cpa" ? sectionCounts(fullSection) : bankCounts);
+  const simPlan = mockPlan(exam, "simulation", exam === "cpa" ? sectionCounts(simSection) : bankCounts);
+  const fullCopy = fullMockCopy(exam, fullPlan, exam === "cpa" ? fullPlan.presented : cfg.questions.length);
   // Found-progress banner count — derived LIVE from the same `root`
   // record as the dashboard (Dec 4 UAT fix): the old load-time
   // snapshot froze at e.g. "132 questions answered" while the user
@@ -1359,7 +1402,7 @@ export default function Home() {
   // (Dec 4 UAT residual: 152 vs 172).
   const priorExamIds: ExamId[] = ["cfa", "cpa", "cism", "cissp", "databricks"];
   const priorQuestions = totalAttemptsAnswered(priorExamIds.map((id) => root[id]));
-  const priorBestMock = Math.max(0, ...priorExamIds.flatMap((id) => root[id].mockResults.map((m) => m.pct)));
+  const priorBestMock = MockProgress.bestAnyMockAcrossTracks(priorExamIds.map((id) => root[id].mockResults));
 
   const readiness = Math.round(
     coverage * 40 + hoursFrac * 25 + accPts + Math.min(bestAnyMock / MOCK_BENCHMARK, 1) * 15
@@ -1897,6 +1940,9 @@ export default function Home() {
     const now = Date.now();
     return {
       id: newAttemptId(), exam, mode, section, session: 1, phase: "running",
+      // Strict modes started now run the equalised pace (v2); Timed
+      // practice is not a full result and carries no stamp.
+      paceVersion: mode === "timed" ? undefined : 2,
       totalSeconds, deadlineMs: deadlineFrom(now, totalSeconds),
       breakDeadlineMs: null, session2DeadlineMs: null,
       paused: false, pausedEver: false, pausedRemaining: totalSeconds,
@@ -2362,39 +2408,44 @@ export default function Home() {
   }
 
   // ---- full mock (rung 4) ----
-  // Full mocks present the whole bank (or, for CPA, the whole section) —
-  // except CFA, which presents 2 sessions x 25 questions (50) from its
-  // 150-question bank. Rotation only reorders: unseen first, then wrong,
-  // then least-recently seen — the first session still starts on the
-  // freshest material.
+  // Pace-equalised (Dec 24 2026): the plan (lib/mock-timer mockPlan)
+  // sets presented count/mix and clock at the real per-question
+  // pace, same as the Exam simulation. CFA presents 2 sessions x 25
+  // drawn from its bank; CPA the whole section + TBS in the fixed
+  // 4-hour sitting; CISM/CISSP the whole bank; Databricks 60
+  // presented (43 MCQ + 17 written) rotating unseen-first through
+  // the 162 bank. Rotation: unseen first, then wrong, then
+  // least-recently seen.
   function startFull() {
     if (blockIfAttemptActive()) return;
     clearFreeMode("full:");
     setFullScoring(false);
     setFullBreakSeconds(null);
+    const plan = fullPlan;
+    let qs: Question[];
     if (exam === "cfa") {
-      const { picked: qs } = pickFresh(cfg.questions, CFA_FULL_MOCK_SIZE, state.seen ?? {}, state.practice);
-      setFullQs(qs); setFullAnswers({}); setFullSession(1);
-      setFullTotal(25 * 90); setFullSeconds(25 * 90);
-      setFullDone(null); setFullReview(true); fullSubmittedRef.current = false;
-      beginAttempt(makeMeta("full", 25 * 90));
-      toast("Full mock started — Session 1 of 2 (25 questions, 37:30), then a real 30-minute break. No pause; refresh resumes against the clock.");
+      qs = pickFresh(cfg.questions, plan.presented, state.seen ?? {}, state.practice).picked;
     } else if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === fullSection);
-      const { picked: qs } = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice);
-      setFullQs(qs); setFullAnswers({}); setFullSession(1);
-      setFullTotal(4 * 3600); setFullSeconds(4 * 3600);
-      setFullDone(null); fullSubmittedRef.current = false;
-      beginAttempt(makeMeta("full", 4 * 3600, fullSection));
-      toast(`Full ${cfg.sections.find((t) => t.id === fullSection)?.short} simulation started — ${sectionQs.length} questions plus the simulation task, 4 hours. No pause; refresh resumes against the clock.`);
+      qs = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice).picked;
+    } else if (plan.capped) {
+      qs = pickMixed(cfg.questions, plan.presentedMcq ?? 0, plan.presentedFree ?? 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
     } else {
-      const { picked: qs } = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice);
-      setFullQs(qs); setFullAnswers({}); setFullSession(1);
-      setFullTotal(cfg.fullMockSeconds); setFullSeconds(cfg.fullMockSeconds);
-      setFullDone(null); fullSubmittedRef.current = false;
-      beginAttempt(makeMeta("full", cfg.fullMockSeconds));
-      toast(`Full simulation started — all ${qs.length} questions from this app's bank, ${fmtClock(cfg.fullMockSeconds)} on the clock. No pause; refresh resumes against the clock.`);
+      qs = pickFresh(cfg.questions, cfg.questions.length, state.seen ?? {}, state.practice).picked;
     }
+    setFullQs(qs); setFullAnswers({}); setFullSession(1);
+    setFullTotal(plan.sessionSeconds); setFullSeconds(plan.sessionSeconds);
+    setFullDone(null); setFullReview(true); fullSubmittedRef.current = false;
+    beginAttempt(makeMeta("full", plan.sessionSeconds, exam === "cpa" ? fullSection : ""));
+    toast(
+      exam === "cfa"
+        ? `Full mock started — Session 1 of 2 (${plan.questionsPerSession} questions, ${fmtClock(plan.sessionSeconds)}), then a real 30-minute break. No pause; refresh resumes against the clock.`
+        : exam === "cpa"
+          ? `Full mock started — ${cfg.sections.find((t) => t.id === fullSection)?.short} section: ${qs.length} questions plus the simulation task, ${fmtClock(plan.sessionSeconds)} on the clock. No pause; refresh resumes against the clock.`
+          : plan.capped
+            ? `Full mock started — ${qs.length} questions presented (${plan.presentedMcq} MCQ + ${plan.presentedFree} written, rotating through the ${cfg.questions.length}-question bank), ${fmtClock(plan.sessionSeconds)} on the clock at ${plan.paceSeconds} seconds a question. No pause; refresh resumes against the clock.`
+            : `Full mock started — all ${qs.length} questions from this app's bank, ${fmtClock(plan.sessionSeconds)} on the clock at ${plan.paceSeconds} seconds a question. No pause; refresh resumes against the clock.`
+    );
   }
 
   // CFA Session 1 clock stopped (manual or expiry): break and
@@ -2501,6 +2552,9 @@ export default function Home() {
       timeUsedSeconds: Math.min(cap, opts.timeUsedOverride ?? (m.phase === "scoring" ? m.baseActiveSeconds : activeElapsedNow())),
       autoSubmitted: auto || undefined,
       slowestGaps: gapsForResult(presentedQs),
+      // Stamped at start: an in-flight pre-equalisation attempt
+      // finishing now records as legacy, not v2.
+      paceVersion: m.paceVersion,
     };
     update({ mockResults: [...state.mockResults, result], attemptsAnswered: state.attemptsAnswered + attempted, seen: recordSeenMixed(state.seen ?? {}, fullScore.entries), ...bankOutcomePatch(fullScore.entries, fullAnswers) });
     setFullDone(result);
@@ -2525,36 +2579,38 @@ export default function Home() {
   // Questions the simulation presents — the honesty line states the
   // real exam's count next to it, never pretending the bank is the
   // exam. (CPA counts the whole section: MCQs plus written items.)
-  const simMcqCount = exam === "cfa" ? SIMULATION_CFA_SESSION_SIZE * 2 : exam === "cpa" ? cfg.questions.filter((q) => q.topic === simSection).length : cfg.questions.filter((q) => !isFreeQ(q)).length;
+  // Presented count/clock from the simulation plan (pace-equalised
+  // Dec 24 2026): Databricks presents the real 60 MCQs in 2:00:00,
+  // capped from its 117-MCQ bank and rotating unseen-first.
+  const simMcqCount = simPlan.presented;
   const simDetail = exam === "cfa"
-    ? "Two 25-question sessions at the real 90-second pace, with a 30-minute break between them — as on exam day."
+    ? `Two ${simPlan.questionsPerSession}-question sessions at the real ${simPlan.paceSeconds}-second pace, with a 30-minute break between them — as on exam day.`
     : exam === "cpa"
-      ? "One 4-hour sitting: the section's questions plus the task-based simulation, as on exam day."
-      : `One sitting at the real per-question pace — ${simMcqCount} MCQs, no hints, no answers until the clock stops.`;
+      ? "One 4-hour sitting: the section's questions plus the task-based simulation, as on exam day — the same sitting as the Full mock, with the exam-style report."
+      : `One sitting at the real per-question pace — ${simMcqCount} MCQs in ${fmtClock(simPlan.sessionSeconds)}, no hints, no answers until the clock stops.`;
   const simHonesty = exam === "cfa"
-    ? `The real exam is 180 questions — this simulation presents ${simMcqCount} MCQs from the app's bank, at the same 90-second pace. The Prometric centre, ID check, tutorial and survey are not part of this simulation.`
+    ? `The real exam is 180 questions — this simulation presents ${simMcqCount} MCQs from the app's bank, at the same ${simPlan.paceSeconds}-second pace. The Prometric centre, ID check, tutorial and survey are not part of this simulation.`
     : exam === "cism"
-      ? `The real exam is 150 questions in 4 hours — this simulation presents the app's ${simMcqCount} MCQs at the same 96-second pace.`
+      ? `The real exam is 150 questions in 4 hours — this simulation presents the app's ${simMcqCount} MCQs at the same ${simPlan.paceSeconds}-second pace.`
       : exam === "cissp"
-        ? `The real exam is a 100–150-item adaptive sitting of up to 3 hours — this simulation presents the app's ${simMcqCount} MCQs at a 90-second guide pace; the adaptive format is not replicated.`
+        ? `The real exam is a 100–150-item adaptive sitting of up to 3 hours — this simulation presents the app's ${simMcqCount} MCQs at a ${simPlan.paceSeconds}-second guide pace; the adaptive format is not replicated.`
         : exam === "databricks"
-          ? `The real exam is 60 scored MCQs in 120 minutes — this simulation presents the app's ${simMcqCount} MCQs at the same 2-minute pace.`
+          ? `The real exam is 60 scored MCQs in 120 minutes — this simulation presents ${simMcqCount} MCQs in ${fmtClock(simPlan.sessionSeconds)} at the same ${simPlan.paceSeconds}-second pace, rotating unseen-first through the app's ${bankCounts.mcq}-MCQ bank across attempts.`
           : `The real section is 4 hours of MCQs plus task-based simulations — this simulation runs the app's ${simMcqCount} section questions plus its simulation task in one 4-hour sitting.`;
 
   function startSimulation() {
     if (blockIfAttemptActive()) return;
     clearFreeMode("sim:");
     let qs: Question[];
-    if (exam === "cfa") {
-      qs = pickMixed(cfg.questions, SIMULATION_CFA_SESSION_SIZE * 2, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
-    } else if (exam === "cpa") {
+    if (exam === "cpa") {
       const sectionQs = cfg.questions.filter((q) => q.topic === simSection);
       qs = pickFresh(sectionQs, sectionQs.length, state.seen ?? {}, state.practice).picked;
     } else {
-      qs = pickMixed(cfg.questions, cfg.questions.length, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
+      // MCQ-only predictor at the plan's presented count (Databricks
+      // capped at the real 60; CFA 50 over two sessions).
+      qs = pickMixed(cfg.questions, simPlan.presented, 0, state.seen ?? {}, state.practice, isFreeQ, false).picked;
     }
-    const sessionCount = exam === "cfa" ? SIMULATION_CFA_SESSION_SIZE : qs.length;
-    const sessionSeconds = simulationSessionSeconds(exam, sessionCount);
+    const sessionSeconds = simPlan.sessionSeconds;
     setSimQs(qs);
     setSimAnswers({});
     setSimSession(1);
@@ -2572,7 +2628,7 @@ export default function Home() {
     beginAttempt(makeMeta("sim", sessionSeconds, exam === "cpa" ? simSection : ""));
     toast(
       exam === "cfa"
-        ? "Simulation started — Session 1 of 2 (25 MCQs, 37:30). No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock."
+        ? `Simulation started — Session 1 of 2 (${simPlan.questionsPerSession} MCQs, ${fmtClock(sessionSeconds)}). No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock.`
         : exam === "cpa"
           ? `Simulation started — ${qs.length} questions plus the simulation task, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock.`
           : `Simulation started — ${qs.length} MCQs, ${fmtClock(sessionSeconds)} on the clock. No hints, no answers until the clock stops, no pausing. Refresh resumes against the clock.`
@@ -2684,6 +2740,7 @@ export default function Home() {
       timeUsedSeconds: times.reduce((a, b) => a + b, 0),
       autoSubmitted: auto || undefined,
       slowestGaps: gapsForResult(presentedQs),
+      paceVersion: m.paceVersion,
     };
     const outcomes: SimulationTopicOutcome[] = presentedQs.map((q) => ({
       topicId: q.topic,
@@ -2745,6 +2802,7 @@ export default function Home() {
       baseActiveSeconds: rec.baseActiveSeconds ?? 0, announced: rec.announced ?? [],
       autoSubmitted: !!rec.autoSubmitted, expiryDate: rec.expiryDate ?? null,
       sessionTimes: rec.sessionTimes ?? [], sessionCounts: rec.sessionCounts ?? [],
+      paceVersion: rec.paceVersion,
     };
     setAttempt(meta);
     const now = Date.now();
@@ -2820,7 +2878,7 @@ export default function Home() {
           let type: "study" | "review" | "mock" = "study";
           if (w === sectionWeeks) {
             type = "mock";
-            focus = `${s.short} full simulation (4 hours) + review of wrong answers`;
+            focus = `${s.short} full mock (4 hours) + review of wrong answers`;
           } else if (week % 5 === 0) {
             type = "review";
             focus = `Spaced review — revisit ${s.short} so far + flashcards`;
@@ -2867,7 +2925,7 @@ export default function Home() {
           let type: "study" | "review" | "mock" = "study";
           if (week === 12) {
             type = "mock";
-            focus = `Full simulation (${cfg.fullMockDetail}) + review of wrong answers`;
+            focus = `Full mock (${fullCopy.detail}) + review of wrong answers`;
           } else if (w === sectionWeeks) {
             type = "review";
             focus = `${s.short} drill + review — 5-question drills until each passes ${DRILL_PASS}%`;
@@ -2923,7 +2981,7 @@ export default function Home() {
     }
     return { weeks, totalHours, rows, totalDays };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exam, examWindow, state.hoursPerWeek, state.sectionOrder, state.discipline]);
+  }, [exam, examWindow, state.hoursPerWeek, state.sectionOrder, state.discipline, fullCopy.detail]);
 
   // ---- personalized study schedule + readiness forecast (Priority 5) ----
   // Built from the learner's actual state — exam date, measured
@@ -3377,7 +3435,7 @@ export default function Home() {
     const show = opts.mode === "practice" ? !!revealedMap[nsKey] : opts.mode === "drill" ? drillDone !== null : opts.mode === "mixed" ? mixedDone !== null : opts.mode === "full" ? fullDone !== null : opts.mode === "sim" ? simDone !== null : false;
     // 💡 Idea hints + difficulty tags: practice modes only (practice /
     // drill / mixed — the daily quiz rides on mode "practice"). Timed
-    // mocks (mode "mock") and the full simulation (mode "full") never
+    // mocks (mode "mock") and the full mock (mode "full") never
     // show hints or difficulty, keeping scoring honest and exam-real.
     const hintsOn = opts.mode === "practice" || opts.mode === "drill" || opts.mode === "mixed";
     const hintKey = `${exam}:${opts.mode}:${opts.quiz ? "quiz:" : ""}${q.id}`;
@@ -3739,6 +3797,7 @@ export default function Home() {
     examWindowStatus: examWindow.status,
     daysToExam: exam === "cfa" ? daysToExam : null,
     questionBank: cfg.questions.length,
+    mockBankCounts: exam === "cpa" ? sectionCounts(fullSection) : bankCounts,
     flashcardCount: cfg.flashcards.length,
     flashcardsReviewed: Object.values(state.flash).filter((f) => f.reviews > 0).length,
     flashcardsDue: cfg.flashcards.filter((c) => {
@@ -5397,7 +5456,7 @@ export default function Home() {
                     { n: 1, name: "Topic drill", detail: "5 questions · pass 60%", done: drillPassedCount > 0, status: `${drillPassedTakenCount}/${takenSectionIds.length} passed`, unlocked: ladderUnlocked.drill },
                     { n: 2, name: "Mixed set", detail: `20 questions · pass ${cfg.benchmarkName}`, done: mixedPassed, status: MockProgress.ladderStatus(state.mockResults, "mixed"), unlocked: ladderUnlocked.mixed },
                     { n: 3, name: "Timed mock", detail: `20 questions · ${TIMED_PACE_SECONDS[exam]} sec each · ${fmtClock(timedMockSeconds(exam))} · pass ${cfg.benchmarkName}`, done: timedPassed, status: MockProgress.ladderStatus(state.mockResults, "timed"), unlocked: ladderUnlocked.timed },
-                    { n: 4, name: cfg.fullMockName, detail: cfg.fullMockDetail, done: fullPassed, status: MockProgress.ladderStatus(state.mockResults, "full"), unlocked: ladderUnlocked.full },
+                    { n: 4, name: cfg.fullMockName, detail: fullCopy.detail, done: fullPassed, status: MockProgress.ladderStatus(state.mockResults, "full"), unlocked: ladderUnlocked.full },
                   ].map((r) => (
                     <div key={r.n} className="col-md-3">
                       <div className={`border rounded p-3 h-100 ${r.done ? "border-success" : ""}`}>
@@ -5789,7 +5848,7 @@ export default function Home() {
                       </div>
                     )}
                     <p className="small text-muted mt-3 mb-0">
-                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : m.simulation ? "Exam simulation" : "Full simulation"} ${m.date} ${m.score}/${m.total} (${m.pct}%)${resultExtras(m)}`).join(" · ")}
+                      Mock history: {state.mockResults.map((m) => `${m.kind === "timed" ? "Timed mock" : m.kind === "mixed" ? "Mixed set" : m.kind === "external" ? `External mock${m.provider ? ` (${m.provider})` : ""}` : m.simulation ? `Exam simulation${m.paceVersion === 2 ? "" : " (pre-equalisation pace)"}` : `Full mock${m.paceVersion === 2 ? "" : " (pre-equalisation pace)"}`} ${m.date} ${m.score}/${m.total} (${m.pct}%)${resultExtras(m)}`).join(" · ")}
                     </p>
                   </div>
                 )}
@@ -5799,17 +5858,17 @@ export default function Home() {
               <div className="card p-3 mb-3">
                 <div className="row g-3 align-items-end">
                   <div className="col-md-8">
-                    <h3 className="h5 mb-1">Rung 4 — {cfg.fullMockJourneyName}</h3>
+                    <h3 className="h5 mb-1">Rung 4 — {fullCopy.journeyName}</h3>
                     <p className="small text-muted mb-0">
-                      {cfg.fullMockNote}
+                      {fullCopy.note}
                     </p>
                     <p className="small text-muted mb-0 mt-1">
-                      No pause — the wall clock keeps running if you switch views, background the tab or refresh (refresh resumes against the deadline; expiry while away auto-submits). Warnings name blanks remaining. Full mock rehearses format and coverage; Exam simulation below holds the real per-question pace — where the two paces differ, the simulation score is the exam-day predictor.
+                      No pause — the wall clock keeps running if you switch views, background the tab or refresh (refresh resumes against the deadline; expiry while away auto-submits). Warnings name blanks remaining. Both strict modes now run the same real per-question pace: the Full mock rehearses format and coverage incl. written checks; the Exam simulation below is the MCQ-only exam-day predictor. Results sat before pace equalisation stay in your history, labelled pre-equalisation pace, and stop setting your best once you sit an equalised attempt.
                     </p>
                   </div>
                   <div className="col-md-4">
                     {exam === "cpa" && (
-                      <select className="form-select mb-2" value={fullSection} onChange={(e) => setFullSection(e.target.value)} aria-label="Section for full simulation">
+                      <select className="form-select mb-2" value={fullSection} onChange={(e) => setFullSection(e.target.value)} aria-label="Section for full mock">
                         {cfg.sections.map((s) => (
                           <option key={s.id} value={s.id}>{s.short} — {s.name}</option>
                         ))}
@@ -5849,7 +5908,7 @@ export default function Home() {
                 {fullQs && !fullDone && !fullScoring && fullBreakSeconds === null && (
                   <div className="card p-3 mt-3 border-primary">
                     <StickyTimerBar
-                      label={exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : `Full simulation — ${cfg.short}`}
+                      label={exam === "cfa" ? `Full mock — Session ${fullSession} of 2` : `Full mock — ${cfg.short}`}
                       seconds={fullSeconds} total={fullTotal}
                       answered={answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).answered}
                       totalQuestions={answeredTotals(fullSessionQs ?? [], fullAnswers, "full", exam === "cpa" ? cfg.tbs.find((t) => t.section === fullSection) : null).total}

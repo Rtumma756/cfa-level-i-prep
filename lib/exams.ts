@@ -86,12 +86,12 @@ export interface ExamConfig {
   trainingChoose: string;
   formulaPlaceholder: string;
   guideAlertNote: string;
+  // "Full mock" on every track (renamed Dec 24 2026 — it sat above a
+  // separate "Exam simulation" card under a near-identical name).
+  // Detail/journey/note copy and the clock derive from mockPlan +
+  // fullMockCopy in lib/mock-timer.ts, never hand-set here: the old
+  // fullMockSeconds constants are how CISM/Databricks pace drifted.
   fullMockName: string;
-  fullMockDetail: string;
-  fullMockJourneyName: string;
-  fullMockJourneyDetail: string;
-  fullMockNote: string;
-  fullMockSeconds: number;
   extProviders?: string[];
   // Providers that actually sell timed mocks for this exam, offered in
   // the external-mock log form. Defaults to the training providers when
@@ -155,12 +155,6 @@ export const CFA_CONFIG: ExamConfig = {
   formulaPlaceholder: "e.g. CAPM, duration, DuPont…",
   guideAlertNote: "CFA Institute can change them — confirm every date and fee at cfainstitute.org before you pay or book travel.",
   fullMockName: "Full mock",
-  fullMockDetail: "2 sessions × 25 questions",
-  fullMockJourneyName: "Full mock — 50-question rehearsal (2 sessions × 25)",
-  fullMockJourneyDetail: "Two 135-minute sessions, as on exam day (this app's question bank)",
-  fullMockNote:
-    "Two sessions of 25 questions at the real 90-second pace — a 50-question rehearsal of the 180-question exam format, using this app's question bank. A full 180-question mock needs a training provider's question bank; this rehearses the format, the stamina, and the break.",
-  fullMockSeconds: 2250,
   facts: null,
 };
 
@@ -215,13 +209,7 @@ export const CPA_CONFIG: ExamConfig = {
   trainingChoose: "video-led (Becker) or text-led (Gleim)",
   formulaPlaceholder: "e.g. audit risk, WACC, variance…",
   guideAlertNote: "The AICPA, NASBA and your state board can change them — confirm every date and fee with your state board before you pay or book travel.",
-  fullMockName: "Full simulation",
-  fullMockDetail: "4 hours · MCQ + TBS",
-  fullMockJourneyName: "Full section simulation — 4 hours",
-  fullMockJourneyDetail: "MCQs plus task-based simulations, as on exam day",
-  fullMockNote:
-    "A full 4-hour section simulation: MCQs plus the task-based simulation task, as on exam day. Pick the section, then sit it in one go.",
-  fullMockSeconds: 14400,
+  fullMockName: "Full mock",
   facts: null,
 };
 
@@ -276,13 +264,7 @@ export const CISM_CONFIG: ExamConfig = {
   trainingChoose: "video-led (Cybrary / Udemy) or text-led (ISACA CISM Review Manual)",
   formulaPlaceholder: "e.g. ALE, risk treatment, RACI…",
   guideAlertNote: "ISACA can change them — confirm every date and fee at isaca.org before you pay or book.",
-  fullMockName: "Full simulation",
-  fullMockDetail: "All 60 bank questions · 4 hours, timed — the real exam is 150 questions in 4 hours",
-  fullMockJourneyName: "Full simulation — 60-question bank rehearsal",
-  fullMockJourneyDetail: "Full question bank in one 4-hour sitting, as on exam day",
-  fullMockNote:
-    "A full-bank timed simulation: all 60 questions from this app's bank in one 4-hour sitting — a rehearsal of the real exam's 150-question, 4-hour structure, at the same pace. A literal 150-question mock needs a training provider's question bank.",
-  fullMockSeconds: 14400,
+  fullMockName: "Full mock",
   facts: CISM_FACTS,
 };
 
@@ -337,13 +319,7 @@ export const CISSP_CONFIG: ExamConfig = {
   trainingChoose: "video-led (LinkedIn Learning / Pluralsight) or text-led (Sybex Official Study Guide)",
   formulaPlaceholder: "e.g. Bell-LaPadula, Kerberos, OSI…",
   guideAlertNote: "ISC2 can change them — confirm every date and fee at isc2.org before you pay or book. A new outline takes effect Apr 15, 2027 — check it if you book after that date.",
-  fullMockName: "Full simulation",
-  fullMockDetail: "All 120 bank questions · 3 hours, timed — the real exam is a 100–150-item adaptive (CAT) sitting of up to 3 hours",
-  fullMockJourneyName: "Full simulation — 120-question bank rehearsal",
-  fullMockJourneyDetail: "Full question bank in one 3-hour sitting, as on exam day",
-  fullMockNote:
-    "A full-bank timed simulation: all 120 questions from this app's bank in one 3-hour sitting — a rehearsal of the real exam's adaptive (CAT) structure, at the same pace. A literal 100–150-item CAT sitting needs a training provider's bank and an adaptive engine.",
-  fullMockSeconds: 10800,
+  fullMockName: "Full mock",
   facts: CISSP_FACTS,
 };
 
@@ -399,13 +375,7 @@ export const DATABRICKS_CONFIG: ExamConfig = {
   trainingChoose: "instructor-led (Advanced Data Engineering with Databricks, US$1,500) or self-paced (Databricks Academy)",
   formulaPlaceholder: "e.g. SCD Type 2, watermark, Liquid Clustering…",
   guideAlertNote: "Databricks can change them — confirm every date and fee at databricks.com before you pay or book. Check the exam guide again two weeks before your exam date.",
-  fullMockName: "Full simulation",
-  fullMockDetail: "All 162 bank questions · 2 hours, timed — the real exam is 60 scored MCQs in 120 minutes",
-  fullMockJourneyName: "Full-bank simulation — 162 questions in 2 hours",
-  fullMockJourneyDetail: "Full question bank in one 2-hour sitting, as on exam day",
-  fullMockNote:
-    "A full-bank timed simulation: all 162 questions from this app's bank in one 2-hour sitting — 2.7× the real exam's 60 scored MCQs in the same 120 minutes, and it includes 45 free-text knowledge checks the real MCQ-only exam does not have. It rehearses stamina and coverage, not exam pace.",
-  fullMockSeconds: 7200,
+  fullMockName: "Full mock",
   facts: DATABRICKS_FACTS,
   resources: DATABRICKS_RESOURCES,
   extProviders: ["Udemy", "Whizlabs"],

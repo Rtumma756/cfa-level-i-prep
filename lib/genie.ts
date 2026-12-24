@@ -28,7 +28,7 @@
  * blurb.
  */
 import type { ExamId } from "./exams";
-import { TIMED_PACE_SECONDS, timedMockSeconds } from "./mock-timer";
+import { TIMED_PACE_SECONDS, timedMockSeconds, mockPlan, fullMockCopy, durationLabel } from "./mock-timer";
 
 /** One exam area (topic / section / domain) with its live numbers. */
 export interface GenieArea {
@@ -116,6 +116,10 @@ export interface GenieContext {
   /** Days until the exam window opens; null when the track has no fixed window. */
   daysToExam: number | null;
   questionBank: number;
+  /** MCQ/written counts the strict-mode plan derives from (whole
+   *  bank; CPA: the selected section) — Genie's full-mock figures
+   *  come from the same mockPlan the clock runs. */
+  mockBankCounts: { mcq: number; free: number };
   flashcardCount: number;
   flashcardsReviewed: number;
   flashcardsDue: number;
@@ -320,7 +324,7 @@ function hoursAnswer(ctx: GenieContext): string {
 }
 
 function practiceAnswer(ctx: GenieContext): string {
-  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `${ctx.bestTimed}%` : ctx.mockCounts.timed > 0 ? "paused attempt only — unpaused best pending" : "not attempted"}, full simulation ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.mockCounts.external > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
+  return `Practice so far: ${ctx.practiceAnswered} bank questions answered at ${ctx.practiceAccuracy}% correct, and ${ctx.attemptsAnswered} questions answered in total across the bank, drills, mixed sets and mocks. The question bank has ${ctx.questionBank} questions, each labelled with the official syllabus topic it tests (${ctx.syllabusLabel}).\nBest scores: mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}, timed mock ${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `${ctx.bestTimed}%` : ctx.mockCounts.timed > 0 ? "paused attempt only — unpaused best pending" : "not attempted"}, full mock ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"}, external mock ${ctx.mockCounts.external > 0 ? `${ctx.bestExternal}%` : "none logged"}.`;
 }
 
 function flashcardsAnswer(ctx: GenieContext): string {
@@ -441,25 +445,34 @@ const INTENTS: Intent[] = [
         "Find 'Rung 3 — Timed mock'. It unlocks after you pass a mixed set (Rung 2).",
         `Tap 'Start timed mock — 20 questions, ${fmtClock(timedMockSeconds(ctx.exam))}'. You get 20 questions with ${TIMED_PACE_SECONDS[ctx.exam]} seconds each — the real exam pace — and a ${fmtClock(timedMockSeconds(ctx.exam))} countdown. You may pause this practice mock (questions hide while paused), but a paused pass does not unlock Rung 4 or count toward readiness.`,
         "Answer as many as you can before the timer ends. The mock submits itself when time runs out, and written answers are scored after the clock stops.",
-        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full simulation${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `. Your best unpaused timed mock so far is ${ctx.bestTimed}%.` : ctx.mockCounts.timed > 0 ? ". You have a paused timed attempt — it counts as taken, but only an unpaused pass unlocks Rung 4." : "."}`,
+        `Review every wrong answer afterwards — the explanation shows under each question. Score at or above the ${ctx.benchmarkName} to pass and unlock Rung 4, the full mock${(ctx.timedEligibleCount ?? ctx.mockCounts.timed) > 0 ? `. Your best unpaused timed mock so far is ${ctx.bestTimed}%.` : ctx.mockCounts.timed > 0 ? ". You have a paused timed attempt — it counts as taken, but only an unpaused pass unlocks Rung 4." : "."}`,
       ]),
   },
   {
     id: "full",
     keywords: ["full mock", "full simulation", "full exam", "full test"],
-    answer: (ctx) =>
-      steps(
-        `Here is exactly how to take the full simulation (Rung 4 — ${ctx.exam === "cfa" ? "two 135-minute sessions of 25 questions, the full exam format" : ctx.exam === "cpa" ? "a full 4-hour section simulation, MCQs plus a task-based simulation" : ctx.exam === "cism" ? "the full question bank in one 4-hour sitting" : ctx.exam === "databricks" ? "the full question bank in one 2-hour sitting" : "the full question bank in one 3-hour sitting"}):`,
+    answer: (ctx) => {
+      // Derived from the same plan the clock runs (pace equalisation
+      // Dec 24 2026) — no hardcoded sitting lengths to rot.
+      const plan = mockPlan(ctx.exam, "full", ctx.mockBankCounts);
+      const sim = mockPlan(ctx.exam, "simulation", ctx.mockBankCounts);
+      const copy = fullMockCopy(ctx.exam, plan, ctx.exam === "cpa" ? plan.presented : ctx.questionBank);
+      return steps(
+        `Here is exactly how to take the full mock (Rung 4 — ${copy.detail}):`,
         [
           "Open 'Practice & mock' in the left menu.",
-          "Find the full-simulation card at the bottom (Rung 4). It unlocks after you pass a timed mock (Rung 3).",
-          "Tap 'Start full mock' and sit it in one go, at exam pace — this rehearses the format, the stamina and the break.",
-          `Review every wrong answer afterwards. Score at or above the ${ctx.benchmarkName} and you are exam-day ready${ctx.mockCounts.full > 0 ? `. Your best full simulation so far is ${ctx.bestFull}%.` : "."}`,
+          "Find the Rung 4 full mock card. It unlocks after you pass a timed mock (Rung 3).",
           ctx.exam === "cfa"
-            ? "Note: a literal 180-question sitting needs a training provider's question bank — this app's bank rehearses the format with the questions it has."
-            : "Note: this app's bank rehearses the format with the questions it has — the real exam's question count is in the exam guide.",
+            ? `Tap 'Start full mock' — two sessions of ${plan.questionsPerSession} questions, ${durationLabel(plan.sessionSeconds)} each at the real ${plan.paceSeconds}-second pace, with a real 30-minute break. No pause; refresh resumes against the clock.`
+            : ctx.exam === "cpa"
+              ? `Tap 'Start full mock' and sit the section in one ${durationLabel(plan.sessionSeconds)} sitting — ${plan.presented} questions plus the task-based simulation. No pause; refresh resumes against the clock.`
+              : `Tap 'Start full mock' and sit it in one go — ${plan.presented} questions, ${durationLabel(plan.sessionSeconds)} on the clock at ${plan.paceSeconds} seconds a question, the real exam pace. No pause; refresh resumes against the clock.`,
+          `The Exam simulation below it runs the same pace (${sim.presented} MCQs, ${durationLabel(sim.sessionSeconds)}${ctx.exam === "cfa" ? " a session" : ""}) and is the MCQ-only exam-day predictor; the full mock adds written knowledge checks for coverage.`,
+          `Review every wrong answer afterwards. Score at or above the ${ctx.benchmarkName} and you are exam-day ready${ctx.mockCounts.full > 0 ? `. Your best full mock so far is ${ctx.bestFull}%.` : "."}`,
+          copy.note,
         ],
-      ),
+      );
+    },
   },
   {
     id: "external",
@@ -480,7 +493,7 @@ const INTENTS: Intent[] = [
     id: "ladder",
     keywords: ["ladder", "test ladder", "rung", "unlock", "locked"],
     answer: (ctx) => {
-      const lock = `Your ladder now: Rung 1 drill ${ctx.ladderUnlocked.drill ? "open" : "locked"} · Rung 2 mixed set ${ctx.ladderUnlocked.mixed ? "open" : "locked — pass a drill first"} · Rung 3 timed mock ${ctx.ladderUnlocked.timed ? "open" : "locked — pass a mixed set first"} · Rung 4 full simulation ${ctx.ladderUnlocked.full ? "open" : "locked — pass a timed mock first"} · Rung 5 external mock always open.`;
+      const lock = `Your ladder now: Rung 1 drill ${ctx.ladderUnlocked.drill ? "open" : "locked"} · Rung 2 mixed set ${ctx.ladderUnlocked.mixed ? "open" : "locked — pass a drill first"} · Rung 3 timed mock ${ctx.ladderUnlocked.timed ? "open" : "locked — pass a mixed set first"} · Rung 4 full mock ${ctx.ladderUnlocked.full ? "open" : "locked — pass a timed mock first"} · Rung 5 external mock always open.`;
       return (
         steps(
           "The progressive test ladder climbs one rung at a time — each rung unlocks when the one below it is passed:",
@@ -488,7 +501,7 @@ const INTENTS: Intent[] = [
             `Rung 1 — Topic drill: 5 questions on one ${ctx.sectionLabel.toLowerCase()}, pass at 60%.`,
             `Rung 2 — Mixed set: 20 questions across all ${ctx.sectionLabel.toLowerCase()}s, pass at the ${ctx.benchmarkName}.`,
             `Rung 3 — Timed mock: 20 questions, ${TIMED_PACE_SECONDS[ctx.exam]} seconds each (${fmtClock(timedMockSeconds(ctx.exam))}), pass at the ${ctx.benchmarkName}. Pause is allowed for practice, but only an unpaused pass unlocks Rung 4.`,
-            "Rung 4 — Full simulation: the whole exam format in one sitting.",
+            "Rung 4 — Full mock: the whole exam format in one sitting, at the real per-question pace.",
             "Rung 5 — External mock: log a score from a provider's site; it feeds readiness like an in-app mock.",
           ],
         ) + `\n\n${lock}`
@@ -681,7 +694,7 @@ export function buildLiveSnapshot(ctx: GenieContext): string {
     `Best mock: ${ctx.mockExamsTaken > 0 ? `${bestMock}%` : "none yet"} (benchmark ${ctx.benchmarkName}); best mixed set ${ctx.mockCounts.mixed > 0 ? `${ctx.bestMixed}%` : "not attempted"}; ${ctx.mockExamsTaken} mock exam(s) taken. Weakest areas: ${ctx.weakest.length ? ctx.weakest.map((w) => `${w.name} ${w.readiness}%`).join(", ") : "not known yet"}.`,
   );
   lines.push(
-    `Ladder: drill ${ctx.ladderUnlocked.drill ? "open" : "locked"}, mixed set ${ctx.ladderUnlocked.mixed ? "open" : "locked"}, timed mock ${ctx.ladderUnlocked.timed ? "open" : "locked"}, full simulation ${ctx.ladderUnlocked.full ? "open" : "locked"}, external mock always open.`,
+    `Ladder: drill ${ctx.ladderUnlocked.drill ? "open" : "locked"}, mixed set ${ctx.ladderUnlocked.mixed ? "open" : "locked"}, timed mock ${ctx.ladderUnlocked.timed ? "open" : "locked"}, full mock ${ctx.ladderUnlocked.full ? "open" : "locked"}, external mock always open.`,
   );
   if (ctx.exam === "cfa" && ctx.daysToExam !== null) {
     lines.push(
@@ -711,6 +724,11 @@ export function buildLiveSnapshot(ctx: GenieContext): string {
   lines.push(
     `Question bank ${ctx.questionBank} questions (${ctx.syllabusLabel}). Flashcards ${ctx.flashcardCount}, ${ctx.flashcardsReviewed} reviewed, ${ctx.flashcardsDue} due now. Bite-size lessons ${ctx.bitesDone} of ${ctx.biteCount} done.`,
   );
+  const fullPlan = mockPlan(ctx.exam, "full", ctx.mockBankCounts);
+  const simPlan = mockPlan(ctx.exam, "simulation", ctx.mockBankCounts);
+  lines.push(
+    `Full mock (Rung 4): ${fullPlan.presented} questions presented${fullPlan.sessions > 1 ? ` over ${fullPlan.sessions} sessions` : ""}, ${durationLabel(fullPlan.sessionSeconds)}${fullPlan.sessions > 1 ? " a session" : ""} on the clock${fullPlan.paceSeconds ? ` at ${fullPlan.paceSeconds} seconds a question` : " (fixed sitting)"}, incl. written knowledge checks. Exam simulation: ${simPlan.presented} MCQs, ${durationLabel(simPlan.sessionSeconds)}${simPlan.sessions > 1 ? " a session" : ""}, same pace, MCQ-only exam-day predictor. Best full mock ${ctx.mockCounts.full > 0 ? `${ctx.bestFull}%` : "not attempted"} (equalised-pace results set the best once one exists).`,
+  );
   return lines.join("\n");
 }
 
@@ -724,7 +742,7 @@ export function buildLiveSystemInstruction(snapshot: string): string {
     `You are Genie, the voice helper inside the Exam Prep app (CFA Level I, US CPA, CISM and CISSP study tracks). Reply in English. Keep spoken replies short — one or two sentences where possible, plain numbers, no markdown, no lists unless asked.`,
     `Use ONLY the numbers in the live snapshot below, and numbers returned by the getProgressSnapshot tool. Never invent a date, fee, score, percentage or question count. If a number is missing or the user has not done anything yet, say so plainly instead of guessing.`,
     `This is an independent study aid, not affiliated with or endorsed by CFA Institute, the AICPA / NASBA, ISACA or ISC2. Say that once in your first reply of the session, briefly. Tell the user to confirm dates, fees and rules at the official site before registering or paying.`,
-    `If the user asks how to use a feature (topic drill, mixed set, timed mock, full simulation, external mock, flashcards, bite-size lessons, study plan, logging hours), explain the steps briefly, naming the app's real buttons.`,
+    `If the user asks how to use a feature (topic drill, mixed set, timed mock, full mock, exam simulation, external mock, flashcards, bite-size lessons, study plan, logging hours), explain the steps briefly, naming the app's real buttons.`,
     `Live snapshot (data as stated inside it):\n${snapshot}`,
   ].join("\n\n");
 }

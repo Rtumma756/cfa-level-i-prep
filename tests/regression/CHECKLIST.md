@@ -144,3 +144,19 @@ the area, and never claim them verified without that test.
   Submit (blanks and all-answered) — confirmation saves the attempt.
   (4) CISM Timed reads 32:00, Databricks 40:00. Never claim verified
   without this phone test.
+
+- [ ] **P-T13 — Pace-equalised Full mock / Simulation on his phone
+  (Dec 24 2026, packet Option D).** (1) Databricks Full mock start:
+  60 questions presented, 2:00:00 clock, sticky bar visible while
+  scrolling; Simulation: 60 MCQs, 2:00:00. (2) CISM Full mock:
+  60 questions, 1:36:00 clock (not 4:00:00). (3) Warnings seen at
+  threshold with blanks named. (4) Lock phone mid-sitting, unlock —
+  clock honest. Never claim verified without this phone test;
+  real-phone lock/unlock remains unclaimed until then.
+- [ ] **M-10 — Pace equalisation desktop (Dec 24 2026).** Each
+  track: Full + Simulation presented count/composition and starting
+  clock match the plan table (CFA 50/2×37:30 both, CPA section+TBS
+  4:00:00 both, CISM 60/1:36:00 + 40/1:04:00, CISSP 120/3:00:00 +
+  80/2:00:00, Databricks 60/2:00:00 both); legacy-seeded history
+  keeps its best until the first equalised attempt, then best is
+  v2-only and history labels pre-equalisation pace.

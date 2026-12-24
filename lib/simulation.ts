@@ -31,26 +31,35 @@
 //   section in one 4-hour sitting (no per-question pace to hold).
 //
 // What the simulation does NOT replicate — stated in the UI, not
-// hidden: the real exam's question count (this app presents its own
-// bank: CFA 50 MCQs, the other exams their MCQ bank or a CPA section),
-// the Prometric centre, the ID check, the tutorial and the survey.
+// hidden: the real exam's question count where the bank is smaller
+// (CFA presents 50 MCQs of 180, CISM its 40-MCQ bank of 150, CISSP
+// 80 of 100–150; Databricks presents the real 60, capped from its
+// 117-MCQ bank by the Dec 24 2026 pace equalisation, rotating
+// unseen-first), the Prometric centre, the ID check, the tutorial
+// and the survey. Full mock and simulation run the same per-question
+// pace on every track — see mockPlan in lib/mock-timer.ts.
 
 import type { ExamId } from "./exams";
+import { REAL_PACE_SECONDS, CPA_SITTING_SECONDS, CFA_BREAK_SECONDS, CFA_SESSION_SIZE } from "./mock-timer";
 
-/** Real per-question pace, in seconds — the clock the simulation holds. */
+/** Real per-question pace, in seconds — the clock the simulation
+ *  holds. Derived from the one pace source (lib/mock-timer.ts) so
+ *  Timed, Full and Simulation cannot drift: CFA 90 (135 min / 90),
+ *  CISM 96 (4h / 150), CISSP 90 guide (up to 3h for 100–150 CAT
+ *  items), Databricks 120 (120 min / 60 scored MCQs). */
 export const SIMULATION_PACE_SECONDS: Record<Exclude<ExamId, "cpa">, number> = {
-  cfa: 90, // 135 minutes / 90 questions (FACTS.format)
-  cism: 96, // 4 hours / 150 questions (fullMockDetail)
-  cissp: 90, // up to 3 hours for 100–150 CAT items — a guide, not the exam's clock
-  databricks: 120, // 120 minutes / 60 scored MCQs (fullMockDetail)
+  cfa: REAL_PACE_SECONDS.cfa,
+  cism: REAL_PACE_SECONDS.cism,
+  cissp: REAL_PACE_SECONDS.cissp,
+  databricks: REAL_PACE_SECONDS.databricks,
 };
 
 /** CPA sections are a fixed 4-hour sitting (MCQs + task-based simulations). */
-export const SIMULATION_CPA_SESSION_SECONDS = 14400;
+export const SIMULATION_CPA_SESSION_SECONDS = CPA_SITTING_SECONDS;
 /** CFA: the optional break between sessions, in seconds. */
-export const SIMULATION_BREAK_SECONDS = 1800;
+export const SIMULATION_BREAK_SECONDS = CFA_BREAK_SECONDS;
 /** CFA: questions per session in the simulation (50 MCQs over 2 sessions). */
-export const SIMULATION_CFA_SESSION_SIZE = 25;
+export const SIMULATION_CFA_SESSION_SIZE = CFA_SESSION_SIZE;
 
 /** How many sessions the simulation runs — CFA has two, the rest one sitting. */
 export function simulationSessionCount(exam: ExamId): number {

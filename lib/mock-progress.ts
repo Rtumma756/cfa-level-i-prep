@@ -24,6 +24,11 @@ export interface MockAttempt {
    *  Genie figures — only an unpaused pass unlocks Rung 4. Old
    *  results without the flag are grandfathered as unpaused. */
   paused?: boolean;
+  /** Pace equalisation (Dec 24 2026, packet Option D): Full mock /
+   *  Exam simulation results started after equalisation stamp 2.
+   *  Absent = sat at a pre-equalisation pace (CISM Full 240s/q,
+   *  Databricks Full ≈44s/q, Databricks Simulation 117 presented). */
+  paceVersion?: number;
 }
 
 /** Eligible for best/pass/readiness: everything except a paused
@@ -40,7 +45,7 @@ export function mockCount(results: MockAttempt[], kind: MockKind): number {
 /**
  * Dashboard tally ("mock exams taken"). A mixed set is a practice set,
  * not a mock exam: it never counts toward the tally or the readiness
- * Mock component. Only timed mocks, the full simulation and external
+ * Mock component. Only timed mocks, the full mock and external
  * mocks do.
  */
 export function mockExamsTaken(results: MockAttempt[]): number {
@@ -49,9 +54,23 @@ export function mockExamsTaken(results: MockAttempt[]): number {
   ).length;
 }
 
-/** Best eligible score of this kind, or 0 when none eligible. */
+/**
+ * Best eligible score of this kind, or 0 when none eligible.
+ *
+ * Legacy-best rule (Dec 24 2026 pace equalisation): for kind "full",
+ * once any pace-v2 (equalised-pace) result exists, only pace-v2
+ * results set the best — a pre-equalisation score sat at 240s/q
+ * (CISM) or ≈44s/q (Databricks) must not keep setting the
+ * exam-day-ready best. Until the first equalised attempt, the
+ * legacy best stands (grandfathered), so nothing re-locks or drops
+ * on deploy day. Attempted-ness/counts are unaffected: every
+ * result still counts as taken.
+ */
 export function bestMock(results: MockAttempt[], kind: MockKind): number {
-  const list = results.filter((m) => m.kind === kind && isEligible(m));
+  let list = results.filter((m) => m.kind === kind && isEligible(m));
+  if (kind === "full" && list.some((m) => m.paceVersion === 2)) {
+    list = list.filter((m) => m.paceVersion === 2);
+  }
   return list.length ? Math.max(...list.map((m) => m.pct)) : 0;
 }
 
@@ -65,8 +84,18 @@ export function bestAnyMock(results: MockAttempt[]): number {
 }
 
 /**
+ * Best mock across tracks (found-progress banner) — through the same
+ * derivation as every other indicator, never a raw max over pct:
+ * paused Timed attempts and, once an equalised attempt exists on a
+ * track, that track's pre-equalisation full results cannot set it.
+ */
+export function bestAnyMockAcrossTracks(tracks: MockAttempt[][]): number {
+  return Math.max(0, ...tracks.map((results) => bestAnyMock(results)));
+}
+
+/**
  * Ladder rung status for rungs 2–4 (mixed set, timed mock, full
- * simulation). An attempted rung shows its best score even when that
+ * full mock). An attempted rung shows its best score even when that
  * score is 0% — "Best 0%" means taken and scored zero, which is not
  * the same as never attempted.
  */

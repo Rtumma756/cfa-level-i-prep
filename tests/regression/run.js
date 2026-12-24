@@ -372,6 +372,172 @@ async function main() {
     "strict auto-resume, Timed resume-or-discard"
   );
 
+  // --- Pace equalisation (Dec 24 2026, packet Option D): Full mock
+  // and Exam simulation run the same real per-question pace on every
+  // track; Databricks capped to the real 60/2:00:00 shape in both
+  // modes; CISM Full 4:00:00 -> 1:36:00; legacy results stop setting
+  // the best once an equalised (paceVersion 2) attempt exists.
+  const BANK_COUNTS = {
+    cfa: { mcq: 100, free: 50 },
+    cpa: { mcq: 10, free: 5 }, // one section
+    cism: { mcq: 40, free: 20 },
+    cissp: { mcq: 80, free: 40 },
+    databricks: { mcq: 117, free: 45 },
+  };
+  const planOf = (exam, mode) => mt.mockPlan(exam, mode, BANK_COUNTS[exam]);
+  const planRow = (exam, mode) => {
+    const pl = planOf(exam, mode);
+    return [pl.presented, pl.presentedMcq, pl.presentedFree, pl.sessions, pl.sessionSeconds, pl.totalSeconds, pl.paceSeconds];
+  };
+  check(
+    "pace: plan table pinned — all five exams x both modes",
+    JSON.stringify(planRow("cfa", "full")) === "[50,null,null,2,2250,4500,90]" &&
+      JSON.stringify(planRow("cfa", "simulation")) === "[50,50,0,2,2250,4500,90]" &&
+      JSON.stringify(planRow("cpa", "full")) === "[15,10,5,1,14400,14400,null]" &&
+      JSON.stringify(planRow("cpa", "simulation")) === "[15,10,5,1,14400,14400,null]" &&
+      JSON.stringify(planRow("cism", "full")) === "[60,40,20,1,5760,5760,96]" &&
+      JSON.stringify(planRow("cism", "simulation")) === "[40,40,0,1,3840,3840,96]" &&
+      JSON.stringify(planRow("cissp", "full")) === "[120,80,40,1,10800,10800,90]" &&
+      JSON.stringify(planRow("cissp", "simulation")) === "[80,80,0,1,7200,7200,90]" &&
+      JSON.stringify(planRow("databricks", "full")) === "[60,43,17,1,7200,7200,120]" &&
+      JSON.stringify(planRow("databricks", "simulation")) === "[60,60,0,1,7200,7200,120]",
+    "CISM Full 5760 (was 14400); Databricks 60/7200 both modes (was 162/7200 and 117/14040)"
+  );
+  check(
+    "pace: Full seconds/question === Simulation seconds/question, every track",
+    ["cfa", "cism", "cissp", "databricks"].every(
+      (e) => planOf(e, "full").paceSeconds === planOf(e, "simulation").paceSeconds &&
+        planOf(e, "full").sessionSeconds / planOf(e, "full").questionsPerSession ===
+          planOf(e, "simulation").sessionSeconds / planOf(e, "simulation").questionsPerSession
+    ) &&
+      planOf("cpa", "full").totalSeconds === planOf("cpa", "simulation").totalSeconds &&
+      planOf("cpa", "full").presented === planOf("cpa", "simulation").presented,
+    "CPA: identical sitting; others: identical pace"
+  );
+  check(
+    "pace: no strict sitting exceeds the real exam's shape",
+    planOf("databricks", "full").presented <= 60 && planOf("databricks", "simulation").presented <= 60 &&
+      planOf("databricks", "full").totalSeconds <= 7200 && planOf("databricks", "simulation").totalSeconds <= 7200 &&
+      planOf("cism", "full").totalSeconds <= 14400 && planOf("cissp", "full").totalSeconds <= 10800 &&
+      planOf("cfa", "full").questionsPerSession <= 90 && planOf("cpa", "full").totalSeconds === 14400,
+    "bank-limited shorter sittings stay, honestly labelled"
+  );
+  check(
+    "pace: one pace source — Timed/Simulation aliases cannot drift",
+    mt.TIMED_PACE_SECONDS === mt.REAL_PACE_SECONDS &&
+      (() => { const sim = loadTsModule("lib/simulation.ts");
+        return sim.SIMULATION_PACE_SECONDS.cfa === 90 && sim.SIMULATION_PACE_SECONDS.cism === 96 &&
+          sim.SIMULATION_PACE_SECONDS.cissp === 90 && sim.SIMULATION_PACE_SECONDS.databricks === 120 &&
+          sim.simulationSessionSeconds("databricks", 60) === 7200 &&
+          sim.simulationSessionSeconds("cism", 40) === 3840; })(),
+    "lib/simulation.ts derives from REAL_PACE_SECONDS"
+  );
+  check(
+    "pace: warning thresholds at the new totals",
+    JSON.stringify(mt.warningThresholds(5760)) === "[600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(7200)) === "[1800,600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(3840)) === "[600,300,60]" &&
+      JSON.stringify(mt.warningThresholds(2250)) === "[600,300,60]",
+    "CISM Full drops the 30-min warning; Databricks both 30/10/5/1"
+  );
+  const legacyFull = { kind: "full", pct: 95, date: "2026-12-20", score: 57, total: 60 };
+  const v2Full = { kind: "full", pct: 60, date: "2026-12-24", score: 36, total: 60, paceVersion: 2 };
+  const v2Zero = { kind: "full", pct: 0, date: "2026-12-24", score: 0, total: 60, paceVersion: 2 };
+  const v2Sim = { kind: "full", pct: 80, date: "2026-12-24", score: 48, total: 60, simulation: true, paceVersion: 2 };
+  check(
+    "pace: legacy-only best stands (grandfathered, nothing re-locks)",
+    mp.bestMock([legacyFull], "full") === 95 &&
+      mp.ladderStatus([legacyFull], "full") === "Best 95%" &&
+      mp.bestAnyMock([legacyFull]) === 95 &&
+      mp.bestMockTile([legacyFull]) === "95%",
+    "deploy day changes no displayed best"
+  );
+  check(
+    "pace: once a v2 attempt exists, legacy stops setting the best",
+    mp.bestMock([legacyFull, v2Full], "full") === 60 &&
+      mp.ladderStatus([legacyFull, v2Full], "full") === "Best 60%" &&
+      mp.bestAnyMock([legacyFull, v2Full]) === 60 &&
+      mp.bestMockTile([legacyFull, v2Full]) === "60%" &&
+      mp.bestMock([legacyFull, v2Sim], "full") === 80,
+    "even when the legacy % is higher; simulation v2 counts too"
+  );
+  check(
+    "pace: 0% v2 attempt is taken, best 0%, never Not attempted",
+    mp.mockCount([legacyFull, v2Zero], "full") === 2 &&
+      mp.bestMock([legacyFull, v2Zero], "full") === 0 &&
+      mp.ladderStatus([legacyFull, v2Zero], "full") === "Best 0%" &&
+      mp.bestMockTile([v2Zero]) === "0%",
+    "attempted-ness from counts, 0% semantics intact"
+  );
+  check(
+    "pace: old result without paceVersion parses as legacy; other kinds unaffected",
+    mp.bestMock([{ kind: "full", pct: 70 }], "full") === 70 &&
+      mp.bestMock([R("timed", 85), legacyFull, v2Full], "timed") === 85 &&
+      mp.bestAnyMock([R("timed", 85), legacyFull, v2Full]) === 85 &&
+      mp.bestMock([R("external", 72), legacyFull, v2Full], "external") === 72,
+    "timed/external bests unchanged by the full-kind rule"
+  );
+  check(
+    "pace: cross-track banner best goes through the same derivation",
+    mp.bestAnyMockAcrossTracks([[legacyFull], [v2Full]]) === 95 &&
+      mp.bestAnyMockAcrossTracks([[legacyFull, v2Full], [R("timed", 85)]]) === 85 &&
+      mp.bestAnyMockAcrossTracks([[], []]) === 0 &&
+      mp.bestAnyMockAcrossTracks([[{ kind: "timed", pct: 90, paused: true }]]) === 0 &&
+      page.includes("MockProgress.bestAnyMockAcrossTracks(priorExamIds.map((id) => root[id].mockResults))"),
+    "no raw pct max left in the banner"
+  );
+  const examsSrc = read("lib/exams.ts");
+  check(
+    "pace wiring: hand-set fullMockSeconds retired; Full mock name everywhere",
+    !/fullMockSeconds: \d/.test(examsSrc) &&
+      (examsSrc.match(/fullMockName: "Full mock"/g) || []).length === 5 &&
+      !page.includes("cfg.fullMockSeconds") &&
+      !page.includes('"Full simulation"') &&
+      !genieLib.includes("two 135-minute sessions") &&
+      page.includes("pre-equalisation pace"),
+    "config, history, Genie renamed; legacy history labelled"
+  );
+  check(
+    "pace wiring: draws, clocks and copy derive from the plan",
+    page.includes('const fullPlan = mockPlan(exam, "full"') &&
+      page.includes('const simPlan = mockPlan(exam, "simulation"') &&
+      page.includes("pickMixed(cfg.questions, plan.presentedMcq ?? 0, plan.presentedFree ?? 0") &&
+      page.includes("pickMixed(cfg.questions, simPlan.presented, 0") &&
+      page.includes("fullMockCopy(exam, fullPlan") &&
+      genieLib.includes("mockPlan(ctx.exam, \"full\", ctx.mockBankCounts)") &&
+      page.includes("mockBankCounts:"),
+    "page + Genie read mockPlan, not constants"
+  );
+  check(
+    "pace wiring: paceVersion stamped at start, carried through restore, recorded on result",
+    page.includes('paceVersion: mode === "timed" ? undefined : 2') &&
+      page.includes("paceVersion: rec.paceVersion") &&
+      (page.match(/paceVersion: m\.paceVersion/g) || []).length === 2,
+    "in-flight legacy attempt finishes and stamps legacy"
+  );
+  check(
+    "pace wiring: switching exam resets simulation state (UAT find)",
+    page.includes("setSimQs(null);") && page.includes("setSimReport(null);") &&
+      page.includes("setSimIntro(false);"),
+    "sim card must not carry the previous track's result/Start button"
+  );
+  check(
+    "pace copy: derived full-mock copy states the equalised truth",
+    (() => {
+      const cism = mt.fullMockCopy("cism", planOf("cism", "full"), 60);
+      const db = mt.fullMockCopy("databricks", planOf("databricks", "full"), 162);
+      const cfa = mt.fullMockCopy("cfa", planOf("cfa", "full"), 150);
+      const cpa = mt.fullMockCopy("cpa", planOf("cpa", "full"), 15);
+      return cism.detail.includes("1:36:00") && cism.note.includes("96-seconds-a-question") &&
+        db.detail.includes("60 presented (43 MCQ + 17 written)") && db.note.includes("162-question bank") &&
+        db.note.includes("120 seconds a question") &&
+        cfa.note.includes("written knowledge checks the real MCQ-only exam does not have") &&
+        cpa.note.includes("same sitting") &&
+        !cism.note.includes("4-hour sitting") && !db.note.includes("not exam pace");
+    })(),
+    "Dec 24 packet section 1.2 false claims closed"
+  );
+
   // --- Dec 4 UAT side-observations: local dates (lib/dates.ts),
   // first-render gate, live banner counts, notebook re-miss.
   const dates = loadTsModule("lib/dates.ts");

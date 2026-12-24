@@ -124,11 +124,15 @@ file covers it too.
    own history on them (missed before → hard, right before → easy,
    never seen → medium). Unit suite 13/13, browser suite 42/42 at
    ship (Dec 2).
-4. **Exam simulation (P6, live Dec 2).** CFA mirrors the real exam: 2
-   sessions × 25 MCQs at 90s pace (37:30/session), optional 30-min
-   break, no going back to Session 1. Other exams one sitting at real
-   pace (CISM 96s, CISSP 90s, Databricks 120s; CPA whole section in
-   one 4-hour sitting with TBS). Strict conditions: no hints, no
+4. **Exam simulation (P6, live Dec 2; pace-equalised Dec 24 2026).**
+   CFA mirrors the real exam: 2 sessions × 25 MCQs at 90s pace
+   (37:30/session), optional 30-min break, no going back to
+   Session 1. Other exams one sitting at real pace (CISM 96s,
+   CISSP 90s guide, Databricks 120s; CPA whole section in one
+   4-hour sitting with TBS). Presented counts: CFA 50 MCQ, CISM
+   40 MCQ, CISSP 80 MCQ, Databricks 60 MCQ in 2:00:00 (capped from
+   the 117-MCQ bank, rotating unseen-first — the real exam's shape).
+   Strict conditions: no hints, no
    difficulty labels, no answers until the clock stops, no pause,
    clock runs even on view switch/background/refresh — refresh
    resumes against the wall-clock deadline, expiry while away
@@ -173,6 +177,28 @@ file covers it too.
    autoSubmitted/slowestGaps (additive). Core math in
    `lib/mock-timer.ts`, pinned by the regression suite. Phone proof
    still owed (CHECKLIST P-T12) — never claim it without his phone.
+9. **Full-vs-Simulation pace equalisation (Dec 24 2026, packet
+   Option D, Preview).** Full mock and Exam simulation run the same
+   real per-question pace on every track, derived from one pace
+   source + bank counts (`mockPlan`/`fullMockCopy` in
+   `lib/mock-timer.ts`; hand-set `fullMockSeconds` retired): CFA
+   50 drawn incl. written checks, 2×25, 37:30/session, 90s/q vs
+   50 MCQ same clock; CPA identical section+TBS 4:00:00 both modes;
+   CISM Full whole bank 60 in 1:36:00 (was 4:00:00, 240s/q) vs
+   40 MCQ 1:04:00, 96s/q; CISSP Full 120 in 3:00:00 vs 80 MCQ
+   2:00:00, 90s/q guide; Databricks Full 60 presented (43 MCQ +
+   17 written, rotating through the 162 bank) in 2:00:00 (was
+   162 in 2:00:00, ≈44s/q) vs Simulation 60 MCQ in 2:00:00 (was
+   117 in 3:54:00), 120s/q. "Full simulation" renamed "Full mock"
+   everywhere. Legacy-best rule: new strict results stamp
+   `paceVersion: 2` at start (in-flight legacy attempts finish and
+   stamp legacy); once a v2 full result exists only v2 results set
+   best/ladder-pass/readiness/tile/Genie/banner, until then the
+   legacy best stands — history kept, labelled pre-equalisation
+   pace, attempted-ness unchanged. Regression suite pins the plan
+   table, pace equality, caps, thresholds and legacy fixtures.
+   Phone proof still owed (CHECKLIST P-T13) — never claim it
+   without his phone.
 
 ## Proven good — Dec 2 blockers, fixed + live (never regress)
 
