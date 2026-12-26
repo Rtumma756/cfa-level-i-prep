@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readGuardedJsonBody } from "../../../lib/api-guard";
 
 /**
  * POST /api/genie-tts — cloud voice for Genie Hear reply / Talk replies
@@ -51,9 +52,17 @@ function findAudio(data: unknown): string | null {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
+  // Same-origin + JSON-only + streamed 32 KiB cap (2026-12-26): the
+  // middleware cap sees only a declared Content-Length; a chunked
+  // body was buffered whole by req.json() before the text cap.
+  const guarded = await readGuardedJsonBody(req, 32 * 1024);
+  if (!guarded.ok) {
+    const { status, error, reason } = guarded.rejection;
+    return NextResponse.json({ error, reason }, { status });
+  }
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(guarded.text);
   } catch {
     return NextResponse.json({ error: "bad_request", reason: "invalid_json" }, { status: 400 });
   }

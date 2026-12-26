@@ -98,7 +98,7 @@ function checkLiveConfigured(): Promise<boolean> {
 
 async function fetchLiveToken(): Promise<LiveFetchTokenResult> {
   try {
-    const res = await fetch("/api/live-token", { method: "POST" });
+    const res = await fetch("/api/live-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     if (res.status === 503) return { error: "no-key" };
     if (res.status === 429) return { error: "rate-limited" };
     if (!res.ok) return { error: "unavailable" };
