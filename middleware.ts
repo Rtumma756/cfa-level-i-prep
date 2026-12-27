@@ -50,7 +50,7 @@ export function middleware(req: NextRequest) {
   res.headers.set("Permissions-Policy", "camera=(), geolocation=(), payment=(), microphone=(self)");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   return res;
 }
 
