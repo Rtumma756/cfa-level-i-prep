@@ -51,6 +51,10 @@ export function middleware(req: NextRequest) {
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   res.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  // API routes are only the Genie token/TTS quota routes: ephemeral-token
+  // and audio responses must never be stored by a browser/shared cache
+  // (platform default was Cache-Control: public, max-age=0). Pages unchanged.
+  if (pathname.startsWith("/api/")) res.headers.set("Cache-Control", "no-store");
   return res;
 }
 
