@@ -16,7 +16,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* A11y (Dec 28, 2026): first focusable element on every route,
+            so keyboard/screen-reader users can bypass the nav/sidebar.
+            Visually hidden until focused (.skip-link in globals.css). */}
+        <a className="skip-link" href="#main-content">Skip to main content</a>
+        {children}
+      </body>
     </html>
   );
 }

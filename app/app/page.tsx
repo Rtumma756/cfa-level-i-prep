@@ -3914,7 +3914,7 @@ export default function Home() {
         </aside>
 
         {/* Main */}
-        <main className="col-lg-9 col-xl-10 p-3 p-md-4 order-1 order-lg-2">
+        <main id="main-content" tabIndex={-1} className="col-lg-9 col-xl-10 p-3 p-md-4 order-1 order-lg-2">
           {foundPriorProgress && (
             <div className="alert alert-warning" role="status">
               <strong>Progress from a previous session was found in this browser</strong>
@@ -5348,7 +5348,8 @@ export default function Home() {
                   </ul>
                   <h4 className="h6">2 · Recall</h4>
                   <div className="card flashcard" style={{ minHeight: 180 }} onClick={() => setBiteFlipped((f) => !f)} role="button" tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setBiteFlipped((f) => !f); }}>
+                    aria-label={biteFlipped ? "Recall answer — activate to show the question again" : "Recall question — activate to reveal the answer"}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setBiteFlipped((f) => !f); } }}>
                     <p className="fs-5 mb-1">{biteFlipped ? activeBiteObj.recallBack : activeBiteObj.recallFront}</p>
                     <small className="text-muted mt-3">{biteFlipped ? "Tap to see the question again" : "Tap to reveal the answer — try to recall it first"}</small>
                   </div>
@@ -6454,7 +6455,7 @@ export default function Home() {
               {currentCard ? (
                 <div>
                   <div className="card flashcard" onClick={() => setFlipped((f) => !f)} role="button" tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setFlipped((f) => !f); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped((f) => !f); } }}
                     aria-label={flipped ? "Flashcard answer — click to show question" : "Flashcard question — click to reveal answer"}>
                     <span className="badge text-bg-primary mb-3">{currentCard.c.topic}</span>
                     <p className="fs-5 mb-1">{flipped ? currentCard.c.back : currentCard.c.front}</p>
@@ -6744,7 +6745,8 @@ export default function Home() {
                         onClick={() => setPathLessonFlipped((f) => !f)}
                         role="button"
                         tabIndex={0}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setPathLessonFlipped((f) => !f); }}
+                        aria-label={pathLessonFlipped ? "Worked answer — activate to show the question again" : "Recall question — activate to reveal the worked answer"}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPathLessonFlipped((f) => !f); } }}
                       >
                         <p className="fs-5 mb-1">{pathLessonFlipped ? pathLessonObj.recallBack : pathLessonObj.recallFront}</p>
                         <small className="text-muted mt-3">{pathLessonFlipped ? "Tap to see the question again" : "Tap to reveal the worked answer"}</small>

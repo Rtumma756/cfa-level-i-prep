@@ -1069,6 +1069,31 @@ async function main() {
   check("audit: API token/TTS responses Cache-Control no-store", mw.includes('if (pathname.startsWith("/api/")) res.headers.set("Cache-Control", "no-store");'), "middleware.ts");
   check("audit: 44px touch + overflow guard", read("app/globals.css").includes("min-height: 44px") && read("app/globals.css").includes("overflow-x: clip"), "app/globals.css");
 
+  // Dec 28, 2026 a11y/error slice: skip link first in body, every main
+  // is its focusable target, recovery screens keep Beta + a way back,
+  // flashcards are named and Space does not scroll the page.
+  check("a11y: skip link first focusable in layout body",
+    /<body>\s*\{\/\*[\s\S]*?\*\/\}\s*<a className="skip-link" href="#main-content">Skip to main content<\/a>/.test(layout), "app/layout.tsx");
+  check("a11y: skip-link CSS hidden-until-focus, viewport-capped",
+    read("app/globals.css").includes(".skip-link:focus") &&
+      read("app/globals.css").includes("max-width: calc(100vw - 1.5rem)") &&
+      read("app/globals.css").includes("clip-path: inset(50%)"), "app/globals.css");
+  check("a11y: main-content target on landing + app + 404 + error",
+    hero.includes('<main id="main-content" tabIndex={-1}>') &&
+      page.includes('<main id="main-content" tabIndex={-1} className="col-lg-9') &&
+      read("app/not-found.tsx").includes('<main id="main-content" tabIndex={-1}') &&
+      read("app/error.tsx").includes('<main id="main-content" tabIndex={-1}'), "all routes");
+  check("a11y: 404/error keep Beta + recovery",
+    read("app/not-found.tsx").includes(">Beta</span>") && read("app/not-found.tsx").includes('href="/app"') &&
+      read("app/error.tsx").includes(">Beta</span>") && read("app/error.tsx").includes("reset()") &&
+      read("app/error.tsx").includes('role="alert"'), "app/not-found.tsx + app/error.tsx");
+  check("a11y: all three flashcards named, Space preventDefault",
+    page.includes("Recall answer — activate to show the question again") &&
+      page.includes("Worked answer — activate to show the question again") &&
+      page.includes("Flashcard answer — click to show question") &&
+      (page.match(/e\.preventDefault\(\); set(BiteFlipped|Flipped|PathLessonFlipped)/g) || []).length === 3,
+    "app/app/page.tsx flashcard role=button cards");
+
   // --- Live smoke check: hero at / (200 + hero copy in SSR HTML)
   // and the app at /app (200 + loading gate + key flows reachable).
   if (skipLive) {

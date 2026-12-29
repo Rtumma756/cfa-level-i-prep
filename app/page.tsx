@@ -113,7 +113,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {/* Hero — cinematic gradient, copy left, real product UI right. */}
         <section className="landing-hero">
           <div className="container py-5">
