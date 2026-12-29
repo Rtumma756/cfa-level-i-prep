@@ -13,7 +13,6 @@
 // P1–P4 already keep.
 
 import { MASTERY_MASTERED_PCT, MASTERY_FULL_RAMP } from "./mastery";
-import { DAY_MS } from "./spaced-repetition";
 
 /** Study days run Monday–Saturday; Sunday is a rest day. */
 export const SCHEDULE_REST_WEEKDAY = 0;
@@ -30,6 +29,28 @@ function startOfDay(ms: number): number {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
+}
+
+/**
+ * Calendar-day arithmetic, never fixed 24h steps: across a DST
+ * transition a local day is 23 or 25 hours, so adding a fixed day of
+ * milliseconds to local midnight lands at 01:00 (spring-forward) or
+ * 23:00 the prior day (fall-back) and shifts/duplicates every later
+ * study and rest day.
+ */
+function addCalendarDays(ms: number, days: number): number {
+  const d = new Date(ms);
+  d.setDate(d.getDate() + days);
+  return d.getTime();
+}
+
+/** Whole calendar days from a's local date to b's (DST-safe). */
+function calendarDaysBetween(aMs: number, bMs: number): number {
+  const a = new Date(aMs);
+  const b = new Date(bMs);
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((utcB - utcA) / 86400000);
 }
 
 /**
@@ -114,20 +135,20 @@ export interface StudySchedule {
 
 /** Study-day starts: tomorrow through the day before the exam, Sundays off. */
 function studyDayStarts(now: number, examStartMs: number): number[] {
-  const first = startOfDay(now) + DAY_MS;
+  const first = addCalendarDays(startOfDay(now), 1);
   const last = startOfDay(examStartMs);
   const days: number[] = [];
-  for (let t = first; t < last; t += DAY_MS) {
+  for (let t = first; t < last; t = addCalendarDays(t, 1)) {
     if (new Date(t).getDay() !== SCHEDULE_REST_WEEKDAY) days.push(t);
   }
   return days;
 }
 
 function countRestDays(now: number, examStartMs: number): number {
-  const first = startOfDay(now) + DAY_MS;
+  const first = addCalendarDays(startOfDay(now), 1);
   const last = startOfDay(examStartMs);
   let n = 0;
-  for (let t = first; t < last; t += DAY_MS) {
+  for (let t = first; t < last; t = addCalendarDays(t, 1)) {
     if (new Date(t).getDay() === SCHEDULE_REST_WEEKDAY) n += 1;
   }
   return n;
@@ -210,10 +231,7 @@ export function orderTopicDays(quotas: Record<string, number>, order: string[]):
 
 export function buildStudySchedule(input: BuildScheduleInput): StudySchedule {
   const { topics, dueReviews, examStartMs, now } = input;
-  const daysToExam = Math.max(
-    0,
-    Math.ceil((startOfDay(examStartMs) - startOfDay(now)) / DAY_MS)
-  );
+  const daysToExam = Math.max(0, calendarDaysBetween(now, examStartMs));
   const dayStarts = studyDayStarts(now, examStartMs);
   const restDays = countRestDays(now, examStartMs);
   const empty: StudySchedule = {
@@ -257,7 +275,7 @@ export function buildStudySchedule(input: BuildScheduleInput): StudySchedule {
   for (const r of dueReviews) {
     let d = startOfDay(r.dueAt);
     if (d < dayStarts[0]) d = dayStarts[0]; // already due: first study day
-    while (!daySet.has(d) && d < examDay) d += DAY_MS; // a Sunday due date moves to Monday
+    while (!daySet.has(d) && d < examDay) d = addCalendarDays(d, 1); // a Sunday due date moves to Monday
     if (d >= examDay) continue; // due after the exam: outside the plan
     dueReviewCount += 1;
     const perTopic = dueByDay.get(d) ?? new Map<string, number>();
@@ -543,10 +561,7 @@ export function forecastReadiness(input: ForecastInput): ReadinessForecast {
     mockDayMs,
   } = input;
 
-  const totalDays = Math.max(
-    0,
-    Math.ceil((startOfDay(examStartMs) - startOfDay(now)) / DAY_MS)
-  );
+  const totalDays = Math.max(0, calendarDaysBetween(now, examStartMs));
   const todayStart = startOfDay(now);
   const paceKnown = answersPerDay !== null && answersPerDay > 0 && totalAnswers >= FORECAST_MIN_ANSWERS;
 
@@ -561,7 +576,7 @@ export function forecastReadiness(input: ForecastInput): ReadinessForecast {
       short: t.short,
       answersNeeded: need,
       daysNeeded,
-      readyByMs: need === 0 ? todayStart : daysNeeded === null ? null : todayStart + daysNeeded * DAY_MS,
+      readyByMs: need === 0 ? todayStart : daysNeeded === null ? null : addCalendarDays(todayStart, daysNeeded),
       note: topicForecastNote(t, need, daysNeeded),
     };
   });
@@ -613,7 +628,7 @@ export function forecastReadiness(input: ForecastInput): ReadinessForecast {
         ? (Math.min(targetHours, hoursLogged + hoursPerWeek * (elapsed / 7)) / targetHours) * 25
         : parts.hours;
     const mockPts =
-      mockDayMs !== null && todayStart + elapsed * DAY_MS >= startOfDay(mockDayMs)
+      mockDayMs !== null && addCalendarDays(todayStart, elapsed) >= startOfDay(mockDayMs)
         ? 15
         : parts.mock;
     return Math.min(100, Math.round(coveragePts + hoursPts + accPts + mockPts));
@@ -625,7 +640,7 @@ export function forecastReadiness(input: ForecastInput): ReadinessForecast {
   } else if (paceKnown && totalDays > 0) {
     for (let d = 1; d <= totalDays; d += 1) {
       if (readinessAt(d) >= FORECAST_READY_SCORE) {
-        readyByMs = todayStart + d * DAY_MS;
+        readyByMs = addCalendarDays(todayStart, d);
         break;
       }
     }
