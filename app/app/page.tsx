@@ -6,7 +6,7 @@ import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, MASTERY_MASTERED_PCT, t
 import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, DAY_MS, type ReviewMap } from "@/lib/spaced-repetition";
 import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
 import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
-import { buildStudySchedule, forecastReadiness, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
+import { buildStudySchedule, forecastReadiness, planTargetMs, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
 import { simulationSessionCount, simulationBreakSeconds, simulationSessionSeconds, simulationWeakTopics, buildSimulationReport, SIMULATION_CFA_SESSION_SIZE, SIMULATION_PACE_SECONDS, SIMULATION_CPA_SESSION_SECONDS, type SimulationReport, type SimulationTopicOutcome } from "@/lib/simulation";
 import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADAPTIVE_LEVEL_LABELS, ADAPTIVE_DRILL_SIZE, type AdaptiveLevel, type AdaptiveStep, type AdaptivePathSummary } from "@/lib/adaptive";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
@@ -2992,7 +2992,7 @@ export default function Home() {
   const scheduleTargetMs =
     exam === "cfa"
       ? new Date(examWindow.examStart + "T00:00:00").getTime()
-      : Date.now() + plan.totalDays * DAY_MS;
+      : planTargetMs(Date.now(), plan.totalDays);
   const studySchedule: StudySchedule = useMemo(() => {
     const mistakesByTopic: Record<string, number> = {};
     for (const b of notebookSum.byTopic) mistakesByTopic[b.topic] = b.count;

@@ -54,6 +54,23 @@ function calendarDaysBetween(aMs: number, bMs: number): number {
 }
 
 /**
+ * Non-CFA plan target: local midnight exactly `totalDays` calendar
+ * days after today — the same shape as the CFA exam-window target
+ * (examStart at local midnight), and the day after the last plan row
+ * (plan rows start at today's local midnight). Never
+ * `now + totalDays * 86400000`: fixed 24h steps from the current
+ * wall-clock time land an hour off across a DST transition, and near
+ * midnight that shifts the displayed plan-end date (and daysToExam /
+ * study-day count) a whole day — early across fall-back (00:30 +
+ * 16 fixed days = 23:30 the day before the intended date), late
+ * across spring-forward (23:30 + 16 fixed days = 00:30 the day
+ * after).
+ */
+export function planTargetMs(nowMs: number, totalDays: number): number {
+  return addCalendarDays(startOfDay(nowMs), totalDays);
+}
+
+/**
  * How much a topic needs study days. A measured topic below 80% needs
  * its gap in mastery points; an unmeasured topic needs measuring, but
  * a measured weak area outranks it, so it counts as a fixed 30 — less
