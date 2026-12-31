@@ -36,16 +36,19 @@ function startOfDay(ms: number): number {
  * transition a local day is 23 or 25 hours, so adding a fixed day of
  * milliseconds to local midnight lands at 01:00 (spring-forward) or
  * 23:00 the prior day (fall-back) and shifts/duplicates every later
- * study and rest day.
+ * study and rest day. Exported for the page's plan-row week dates,
+ * which step from the same local-midnight start.
  */
-function addCalendarDays(ms: number, days: number): number {
+export function addCalendarDays(ms: number, days: number): number {
   const d = new Date(ms);
   d.setDate(d.getDate() + days);
   return d.getTime();
 }
 
-/** Whole calendar days from a's local date to b's (DST-safe). */
-function calendarDaysBetween(aMs: number, bMs: number): number {
+/** Whole calendar days from a's local date to b's (DST-safe).
+ * Exported for the page's daysUntil / CFA totalDays counts, where
+ * ceil(ms/86400000) overcounted across fall-back. */
+export function calendarDaysBetween(aMs: number, bMs: number): number {
   const a = new Date(aMs);
   const b = new Date(bMs);
   const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());

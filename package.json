@@ -22,7 +22,8 @@
     "start": "next start",
     "test": "node scripts/check-banks.js && node tests/regression/run.js",
     "test:dst-speakable": "TZ=America/Toronto node tests/schedule-dst-speakable-20261229.test.mjs",
-    "test:target-dst": "TZ=America/Toronto node tests/schedule-target-dst-20261229.test.mjs"
+    "test:target-dst": "TZ=America/Toronto node tests/schedule-target-dst-20261229.test.mjs",
+    "test:planrow-dst": "TZ=America/Toronto node tests/plan-row-dst-20261230.test.mjs"
   },
   "version": "1.0.0"
 }

@@ -6,7 +6,7 @@ import { topicMastery, nextSession, MASTERY_MIN_ANSWERS, MASTERY_MASTERED_PCT, t
 import { applyReviewOutcomes, dueReviewIds, reviewCounts, reviewStatusByTopic, orderDueReviews, formatDueIn, DAY_MS, type ReviewMap } from "@/lib/spaced-repetition";
 import { analyzeTopicWeakness, type TopicWeakness, type WeaknessDifficulty } from "@/lib/weakness";
 import { buildNotebook, notebookSummary, groupNotebook, bumpMissCounts, bumpMissCountForBankAnswer, DIFFICULTY_LABELS, type NotebookEntry, type NotebookGroupBy, type MissCounts } from "@/lib/notebook";
-import { buildStudySchedule, forecastReadiness, planTargetMs, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
+import { buildStudySchedule, forecastReadiness, planTargetMs, addCalendarDays, calendarDaysBetween, FORECAST_READY_SCORE, type StudySchedule, type ReadinessForecast } from "@/lib/schedule";
 import { simulationSessionCount, simulationBreakSeconds, simulationSessionSeconds, simulationWeakTopics, buildSimulationReport, SIMULATION_CFA_SESSION_SIZE, SIMULATION_PACE_SECONDS, SIMULATION_CPA_SESSION_SECONDS, type SimulationReport, type SimulationTopicOutcome } from "@/lib/simulation";
 import { startLevel, stepLevel, pickAdaptiveQuestion, summarizeAdaptivePath, ADAPTIVE_LEVEL_LABELS, ADAPTIVE_DRILL_SIZE, type AdaptiveLevel, type AdaptiveStep, type AdaptivePathSummary } from "@/lib/adaptive";
 import { MEMORY_SCIENCE, FEATURE_MAP } from "@/lib/training";
@@ -288,7 +288,7 @@ function daysUntil(dateStr: string): number {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const target = new Date(dateStr + "T00:00:00");
-  return Math.ceil((target.getTime() - now.getTime()) / 86400000);
+  return calendarDaysBetween(now.getTime(), target.getTime());
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -2871,8 +2871,8 @@ export default function Home() {
         const sectionWeeks = Math.max(2, Math.ceil((CPA_SECTION_HOURS_MID[sid] ?? 90) / hpw));
         for (let w = 1; w <= sectionWeeks; w++) {
           week += 1;
-          const from = new Date(start.getTime() + dayOffset * 86400000);
-          const to = new Date(start.getTime() + (dayOffset + 6) * 86400000);
+          const from = new Date(addCalendarDays(start.getTime(), dayOffset));
+          const to = new Date(addCalendarDays(start.getTime(), dayOffset + 6));
           dayOffset += 7;
           let focus: string;
           let type: "study" | "review" | "mock" = "study";
@@ -2918,8 +2918,8 @@ export default function Home() {
         const sectionWeeks = base[si];
         for (let w = 1; w <= sectionWeeks; w++) {
           week += 1;
-          const from = new Date(start.getTime() + dayOffset * 86400000);
-          const to = new Date(start.getTime() + (dayOffset + 6) * 86400000);
+          const from = new Date(addCalendarDays(start.getTime(), dayOffset));
+          const to = new Date(addCalendarDays(start.getTime(), dayOffset + 6));
           dayOffset += 7;
           let focus: string;
           let type: "study" | "review" | "mock" = "study";
@@ -2944,7 +2944,7 @@ export default function Home() {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     const end = new Date(examWindow.examStart + "T00:00:00");
-    const totalDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+    const totalDays = Math.max(1, calendarDaysBetween(start.getTime(), end.getTime()));
     const weeks = Math.max(1, Math.ceil(totalDays / 7));
     const hpw = state.hoursPerWeek;
     const totalHours = weeks * hpw;
@@ -2958,8 +2958,8 @@ export default function Home() {
     });
     const rows: { n: number; from: Date; to: Date; focus: string; type: "study" | "review" | "mock" }[] = [];
     for (let w = 1; w <= weeks; w++) {
-      const from = new Date(start.getTime() + (w - 1) * 7 * 86400000);
-      const to = new Date(Math.min(end.getTime(), start.getTime() + w * 7 * 86400000 - 86400000));
+      const from = new Date(addCalendarDays(start.getTime(), (w - 1) * 7));
+      const to = new Date(Math.min(end.getTime(), addCalendarDays(start.getTime(), w * 7 - 1)));
       const hFrom = (w - 1) * hpw;
       const hTo = w * hpw;
       let focus: string;
